@@ -64,6 +64,11 @@ def page(p):
         "sameAs": [C['instagram'], C['telegram']]}, ensure_ascii=False)
     fab = '' if p.get('no_fab') else f'''<div class="fab"><a class="cta" href="{up}kp/{p.get('kp_q','')}">{ICON['calc']}Рассчитать стоимость</a><a class="cta tel" href="tel:{C['phone_raw']}" aria-label="Позвонить">{ICON['phone']}</a></div>'''
     body = p['body'](up, ICON)
+    messenger_links = ''.join(
+        f'<a href="{html.escape(C[key], quote=True)}" target="_blank" rel="noopener">{label}</a>'
+        for key, label in (('telegram_contact', 'Telegram'), ('whatsapp', 'WhatsApp'), ('max', 'MAX'))
+        if C.get(key)
+    )
     return f'''<!doctype html>
 <html lang="ru">
 <head>
@@ -95,6 +100,12 @@ def page(p):
 </div></header>
 <main>
 {body}
+<section class="in noprint" id="svyaz" aria-labelledby="contact-title">
+  <div class="contact-strip">
+    <h2 id="contact-title">Связаться</h2>
+    <div class="contact-links">{messenger_links}</div>
+  </div>
+</section>
 </main>
 <footer class="site-foot noprint"><div class="in">
   <div class="cols">

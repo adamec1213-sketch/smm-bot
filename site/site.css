@@ -312,3 +312,11 @@ section.light .tile .ic{background:#F8EFDD;border-color:#E9D6B0;color:var(--gold
 .dir{border-color:transparent}
 .dir p{color:#E0D9CC}
 :focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+
+#svyaz{margin-block:36px;scroll-margin-top:88px}
+.contact-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:20px 24px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.contact-strip h2{margin:0;font-size:clamp(20px,3vw,26px)}
+.contact-links{display:flex;flex-wrap:wrap;gap:8px}
+.contact-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--txt);font-weight:600;text-decoration:none}
+.contact-links a:hover{border-color:var(--gold);background:var(--bg)}
+@media print{#svyaz{display:none}}
