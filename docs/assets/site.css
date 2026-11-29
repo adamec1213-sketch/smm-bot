@@ -319,4 +319,9 @@ section.light .tile .ic{background:#F8EFDD;border-color:#E9D6B0;color:var(--gold
 .contact-links{display:flex;flex-wrap:wrap;gap:8px}
 .contact-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--txt);font-weight:600;text-decoration:none}
 .contact-links a:hover{border-color:var(--gold);background:var(--bg)}
+.contact-fixed .contact-strip{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:60;display:grid;gap:6px;max-width:calc(100vw - 24px);padding:10px 12px;box-shadow:0 8px 28px rgba(33,31,36,.16);visibility:hidden}
+.contact-fixed.contact-visible .contact-strip{visibility:visible}
+.contact-fixed .contact-strip h2{font-size:18px}
+.contact-fixed .contact-links a{padding-inline:10px;font-size:14px}
+body:has(.contact-fixed) .site-foot{padding-bottom:120px}
 @media print{#svyaz{display:none}}

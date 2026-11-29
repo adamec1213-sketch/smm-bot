@@ -69,6 +69,7 @@ def page(p):
         for key, label in (('telegram_contact', 'Telegram'), ('whatsapp', 'WhatsApp'), ('max', 'MAX'))
         if C.get(key)
     )
+    contact_script = CONTACT_SCROLL + '\n' if p['path'] == 'kp/' else ''
     return f'''<!doctype html>
 <html lang="ru">
 <head>
@@ -118,10 +119,27 @@ def page(p):
   <div class="bottom"><span>© 2011–2026 РСК Групп</span><span>Информация на сайте не является публичной офертой</span></div>
 </div></footer>
 {fab}
-{p.get('foot','')}
+{contact_script}{p.get('foot','')}
 </body>
 </html>
 '''
+
+
+CONTACT_SCROLL = '''<script>
+(() => {
+  const contact = document.getElementById('svyaz');
+  const panel = contact.querySelector('.contact-strip');
+  const update = () => {
+    const panelTop = panel.getBoundingClientRect().top;
+    contact.classList.toggle('contact-visible', contact.getBoundingClientRect().top <= panelTop);
+  };
+  contact.classList.add('contact-fixed');
+  window.addEventListener('scroll', update, {passive: true});
+  window.addEventListener('resize', update);
+  new ResizeObserver(update).observe(document.querySelector('main'));
+  update();
+})();
+</script>'''
 
 
 def main():

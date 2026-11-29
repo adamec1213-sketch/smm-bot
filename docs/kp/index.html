@@ -732,6 +732,21 @@ input.ro{opacity:.75;background:transparent}
 </div></footer>
 
 <script>
+(() => {
+  const contact = document.getElementById('svyaz');
+  const panel = contact.querySelector('.contact-strip');
+  const update = () => {
+    const panelTop = panel.getBoundingClientRect().top;
+    contact.classList.toggle('contact-visible', contact.getBoundingClientRect().top <= panelTop);
+  };
+  contact.classList.add('contact-fixed');
+  window.addEventListener('scroll', update, {passive: true});
+  window.addEventListener('resize', update);
+  new ResizeObserver(update).observe(document.querySelector('main'));
+  update();
+})();
+</script>
+<script>
 // ===== НАСТРОЙКИ =====
 // Ссылка на веб-приложение Apps Script (…/exec) из таблицы с калькулятором.
 // Все цены и формулы — в самой таблице (листы «Справочник», «Смета»), не здесь.
