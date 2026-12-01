@@ -83,8 +83,9 @@
 - Instagram: `python3 instagram.py profile | photo | carousel URL… -c "подпись" | reel`. Перед публикацией: ссылки на медиа отдают 200, такого поста ещё нет (`profile`).
 
 ## Текущее состояние (на 29.11.2026)
-- Карусели ноябрь–декабрь: план и ссылки — `drafts/plan-karuseli-noyabr-dekabr.md`. Согласованы и ждут публикации в 10:00 МСК:
-  30.11 «смета» (`media/2026-11-30-smeta`, подпись `drafts/carousel_smeta/caption.txt`), 01.12 «ворота» (`media/2026-12-01-vorota`, `drafts/carousel_vorota/caption.txt`), 02.12 «маленький ангар дороже за метр» (`media/2026-12-02-razmer`, `drafts/carousel_razmer/caption.txt`).
+- Карусели ноябрь–декабрь: план и ссылки — `drafts/plan-karuseli-noyabr-dekabr.md`. Опубликованы по 01.12 включительно.
+  Согласована и ждёт публикации 02.12 в 10:00 МСК: «маленький ангар дороже за метр» (`media/2026-12-02-razmer`, `drafts/carousel_razmer/caption.txt`).
+  В запасе черновик «Ангар за 14 дней?» (`drafts/carousel_sroki`, владелец не взял 29.11).
 - Telegram: ждём, когда владелец сделает бота админом @spbpokoleniya и добавит секрет TELEGRAM_BOT_TOKEN; затем `gh workflow run telegram.yml -f check_only=true`.
 - Калькулятор панелей: заводы СПб («Металл Престиж» = лист «Панели МП»), Липецк, Новосибирск подключены; ждём прайс Москвы. Наценка владельца 200 ₽/м² (в листе завода).
   Режим «Посчитать по размерам здания» (`panelDims` в `site/kp/calc.js`, формулы листа «Расчёт»). Фасонку в калькулятор панелей не включаем (решение владельца 28.11.2026).
