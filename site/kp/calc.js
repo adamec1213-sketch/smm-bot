@@ -143,6 +143,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
   tab = b.dataset.t;
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('[data-pane]').forEach(x => x.classList.toggle('hidden', x.dataset.pane !== tab));
+  $('vat_box').classList.toggle('hidden', tab === 'panel');   // у панелей выбора НДС нет — всегда с НДС (01.12.2026)
   cityHint();
 }));
 function hints(){
@@ -173,7 +174,7 @@ function params(){
     const w = blk('wall'), rf = blk('roof'), first = w.on === '1' ? ['wall', w] : ['roof', rf];
     // type/core/thk/width/area — старый формат, на случай если в таблице ещё прежний код
     return { wall: w, roof: rf, type: first[0], core: first[1].core, thk: first[1].thk, width: first[1].width, area: first[1].area,
-      mTop: $('p_mt').value, mBot: $('p_mb').value, ral: radio('p_ral'), mont: radio('p_mont'), deliv: radio('p_deliv'), vat: radio('vat'),
+      mTop: $('p_mt').value, mBot: $('p_mb').value, ral: radio('p_ral'), mont: radio('p_mont'), deliv: radio('p_deliv'),
       geo: cityPick ? { city: cityPick[0], region: cityPick[1], lat: cityPick[2], lon: cityPick[3] } : null,
       ...(modeDims() ? (d => ({ dims: { L: d.L, B: d.B, H: d.H, gates: d.G, gw: d.GW, gh: d.GH, doors: d.D, win: d.Win },
         flash: '0' }))(panelDims()) : { flash: '0' }) };
@@ -195,7 +196,7 @@ function check(p){
   }
   if (tab === 'mk' && (p.t < 0.1 || p.t > 5000)) return 'Масса — от 0,1 т.';
   if (!cityPick) { cityIn.classList.add('bad'); cityIn.scrollIntoView({block: 'center', behavior: 'smooth'}); return 'Выберите город объекта из списка: от него зависят цена и доставка.'; }
-  if (!p.vat) { $('vat_box').classList.add('bad'); return 'Выберите: без НДС или с НДС 22 %.'; }
+  if (tab !== 'panel' && !p.vat) { $('vat_box').classList.add('bad'); return 'Выберите: без НДС или с НДС 22 %.'; }
   return '';
 }
 

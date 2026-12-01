@@ -249,8 +249,8 @@ function renderDeck(r, client, no, days, C) {
   const ang = r.kind === 'Ангар под ключ', g = ang ? geom(r) : null, f = r.facts || {}, v = r.input || {};
   const vat = (r.params.find(p => p[0] === 'НДС') || [0, ''])[1];
   const vatSum = r.vatTotal || 0;
-  const withVat = vat === '22 %' || vat === '5 %';
-  const vl = withVat ? 'с НДС ' + vat : 'без НДС', VL = vl.toUpperCase();
+  const withVat = vat === '22 %' || vat === '5 %' || vat === 'с НДС';
+  const vl = vat === 'с НДС' ? 'с НДС' : (withVat ? 'с НДС ' + vat : 'без НДС'), VL = vl.toUpperCase();
   const d0 = new Date(), until = new Date(d0.getTime() + days * 864e5), ds = x => x.toLocaleDateString('ru-RU');
   const title = ang ? 'Ангар ' + nf(g.L, 1) + ' × ' + nf(g.W, 1) + ' м' : r.kind;
   const sub = ang ? (v.use || 'Склад') + (client.city ? ' · ' + client.city : '') : (client.city || '');
@@ -297,10 +297,10 @@ function renderDeck(r, client, no, days, C) {
       '<dt>Панелей</dt><dd>' + nf(r.panelArea || 0) + ' м²</dd><dt>Средняя цена</dt><dd>' + rub(r.total / (r.panelArea || 1)) + ' за м²</dd>' +
       (r.flashM ? '<dt>Фасонка</dt><dd>' + nf(r.flashM) + ' м.п.</dd>' : '') +
       '<dt>Монтаж</dt><dd>' + (r.mont ? 'включён' : 'только поставка') + '</dd><dt>Доставка</dt><dd>' + (r.trips && !r.items.some(i => /^Доставка/.test(i[0])) ? 'считаем отдельно' : r.trips ? nf(r.trips) + ' ' + (r.trips % 10 === 1 && r.trips % 100 !== 11 ? 'рейс' : [2,3,4].includes(r.trips % 10) && ![12,13,14].includes(r.trips % 100) ? 'рейса' : 'рейсов') : 'самовывоз') + '</dd>' +
-      (withVat ? '<dt>В т. ч. НДС</dt><dd>' + rub(vatSum) + '</dd>' : '<dt>НДС</dt><dd>не включён</dd>') + '</dl></div></div>' +
+      (withVat ? (vatSum ? '<dt>В т. ч. НДС</dt><dd>' + rub(vatSum) + '</dd>' : '<dt>НДС</dt><dd>включён</dd>') : '<dt>НДС</dt><dd>не включён</dd>') + '</dl></div></div>' +
       '<p class="d-note">Цена панелей — на дату расчёта, с учётом объёма заказа. Цвет изнутри — RAL 9003 (белый).</p>');
   } else {
-  S.push(head('Предложение в цифрах') + '<div class="d-kpis">' + (withVat ? '<div><small>В ТОМ ЧИСЛЕ НДС ' + esc(vat) + '</small><b>' + rub(vatSum || 0) + '</b></div>' : '<div><small>НДС</small><b>не включён</b></div>') +
+  S.push(head('Предложение в цифрах') + '<div class="d-kpis">' + (withVat ? (vatSum ? '<div><small>В ТОМ ЧИСЛЕ НДС ' + esc(vat) + '</small><b>' + rub(vatSum) + '</b></div>' : '<div><small>НДС</small><b>включён</b></div>') : '<div><small>НДС</small><b>не включён</b></div>') +
       '<div class="dark"><small>ИТОГО ' + esc(VL) + '</small><b>' + (r.total >= 1e6 ? mln(r.total) : rub(r.total)) + '</b></div>' +
       (ang ? '<div><small>ЦЕНА ЗА М² ЗАСТРОЙКИ</small><b>' + rub(r.total / g.L / g.W) + '</b></div>' : '<div><small>ПОЗИЦИЙ В РАСЧЁТЕ</small><b>' + r.items.length + '</b></div>') + '</div>' +
       '<div class="d-nums">' + nums.map(n => '<div><b>' + esc(n[0]) + '</b><span>' + esc(n[1]) + '</span></div>').join('') + '</div>' +
@@ -366,7 +366,7 @@ function renderDeck(r, client, no, days, C) {
     const max = gr.reduce((m, y) => Math.max(m, y.sum), 0);
     return '<div class="' + (x.sum === max ? 'dark' : '') + '"><small>' + esc(x.name.toUpperCase()) + '</small><b>' + rub(x.sum) + ' <em>' + pct(x.sum, tot) + '</em></b><ul>' +
       top.map(t => '<li>' + esc(t[0].replace(/\s*\(.*?\)\s*/g, ' ').trim()) + ': ' + rub(t[4]) + '</li>').join('') + '</ul></div>';
-  }).join('') + '</div><div class="d-total"><span>Итого ' + esc(vl) + '</span><b>' + rub(r.total) + '</b>' + (withVat ? '<span>в том числе НДС: <b>' + rub(vatSum) + '</b></span>' : '') + '</div>');
+  }).join('') + '</div><div class="d-total"><span>Итого ' + esc(vl) + '</span><b>' + rub(r.total) + '</b>' + (withVat && vatSum ? '<span>в том числе НДС: <b>' + rub(vatSum) + '</b></span>' : '') + '</div>');
 
   const low = t => /^[А-ЯЁ][а-яё]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
   const inc = gr.map(x => x.name + ': ' + x.rows.map(i => low(i[0].replace(/\s*\(.*?\)\s*/g, ' ').replace(new RegExp('^' + x.name + ':\\s*', 'i'), '').trim())).slice(0, 4).join(', '));
@@ -380,7 +380,7 @@ function renderDeck(r, client, no, days, C) {
     S.push(head((ang ? 'Стоимость по разделам' : 'Смета') + (pages > 1 ? ' (' + (p + 1) + '/' + pages + ')' : '')) + '<table class="d-tbl wide"><thead><tr><th>№</th><th>Позиция</th><th class="n">Объём</th><th class="n">Цена' + (withVat ? ' с НДС' : '') + ', ₽</th><th class="n">Сумма' + (withVat ? ' с НДС' : '') + ', ₽</th></tr></thead><tbody>' +
       part.map(x => x.h ? '<tr class="grp"><td></td><td>' + esc(x.h.toUpperCase()) + '</td><td></td><td></td><td class="n">' + nf(Math.round(x.sum)) + '</td></tr>'
         : '<tr><td>' + x.n + '</td><td>' + esc(x.it[0]) + '</td><td class="n">' + nf(x.it[1], x.it[1] % 1 ? 1 : 0) + ' ' + esc(x.it[2]) + '</td><td class="n">' + nf(x.it[3], 2) + '</td><td class="n">' + nf(Math.round(x.it[4])) + '</td></tr>').join('') +
-      '</tbody>' + (last ? '<tfoot>' + (withVat ? '<tr class="vat"><td></td><td>В том числе НДС ' + esc(vat) + '</td><td></td><td></td><td class="n">' + nf(Math.round(vatSum)) + '</td></tr>' : '') + '<tr><td></td><td>Итого ' + esc(vl) + '</td><td></td><td class="n">' + (ang ? nf(Math.round(r.total / g.L / g.W)) + ' за м²' : '') + '</td><td class="n">' + nf(Math.round(r.total)) + '</td></tr></tfoot>' : '') +
+      '</tbody>' + (last ? '<tfoot>' + (withVat && vatSum ? '<tr class="vat"><td></td><td>В том числе НДС ' + esc(vat) + '</td><td></td><td></td><td class="n">' + nf(Math.round(vatSum)) + '</td></tr>' : '') + '<tr><td></td><td>Итого ' + esc(vl) + '</td><td></td><td class="n">' + (ang ? nf(Math.round(r.total / g.L / g.W)) + ' за м²' : '') + '</td><td class="n">' + nf(Math.round(r.total)) + '</td></tr></tfoot>' : '') +
       '</table>' + (last && r.notes.length ? '<p class="d-note">' + r.notes.map(esc).join(' ') + '</p>' : '') +
       (last && !ang ? '<div class="d-two sm"><div><h3>Входит в стоимость</h3><ul>' + inc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
         '<div><h3>Не входит</h3><ul>' + exc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>' : ''));
@@ -415,7 +415,7 @@ function renderDeck(r, client, no, days, C) {
   // Финал
   S.push(head('Строим так, чтобы ваш бизнес', 'начал зарабатывать раньше') + '<div class="d-final"><div class="d-cond"><h3>УСЛОВИЯ</h3><ul>' +
     '<li>Расчёт предварительный: сделан автоматически по введённым параметрам, уточняется после ТЗ, геологии и чертежей КМД.</li>' +
-    (withVat ? '<li>Все цены с НДС ' + esc(vat) + ': итог <b>' + rub(r.total) + '</b>, в том числе НДС ' + rub(vatSum) + '.</li>' : '<li>Все цены без НДС: итог <b>' + rub(r.total) + '</b>.</li>') +
+    (withVat ? (vatSum ? '<li>Все цены с НДС ' + esc(vat) + ': итог <b>' + rub(r.total) + '</b>, в том числе НДС ' + rub(vatSum) + '.</li>' : '<li>Все цены с НДС: итог <b>' + rub(r.total) + '</b>.</li>') : '<li>Все цены без НДС: итог <b>' + rub(r.total) + '</b>.</li>') +
     (r.days ? '<li>Монтаж каркаса, стен и кровли — около ' + nf(r.days) + ' дней; полы и отделка — по графику после договора.</li>' : '') +
     '<li>КП № ' + esc(no) + ' действует до ' + ds(until) + '. Оплату и сроки согласуем в договоре.</li></ul></div>' +
     '<div class="d-cards"><div class="dark"><b>РСК ГРУПП</b><span>Строительная компания</span><em>' + esc(C.phone) + '</em><em>' + esc(C.email) + '</em></div>' +

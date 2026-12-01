@@ -337,10 +337,10 @@ function factoryTable_(sh) {
     add: num_(g('надбавка владельца', 0)), small: num_(g('заказ до', 0)), metal: metal.length === 2 ? metal : null,
     colors: String(g('цвета', '')).split(/[^\d]+/).filter(Boolean).map(Number) };
 }
-/** Цена ₽/м² панели. «Панели МП» — как в «Справочнике»: (база + наценка за объём + надбавка) × (без НДС → ÷ 1,22), до 50 м² — 60 000 ₽ на заказ.
+/** Цена ₽/м² панели. «Панели МП» — как в «Справочнике»: база + наценка за объём + надбавка владельца; до 50 м² — 60 000 ₽ на заказ.
+ *  Панели всегда продаются с НДС: при «без НДС» цена панели НЕ делится на 1,22 (владелец 01.12.2026).
  *  Прайс завода: цена по колонке объёма (по площади этого типа панелей) + надбавка владельца; меньше первой колонки — плюс «Заказ до …» ÷ площадь. */
-function panelPrice_(t, x, area, vat) {
-  const v22 = vat === '22 %';
+function panelPrice_(t, x, area) {
   if (t.fmt === 'factory') {
     const k0 = (x.roof ? 'кровля' : 'стена') + '|' + x.core + '|' + x.thk;
     const row = t.rows[k0 + '|' + x.w] || t.rows[k0];
@@ -348,7 +348,7 @@ function panelPrice_(t, x, area, vat) {
     let j = 0; t.tiers.forEach((m, i) => { if (area >= m) j = i; });
     if (!row[j]) return null;
     const small = t.small && area < t.tiers[0] ? t.small / Math.max(1, area) : 0;
-    const f = t.withVat ? (v22 ? 1 : 1 / 1.22) : (v22 ? 1.22 : 1);
+    const f = t.withVat ? 1 : 1.22;   // панели всегда с НДС, выбора НДС нет (владелец 01.12.2026)
     return { price: Math.round((row[j] + small + t.add) * f * 100) / 100, color: RAL_NAMES[x.ral] || '' };
   }
   const b = t.base[[x.roof ? 'кровля' : 'стена', x.core, x.w, x.thk, x.mTop, x.mBot, x.ral].join('|')];
@@ -356,7 +356,7 @@ function panelPrice_(t, x, area, vat) {
   let vol = 0;
   if (area <= 50) vol = 60000 / Math.max(1, area);
   else t.tiers.forEach(y => { if (area >= y[0]) vol = y[1]; });
-  return { price: Math.round((b[0] + vol + t.add) * (v22 ? 1 : 1 / 1.22) * 100) / 100, color: b[1] };
+  return { price: Math.round((b[0] + vol + t.add) * 100) / 100, color: b[1] };   // панели всегда с НДС (владелец 01.12.2026)
 }
 function calcPanel_(p) {
   // Старый формат (один тип): {type, core, thk, width, area}. Новый: {wall:{...}, roof:{...}} — стеновые и кровельные в одном КП.
@@ -366,7 +366,7 @@ function calcPanel_(p) {
   }
   const pick = (k, x, d) => { const v = field_(k, x); return v === undefined ? d : v; };
   const mTop = pick('mTop', p.mTop, 0.45), mBot = pick('mBot', p.mBot, 0.45), ral = pick('ral', p.ral, 7024);
-  const mont = p.mont === '1', deliv = p.deliv === '1', vat = vat_(p);
+  const mont = p.mont === '1', deliv = p.deliv === '1';   // выбора НДС нет: панели всегда с НДС (владелец 01.12.2026)
   const fac = factory_(p.geo);
   const t = panelTable_(fac ? fac.sheet : 'Панели МП');
   const panels = [];
@@ -379,14 +379,14 @@ function calcPanel_(p) {
     const core = pick(roof ? 'roofCore' : 'wallCore', q.core, 'минвата');
     const w = roof ? 1000 : pick('wallW', q.width, 1000);
     const thk = pick(roof ? 'roofThk' : 'wallThk', q.thk, roof ? 150 : 100);
-    const pp = panelPrice_(t, { roof: roof, core: core, w: w, thk: thk, mTop: mTop, mBot: mBot, ral: ral }, A, vat);
+    const pp = panelPrice_(t, { roof: roof, core: core, w: w, thk: thk, mTop: mTop, mBot: mBot, ral: ral }, A);
     if (!pp) throw new Error('нет такой панели: ' + [name, core, w, thk, mTop, mBot, 'RAL ' + ral].join(' | '));
     const mt = t.fmt === 'factory' ? (t.metal || [0, 0]) : [mTop, mBot];
     panels.push({ kind: name, core: core, thk: thk, width: w, mTop: mt[0], mBot: mt[1], ral: ral, color: pp.color, area: A, price: pp.price });
   });
   if (!panels.length) throw new Error('не указана площадь панелей (от 10 м²)');
   const total = panels.reduce((s, x) => s + x.area, 0);
-  return withInputs_({ vat: vat }, (sh, rows) => {
+  return withInputs_({}, (sh, rows) => {   // «Ввод» не трогаем: работы — как настроено в таблице
     const sm = smeta_(); const k = 1 + markup_(sm);
     const perTruck = nextTo_('График', 'Помещается в одну фуру, м²', 250);
     const pr = n => num_((findRow_(sm, n) || {}).price) * k;
@@ -420,8 +420,8 @@ function calcPanel_(p) {
     if (dm && num_(dm.L) && num_(dm.B) && num_(dm.H))
       params.push(['Размеры здания (Д × Ш × В)', [dm.L, dm.B, dm.H].map(x => String(num_(x)).replace('.', ',')).join(' × ') + ' м']);
     params.push(['Металл снаружи / внутри', panels[0].mTop ? mm(panels[0].mTop) + ' / ' + mm(panels[0].mBot) : 'уточним при заказе'], ['Цвет снаружи', 'RAL ' + ral + (panels[0].color ? ' (' + panels[0].color + ')' : '')],
-      ['Площадь всего', total + ' м²'], ['Монтаж', mont ? 'нужен' : 'только поставка'], ['Доставка', deliv ? 'нужна' : 'самовывоз'], ['НДС', vat]);
-    return finish_({
+      ['Площадь всего', total + ' м²'], ['Монтаж', mont ? 'нужен' : 'только поставка'], ['Доставка', deliv ? 'нужна' : 'самовывоз'], ['НДС', 'с НДС']);
+    const res = finish_({
       kind: 'Сэндвич-панели', area: 0, items: items, panels: panels, mont: mont, trips: trips, panelArea: total, flashM: flashM,
       title: panels.map(x => x.kind.toLowerCase() + ' ' + x.thk + ' мм — ' + x.area + ' м²').join(', ').replace(/^./, c => c.toUpperCase()),
       params: params,
@@ -429,6 +429,8 @@ function calcPanel_(p) {
       notes: ['Цена панелей — на дату расчёта, с учётом объёма заказа. Цвет изнутри — RAL 9003.'], vatOf: [sh, rows],
       excluded: excluded
     });
+    res.notes[0] = 'Цены панелей — с НДС.';
+    return res;
   });
 }
 
