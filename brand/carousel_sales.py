@@ -27,7 +27,10 @@ def photo(n, eyebrow, title, img, cap, sub, ts=80):
 def photo_cover(eyebrow, lines, sub, img, size=92):
     im = background()
     ph = Image.open(IMG + img).convert('RGB')
-    fg = ph.resize((W, int(ph.height * W / ph.width)), Image.LANCZOS); fg = ImageEnhance.Brightness(fg).enhance(0.85)
+    th = 820                                     # фото всегда заполняет низ слайда, широкие кадры обрезаем по бокам
+    r = max(W / ph.width, th / ph.height)
+    fg = ph.resize((int(ph.width * r) + 1, int(ph.height * r) + 1), Image.LANCZOS)
+    fg = fg.crop(((fg.width - W) // 2, 0, (fg.width - W) // 2 + W, th)); fg = ImageEnhance.Brightness(fg).enhance(0.85)
     m = Image.new('L', fg.size, 0); md = ImageDraw.Draw(m)
     top = max(520, H - fg.height)
     for yy in range(fg.height):
