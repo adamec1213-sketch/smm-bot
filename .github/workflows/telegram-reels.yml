@@ -1,0 +1,32 @@
+name: Telegram reels
+on:
+  schedule:
+    - cron: "0 9 * * *"    # 12:00 по Москве
+    - cron: "0 15 * * *"   # 18:00 по Москве
+  workflow_dispatch:
+    inputs:
+      only_check:
+        description: "Только проверить новые Reels и обновить очередь, ничего не отправлять"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: telegram
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send one reel
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID || '@rsk_grupp' }}
+          ONLY_CHECK: ${{ github.event.inputs.only_check }}
+        run: python3 telegram/reels.py
+      - name: Save queue
+        run: |
+          git config user.name "smm-bot"
+          git config user.email "noreply@anthropic.com"
+          git add -A telegram
+          git diff --cached --quiet || (git commit -m "Telegram: reels queue" && git pull --rebase && git push)
