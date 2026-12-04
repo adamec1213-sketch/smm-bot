@@ -9,7 +9,8 @@
 Каждый запуск:
   1) смотрит последние публикации Instagram; новые Reels (нет в queue/sent/skip) ставит В НАЧАЛО очереди;
   2) отправляет ОДИН ролик из начала очереди: свежая ссылка на видео из Graph API → загрузка в Telegram.
-Секреты GitHub: IG_TOKEN (токен Instagram Graph API), TELEGRAM_BOT_TOKEN."""
+Секреты GitHub: TELEGRAM_BOT_TOKEN; IG_TOKEN — необязательно. Без IG_TOKEN новые Reels и свежие ссылки на видео
+каждый день добавляет Claude/Codex: `python3 telegram/reels_refresh.py` (нужен доступ к Graph API)."""
 import json, os, re, sys, urllib.request, urllib.parse, uuid
 
 IG_TOKEN = os.environ.get("IG_TOKEN", "")
@@ -68,8 +69,11 @@ def send_one(queue, sent, skip):
     while queue:
         q = queue[0]
         try:
-            m = ig(q["ig"], fields="media_url,media_type,permalink")
-            video = urllib.request.urlopen(m["media_url"], timeout=120).read()
+            # Ссылку на видео заранее кладёт в очередь Claude (поле "url", обновляется каждый день);
+            # если есть секрет IG_TOKEN — берём свежую ссылку прямо из Graph API.
+            url = q.get("url") or (ig(q["ig"], fields="media_url")["media_url"] if IG_TOKEN else None)
+            if not url: raise RuntimeError("нет ссылки на видео (url) и нет IG_TOKEN")
+            video = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=120).read()
             if len(video) > 49 * 1024 * 1024: raise RuntimeError("видео больше 50 МБ")
             text = q["text"]; cap = text if len(text) <= 1024 else ""
             msg = tg_call("sendVideo", {"chat_id": CHAT, "caption": cap, "supports_streaming": "true"}, {"video": ("reel.mp4", video)})
@@ -77,13 +81,16 @@ def send_one(queue, sent, skip):
             u = msg["chat"].get("username"); link = f"https://t.me/{u}/{msg['message_id']}" if u else str(msg["message_id"])
             sent[q["ig"]] = link; queue.pop(0); print("✅", q["ig"], "→", link); return
         except Exception as e:
+            if "HTTP Error 403" in str(e) or "нет ссылки" in str(e):
+                print("⏳ ссылка на видео устарела, ждём обновления:", q["ig"]); return
             print("⚠️ пропускаю", q["ig"], "—", e); skip.append(q["ig"]); queue.pop(0)
 
 if __name__ == "__main__":
-    if not IG_TOKEN or not TG: sys.exit("Нужны секреты GitHub IG_TOKEN и TELEGRAM_BOT_TOKEN")
+    if not TG: sys.exit("Нужен секрет GitHub TELEGRAM_BOT_TOKEN")
     queue, sent, skip = load("queue.json", []), load("sent.json", {}), load("skip.json", [])
-    try: add_new(queue, sent, skip)
-    except Exception as e: print("⚠️ не удалось проверить новые Reels:", e)
+    if IG_TOKEN:
+        try: add_new(queue, sent, skip)
+        except Exception as e: print("⚠️ не удалось проверить новые Reels:", e)
     if os.environ.get("ONLY_CHECK") != "true": send_one(queue, sent, skip)
     save("queue.json", queue); save("sent.json", sent); save("skip.json", skip)
     print("в очереди осталось:", len(queue))
