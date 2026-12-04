@@ -5,7 +5,7 @@ ROOT=os.path.dirname(os.path.abspath(__file__))+'/..'
 N=9
 v2=open(ROOT+'/brand/carousel_kapital_v2.py').read().split('\nslides = [')[0].replace("f'{n}/8'","f'{n}/%d'"%N)
 g={'__file__':ROOT+'/brand/carousel_kapital_v2.py'}; exec(compile(v2,'v2','exec'),g)
-ot=open(ROOT+'/brand/carousel_ot.py').read(); exec(compile(ot[ot.index('RED='):ot.index('def s2():')],'ot','exec'),g)
+g['g']=g; ot=open(ROOT+'/brand/carousel_ot.py').read(); exec(compile(ot[ot.index('RED='):ot.index('def s2():')],'ot','exec'),g)
 F,W,H,GOLD,WHT,TXT,GRY,X0,BG1,RED=[g[k] for k in 'F W H GOLD WHT TXT GRY X0 BG1 RED'.split()]
 background,footer,rich,head,mark,bullets=[g[k] for k in 'background footer rich head mark bullets'.split()]
 OUT=ROOT+'/drafts/carousel_razreshenie/'; os.makedirs(OUT,exist_ok=True)
@@ -26,7 +26,7 @@ def s2():
     y=head(d,'С Н А Ч А Л А',[('Нужно ли',WHT),('разрешение?',GOLD)],96)+40
     for ok,t,sub in [(True,'Капитальный ангар — да','Разрешение на строительство — ст. 51 ГрК РФ'),
                      (False,'Некапитальный — нет','Но и зарегистрировать его в ЕГРН как недвижимость нельзя')]:
-        d.rounded_rectangle([X0,y,W-X0,y+250],radius=30,fill=(18,18,21),outline=(80,68,46) if ok else (110,60,50),width=2)
+        d.rounded_rectangle([X0,y,W-X0,y+250],radius=30,fill=((255,255,255) if g['THEME']=='light' else (18,18,21)),outline=((226,214,192) if g['THEME']=='light' else (80,68,46)) if ok else (160,90,80),width=2)
         mark(d,X0+40,y+44,ok); d.text((X0+110,y+44),t,font=F(46),fill=WHT)
         rich(d,X0+40,y+120,[(sub,0)],40,W-2*X0-80); y+=290
     rich(d,X0,y+10,[('Что такое капитальный ангар — в нашей карусели про 6 признаков.',0)],34,W-2*X0)
@@ -44,7 +44,7 @@ def step(i,title,bl,doc):
     d.text((X0,130),f'{n:02d}',font=F(150),fill=GOLD)
     d.text((X0,330),title,font=F(72 if len(title)<16 else 64),fill=WHT)
     y=bullets(d,470,bl,46,44)+50
-    d.rounded_rectangle([X0,y,W-X0,y+150],radius=28,fill=(30,27,22),outline=GOLD,width=2)
+    d.rounded_rectangle([X0,y,W-X0,y+150],radius=28,fill=((246,238,222) if g['THEME']=='light' else (30,27,22)),outline=GOLD,width=2)
     d.text((X0+40,y+28),'Н А   В Ы Х О Д Е',font=F(24,'700'),fill=GOLD)
     d.text((X0+40,y+70),doc,font=F(44),fill=WHT)
     footer(im,n+2); return im

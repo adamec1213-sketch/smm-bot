@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths: ["telegram/outbox/*.json"]
+  schedule:
+    - cron: "0 7 * * *"   # 10:00 по Москве: один отложенный пост из telegram/scheduled/
   workflow_dispatch:
     inputs:
       test_message:
@@ -10,6 +12,10 @@ on:
         required: false
       check_only:
         description: "Только проверить токен и права бота, ничего не публиковать"
+        type: boolean
+        default: false
+      run_scheduled:
+        description: "Отправить сегодняшний отложенный пост сейчас"
         type: boolean
         default: false
 permissions:
@@ -26,6 +32,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID || '@rsk_grupp' }}
           TEST_MESSAGE: ${{ github.event.inputs.test_message }}
           CHECK_ONLY: ${{ github.event.inputs.check_only }}
+          RUN_SCHEDULED: ${{ github.event.inputs.run_scheduled }}
         run: python3 telegram/send.py
       - name: Move sent posts
         run: |

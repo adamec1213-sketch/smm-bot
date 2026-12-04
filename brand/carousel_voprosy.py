@@ -6,7 +6,7 @@ N=9
 v2=open(ROOT+'/brand/carousel_kapital_v2.py').read().split('\nslides = [')[0].replace("f'{n}/8'","f'{n}/%d'"%N)
 g={'__file__':ROOT+'/brand/carousel_kapital_v2.py'}; exec(compile(v2,'v2','exec'),g)
 ot=open(ROOT+'/brand/carousel_ot.py').read(); ot=ot[ot.index('RED='):ot.index('def s2():')]
-exec(compile(ot,'ot','exec'),g)
+g['g']=g; exec(compile(ot,'ot','exec'),g)
 F,W,H,GOLD,WHT,TXT,GRY,X0,BG1,RED=[g[k] for k in 'F W H GOLD WHT TXT GRY X0 BG1 RED'.split()]
 background,footer,rich,head,mark=[g[k] for k in 'background footer rich head mark'.split()]
 OUT=ROOT+'/drafts/carousel_voprosy/'; os.makedirs(OUT,exist_ok=True)

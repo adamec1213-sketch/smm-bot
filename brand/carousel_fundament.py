@@ -30,7 +30,7 @@ def s4():
     y=head(d,'К О Г Д А   С В А И',[('Сваи —',WHT),('в двух случаях',GOLD)],90)+40
     for n,t,items in [('1','Некапитальный ангар',['Быстровозводимый, сборно-разборный','Не нужна регистрация как недвижимости']),
                       ('2','Сложный грунт',['Слабый грунт или торф','Высокие грунтовые воды, перепады рельефа'])]:
-        d.rounded_rectangle([X0,y,W-X0,y+330],radius=30,fill=(18,18,21),outline=(80,68,46),width=2)
+        d.rounded_rectangle([X0,y,W-X0,y+330],radius=30,fill=((255,255,255) if g['THEME']=='light' else (18,18,21)),outline=((226,214,192) if g['THEME']=='light' else (80,68,46)),width=2)
         d.text((X0+40,y+30),n,font=F(64),fill=GOLD); d.text((X0+110,y+40),t,font=F(46),fill=WHT)
         yy=y+130
         for it in items:

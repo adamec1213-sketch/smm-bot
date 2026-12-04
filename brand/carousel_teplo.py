@@ -32,7 +32,7 @@ def s5():
     im=background(); d=ImageDraw.Draw(im)
     y=head(d,'Н А Ш   С Т А Н Д А Р Т   Д Л Я   М С К   И   С П Б',[('Толщина',WHT),('утеплителя',GOLD)])+40
     for lab,mm,note in [('Стены','120','сэндвич-панели, минеральная вата'),('Кровля','150','толще стен — тепло уходит вверх')]:
-        d.rounded_rectangle([X0,y,W-X0,y+250],radius=30,fill=(18,18,21),outline=(80,68,46),width=2)
+        d.rounded_rectangle([X0,y,W-X0,y+250],radius=30,fill=((255,255,255) if g['THEME']=='light' else (18,18,21)),outline=((226,214,192) if g['THEME']=='light' else (80,68,46)),width=2)
         d.text((X0+48,y+36),lab.upper(),font=F(30,'700'),fill=GRY)
         d.text((X0+44,y+80),mm,font=F(130),fill=GOLD); w=d.textlength(mm,font=F(130))
         d.text((X0+60+w,y+138),'мм',font=F(54),fill=GOLD)

@@ -5,6 +5,7 @@
   {"text": "текст поста", "photos": ["https://.../01.jpg", ...]}   # photos необязательно, до 10
 Токен бота — секрет TELEGRAM_BOT_TOKEN, канал — переменная TELEGRAM_CHAT_ID (например @rsk_grupp).
 После успешной отправки файл переносится в telegram/sent/.
+Отложенные посты — telegram/scheduled/ГГГГ-ММ-ДД-<имя>.json, уходят по одному в день в 10:00 МСК (cron в workflow).
 """
 import glob, json, os, shutil, sys, urllib.request, urllib.parse
 
@@ -65,6 +66,18 @@ if __name__ == "__main__":
     if os.environ.get("CHECK_ONLY") == "true":
         check(); sys.exit(0)
     files = sorted(glob.glob("telegram/outbox/*.json"))
+    # Отложенные посты: telegram/scheduled/ГГГГ-ММ-ДД-<имя>.json. Запуск по расписанию (каждый день в 10:00 МСК)
+    # отправляет ОДИН самый ранний пост, дата которого уже наступила (по Москве).
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" or os.environ.get("RUN_SCHEDULED") == "true":
+        import datetime
+        today = (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).date().isoformat()
+        due = [f for f in sorted(glob.glob("telegram/scheduled/*.json")) if os.path.basename(f)[:10] <= today]
+        if due:
+            msg = send(json.load(open(due[0], encoding="utf-8")))
+            print("✅ по расписанию", due[0], "→", link(msg))
+            shutil.move(due[0], "telegram/sent/" + os.path.basename(due[0]))
+        else:
+            print("Сегодня отложенных постов нет")
     if os.environ.get("TEST_MESSAGE"):
         print("✅", link(call("sendMessage", {"chat_id": CHAT, "text": os.environ["TEST_MESSAGE"]})))
     for f in files:
