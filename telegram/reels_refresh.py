@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Запускает Claude/Codex (где есть доступ к Instagram Graph API) раз в день:
-1) новые Reels из Instagram (нет в queue/sent/skip) — в начало очереди telegram/reels/queue.json;
+"""Запускает Claude/Codex (где есть доступ к Instagram Graph API) каждые 4 часа:
+1) новые Reels из Instagram (нет в queue/sent/skip) — в telegram/reels/now.json: пуш этого файла сразу отправляет их в канал;
 2) свежие ссылки на видео ("url") для ближайших N роликов очереди (ссылки Instagram живут несколько дней).
 Потом: git add telegram/reels && git commit && git push."""
 import json, os, sys
@@ -14,8 +14,13 @@ queue, sent, skip = load("queue.json", []), load("sent.json", {}), load("skip.js
 known = {q["ig"] for q in queue} | set(sent) | set(skip)
 data = ig.call("GET", f"{ig.me()}/media", fields="id,caption,media_type,timestamp", limit=25).get("data", [])
 fresh = sorted([m for m in data if m.get("media_type") == "VIDEO" and m["id"] not in known], key=lambda m: m["timestamp"])
-for m in reversed(fresh):
-    queue.insert(0, {"ig": m["id"], "date": m["timestamp"][:10], "text": text_for(m.get("caption"))})
+now = load("now.json", [])
+known |= {q["ig"] for q in now}
+fresh = [m for m in fresh if m["id"] not in known]
+for m in fresh:   # новые — сразу в Telegram, без очереди
+    now.append({"ig": m["id"], "date": m["timestamp"][:10], "text": text_for(m.get("caption")),
+                "url": ig.call("GET", m["id"], fields="media_url").get("media_url")})
+save("now.json", now)
 for q in queue[:N]:
     q["url"] = ig.call("GET", q["ig"], fields="media_url").get("media_url")
 for q in queue[N:]:

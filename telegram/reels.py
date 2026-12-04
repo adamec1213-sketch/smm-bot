@@ -4,6 +4,7 @@
 Файлы:
   telegram/reels/queue.json — очередь [{"ig": id, "date": "ГГГГ-ММ-ДД", "text": подпись}], первый уходит следующим
   telegram/reels/sent.json  — отправленные (id Instagram → ссылка в Telegram)
+  telegram/reels/now.json   — новые Reels: отправляются сразу при пуше файла (без очереди)
   telegram/reels/skip.json  — id роликов, которые уже были в канале раньше (не дублировать)
   telegram/footer.txt       — фирменное окончание поста в канале
 Каждый запуск:
@@ -91,6 +92,15 @@ if __name__ == "__main__":
     if IG_TOKEN:
         try: add_new(queue, sent, skip)
         except Exception as e: print("⚠️ не удалось проверить новые Reels:", e)
-    if os.environ.get("ONLY_CHECK") != "true": send_one(queue, sent, skip)
+    # Новые Reels (telegram/reels/now.json) — сразу, без очереди
+    now = load("now.json", [])
+    for q in list(now):
+        before = len(sent)
+        send_one([q], sent, skip)
+        if len(sent) > before or q["ig"] in skip: now.remove(q)
+    save("now.json", now)
+    # Старые — по одному за запуск по расписанию (12:00 и 18:00)
+    if os.environ.get("GITHUB_EVENT_NAME") != "push" and os.environ.get("ONLY_CHECK") != "true":
+        send_one(queue, sent, skip)
     save("queue.json", queue); save("sent.json", sent); save("skip.json", skip)
     print("в очереди осталось:", len(queue))

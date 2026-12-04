@@ -1,5 +1,8 @@
 name: Telegram reels
 on:
+  push:
+    branches: [main]
+    paths: ["telegram/reels/now.json"]   # новые Reels — сразу
   schedule:
     - cron: "0 9 * * *"    # 12:00 по Москве
     - cron: "0 15 * * *"   # 18:00 по Москве
