@@ -67,16 +67,18 @@ if __name__ == "__main__":
         check(); sys.exit(0)
     files = sorted(glob.glob("telegram/outbox/*.json"))
     # Отложенные посты: telegram/scheduled/ГГГГ-ММ-ДД-<имя>.json. Запуск по расписанию (каждый день в 10:00 МСК)
-    # отправляет ОДИН самый ранний пост, дата которого уже наступила (по Москве).
+    # отправляет все посты на сегодняшнюю дату (по Москве) и один пропущенный, если есть.
     if os.environ.get("GITHUB_EVENT_NAME") == "schedule" or os.environ.get("RUN_SCHEDULED") == "true":
         import datetime
         today = (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).date().isoformat()
-        due = [f for f in sorted(glob.glob("telegram/scheduled/*.json")) if os.path.basename(f)[:10] <= today]
-        if due:
-            msg = send(json.load(open(due[0], encoding="utf-8")))
-            print("✅ по расписанию", due[0], "→", link(msg))
-            shutil.move(due[0], "telegram/sent/" + os.path.basename(due[0]))
-        else:
+        allf = sorted(glob.glob("telegram/scheduled/*.json"))
+        late = [f for f in allf if os.path.basename(f)[:10] < today][:1]      # пропущенный день — догоняем по одному
+        due = late + [f for f in allf if os.path.basename(f)[:10] == today]    # все посты на сегодня
+        for f in due:
+            msg = send(json.load(open(f, encoding="utf-8")))
+            print("✅ по расписанию", f, "→", link(msg))
+            shutil.move(f, "telegram/sent/" + os.path.basename(f))
+        if not due:
             print("Сегодня отложенных постов нет")
     if os.environ.get("TEST_MESSAGE"):
         print("✅", link(call("sendMessage", {"chat_id": CHAT, "text": os.environ["TEST_MESSAGE"]})))
