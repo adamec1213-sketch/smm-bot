@@ -14,6 +14,10 @@ on:
         description: "Только проверить токен и права бота, ничего не публиковать"
         type: boolean
         default: false
+      dump_history:
+        description: "Выгрузить уже опубликованные посты канала в telegram/history.json"
+        type: boolean
+        default: false
       run_scheduled:
         description: "Отправить сегодняшний отложенный пост сейчас"
         type: boolean
@@ -26,7 +30,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Dump channel history
+        if: ${{ github.event.inputs.dump_history == 'true' }}
+        env:
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID || '@rsk_grupp' }}
+        run: python3 telegram/history.py
       - name: Send posts
+        if: ${{ github.event.inputs.dump_history != 'true' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID || '@rsk_grupp' }}
