@@ -7,7 +7,7 @@
   Токен системного пользователя (бессрочный): переменная окружения/секрет `IG_TOKEN`
   (в Claude — сетевой секрет окружения `smm-bot` для `graph.facebook.com`; в Codex — секрет окружения `IG_TOKEN`).
   Нужен доступ в интернет к `graph.facebook.com`. Для токена «вход через Instagram» — `IG_API=instagram`.
-- Telegram — канал @spbpokoleniya, публикация через GitHub Actions (`.github/workflows/telegram.yml`):
+- Telegram — канал @rsk_grupp (t.me/rsk_grupp; старый адрес @spbpokoleniya не используется), бот @KlodArtem_bot, публикация через GitHub Actions (`.github/workflows/telegram.yml`):
   положить JSON {"text":..., "photos":[url,...]} в `telegram/outbox/`, закоммитить и запушить в main —
   бот опубликует и перенесёт файл в `telegram/sent/`. Токен — секрет репозитория TELEGRAM_BOT_TOKEN.
   Тест: `gh workflow run telegram.yml -f test_message=...`.

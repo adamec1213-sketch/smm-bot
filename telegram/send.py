@@ -3,7 +3,7 @@
 
 Формат файла:
   {"text": "текст поста", "photos": ["https://.../01.jpg", ...]}   # photos необязательно, до 10
-Токен бота — секрет TELEGRAM_BOT_TOKEN, канал — переменная TELEGRAM_CHAT_ID (например @spbpokoleniya).
+Токен бота — секрет TELEGRAM_BOT_TOKEN, канал — переменная TELEGRAM_CHAT_ID (например @rsk_grupp).
 После успешной отправки файл переносится в telegram/sent/.
 """
 import glob, json, os, shutil, sys, urllib.request, urllib.parse
