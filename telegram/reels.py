@@ -13,6 +13,8 @@
 Секреты GitHub: TELEGRAM_BOT_TOKEN; IG_TOKEN — необязательно. Без IG_TOKEN новые Reels и свежие ссылки на видео
 каждый день добавляет Claude/Codex: `python3 telegram/reels_refresh.py` (нужен доступ к Graph API)."""
 import json, os, re, sys, urllib.request, urllib.parse, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from render import render
 
 IG_TOKEN = os.environ.get("IG_TOKEN", "")
 IG_USER = os.environ.get("IG_USER_ID", "17841404137234059")
@@ -76,9 +78,9 @@ def send_one(queue, sent, skip):
             if not url: raise RuntimeError("нет ссылки на видео (url) и нет IG_TOKEN")
             video = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=120).read()
             if len(video) > 49 * 1024 * 1024: raise RuntimeError("видео больше 50 МБ")
-            text = q["text"]; cap = text if len(text) <= 1024 else ""
-            msg = tg_call("sendVideo", {"chat_id": CHAT, "caption": cap, "supports_streaming": "true"}, {"video": ("reel.mp4", video)})
-            if not cap: tg_call("sendMessage", {"chat_id": CHAT, "text": text})
+            text = render(q["text"]); cap = text if len(re.sub(r"<[^>]+>", "", text)) <= 1024 else ""
+            msg = tg_call("sendVideo", {"chat_id": CHAT, "caption": cap, "parse_mode": "HTML", "supports_streaming": "true"}, {"video": ("reel.mp4", video)})
+            if not cap: tg_call("sendMessage", {"chat_id": CHAT, "text": text, "parse_mode": "HTML"})
             u = msg["chat"].get("username"); link = f"https://t.me/{u}/{msg['message_id']}" if u else str(msg["message_id"])
             sent[q["ig"]] = link; queue.pop(0); print("✅", q["ig"], "→", link); return
         except Exception as e:

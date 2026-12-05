@@ -8,6 +8,8 @@
 Отложенные посты — telegram/scheduled/ГГГГ-ММ-ДД-<имя>.json, уходят по одному в день в 10:00 МСК (cron в workflow).
 """
 import glob, json, os, shutil, sys, urllib.request, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from render import render
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT = os.environ["TELEGRAM_CHAT_ID"]
@@ -34,16 +36,18 @@ def link(msg):
 
 
 def send(post):
-    text, photos = post.get("text", ""), post.get("photos", [])
+    text, photos = render(post.get("text", "")), post.get("photos", [])
+    H = {"parse_mode": "HTML"}
+    plain = len(__import__("re").sub(r"<[^>]+>", "", text))
     if not photos:
-        return call("sendMessage", {"chat_id": CHAT, "text": text})
-    if len(text) > 1024:  # подпись к фото ограничена 1024 символами
+        return call("sendMessage", {"chat_id": CHAT, "text": text, **H})
+    if plain > 1024:  # подпись к фото ограничена 1024 символами
         call("sendMediaGroup", {"chat_id": CHAT, "media": [{"type": "photo", "media": p} for p in photos[:10]]})
-        return call("sendMessage", {"chat_id": CHAT, "text": text})
+        return call("sendMessage", {"chat_id": CHAT, "text": text, **H})
     if len(photos) == 1:
-        return call("sendPhoto", {"chat_id": CHAT, "photo": photos[0], "caption": text})
+        return call("sendPhoto", {"chat_id": CHAT, "photo": photos[0], "caption": text, **H})
     media = [{"type": "photo", "media": p} for p in photos[:10]]
-    media[0]["caption"] = text
+    media[0]["caption"] = text; media[0]["parse_mode"] = "HTML"
     return call("sendMediaGroup", {"chat_id": CHAT, "media": media})
 
 
