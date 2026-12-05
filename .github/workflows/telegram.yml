@@ -2,7 +2,7 @@ name: Telegram publish
 on:
   push:
     branches: [main]
-    paths: ["telegram/outbox/*.json"]
+    paths: ["telegram/outbox/*.json", "telegram/edits.json"]
   schedule:
     - cron: "0 7 * * *"   # 10:00 по Москве: один отложенный пост из telegram/scheduled/
   workflow_dispatch:
@@ -35,6 +35,12 @@ jobs:
         env:
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID || '@rsk_grupp' }}
         run: python3 telegram/history.py
+      - name: Edit published captions
+        if: ${{ hashFiles('telegram/edits.json') != '' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID || '@rsk_grupp' }}
+        run: python3 telegram/edit.py
       - name: Send posts
         if: ${{ github.event.inputs.dump_history != 'true' }}
         env:
