@@ -65,6 +65,10 @@ if __name__ == "__main__":
         sys.exit("Секрет TELEGRAM_BOT_TOKEN не задан в GitHub")
     if os.environ.get("CHECK_ONLY") == "true":
         check(); sys.exit(0)
+    import datetime as _dt
+    _h = (_dt.datetime.utcnow() + _dt.timedelta(hours=3)).hour
+    if _h >= 23 or _h < 9:   # тихие часы 23:00–9:00 МСК (решение владельца 05.12)
+        print("Тихие часы (23:00–9:00 МСК) — ничего не публикую"); sys.exit(0)
     files = sorted(glob.glob("telegram/outbox/*.json"))
     # Отложенные посты: telegram/scheduled/ГГГГ-ММ-ДД-<имя>.json. Запуск по расписанию (каждый день в 10:00 МСК)
     # отправляет все посты на сегодняшнюю дату (по Москве) и один пропущенный, если есть.

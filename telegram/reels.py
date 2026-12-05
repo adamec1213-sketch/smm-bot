@@ -92,6 +92,12 @@ if __name__ == "__main__":
     if IG_TOKEN:
         try: add_new(queue, sent, skip)
         except Exception as e: print("⚠️ не удалось проверить новые Reels:", e)
+    # Тихие часы: с 23:00 до 9:00 по Москве ничего не публикуем (решение владельца 05.12)
+    import datetime
+    hour = (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).hour
+    if hour >= 23 or hour < 9:
+        print("Тихие часы (23:00–9:00 МСК) — ничего не отправляю, новые ролики уйдут в ближайший запуск днём")
+        save("queue.json", queue); save("sent.json", sent); save("skip.json", skip); sys.exit(0)
     # Новые Reels (telegram/reels/now.json) — сразу, без очереди
     now = load("now.json", [])
     for q in list(now):
