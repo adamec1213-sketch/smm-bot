@@ -26,4 +26,6 @@ for q in queue[:N]:
 for q in queue[N:]:
     q.pop("url", None)
 save("queue.json", queue)
+import datetime
+json.dump({"utc": datetime.datetime.utcnow().isoformat(timespec="seconds")}, open("telegram/reels/last_refresh.json", "w"))
 print("новых Reels:", len(fresh), "| ссылок обновлено:", min(N, len(queue)), "| в очереди:", len(queue))
