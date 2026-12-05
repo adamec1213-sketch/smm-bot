@@ -4,8 +4,7 @@ on:
     branches: [main]
     paths: ["telegram/reels/now.json"]   # новые Reels — сразу
   schedule:
-    - cron: "0 9 * * *"    # 12:00 по Москве
-    - cron: "0 15 * * *"   # 18:00 по Москве
+    - cron: "35 6-19 * * *"   # каждый час 9:35–22:35 МСК: новые Reels сразу, старые 2 в день (≥12:00 и ≥18:00), минимум час между постами
   workflow_dispatch:
     inputs:
       only_check:

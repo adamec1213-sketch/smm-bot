@@ -69,25 +69,22 @@ if __name__ == "__main__":
         sys.exit("Секрет TELEGRAM_BOT_TOKEN не задан в GitHub")
     if os.environ.get("CHECK_ONLY") == "true":
         check(); sys.exit(0)
-    import datetime as _dt
-    _h = (_dt.datetime.utcnow() + _dt.timedelta(hours=3)).hour
-    if _h >= 23 or _h < 9:   # тихие часы 23:00–9:00 МСК (решение владельца 05.12)
-        print("Тихие часы (23:00–9:00 МСК) — ничего не публикую"); sys.exit(0)
+    from gate import can_post, mark, now_msk
     files = sorted(glob.glob("telegram/outbox/*.json"))
-    # Отложенные посты: telegram/scheduled/ГГГГ-ММ-ДД-<имя>.json. Запуск по расписанию (каждый день в 10:00 МСК)
-    # отправляет все посты на сегодняшнюю дату (по Москве) и один пропущенный, если есть.
-    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" or os.environ.get("RUN_SCHEDULED") == "true":
-        import datetime
-        today = (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).date().isoformat()
-        allf = sorted(glob.glob("telegram/scheduled/*.json"))
-        late = [f for f in allf if os.path.basename(f)[:10] < today][:1]      # пропущенный день — догоняем по одному
-        due = late + [f for f in allf if os.path.basename(f)[:10] == today]    # все посты на сегодня
-        for f in due:
-            msg = send(json.load(open(f, encoding="utf-8")))
-            print("✅ по расписанию", f, "→", link(msg))
-            shutil.move(f, "telegram/sent/" + os.path.basename(f))
-        if not due:
-            print("Сегодня отложенных постов нет")
+    # Публикуем НЕ БОЛЬШЕ ОДНОГО поста за запуск и только если с прошлой публикации прошёл час (gate.py).
+    # Порядок: сначала ручные из outbox, потом отложенные telegram/scheduled/ГГГГ-ММ-ДД-<имя>.json, у которых дата наступила
+    # (по Москве, не раньше 10:00). Workflow запускается каждый час 10:05–22:05 МСК.
+    today = now_msk().date().isoformat()
+    due = [f for f in sorted(glob.glob("telegram/scheduled/*.json")) if os.path.basename(f)[:10] <= today and now_msk().hour >= 10]
+    nxt = (files + due)[:1]
+    if nxt and can_post():
+        f = nxt[0]
+        msg = send(json.load(open(f, encoding="utf-8")))
+        print("✅", f, "→", link(msg)); mark(os.path.basename(f))
+        shutil.move(f, "telegram/sent/" + os.path.basename(f))
+    elif not nxt:
+        print("Публиковать нечего")
+    files = []
     if os.environ.get("TEST_MESSAGE"):
         print("✅", link(call("sendMessage", {"chat_id": CHAT, "text": os.environ["TEST_MESSAGE"]})))
     for f in files:
