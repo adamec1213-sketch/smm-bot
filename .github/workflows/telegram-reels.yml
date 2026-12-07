@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # всегда свежий main: last_post.json и очередь могли измениться, пока запуск ждал в очереди
       - name: Send one reel
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}

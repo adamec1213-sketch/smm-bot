@@ -30,6 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # всегда свежий main: last_post.json и очередь могли измениться, пока запуск ждал в очереди
       - name: Dump channel history
         if: ${{ github.event.inputs.dump_history == 'true' }}
         env:
@@ -55,4 +57,4 @@ jobs:
           git config user.name "smm-bot"
           git config user.email "noreply@anthropic.com"
           git add -A telegram
-          git diff --cached --quiet || (git commit -m "Telegram: mark posts as sent" && git push)
+          git diff --cached --quiet || (git commit -m "Telegram: mark posts as sent" && git pull --rebase && git push)
