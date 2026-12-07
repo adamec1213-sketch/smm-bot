@@ -76,8 +76,10 @@ if __name__ == "__main__":
     # (по Москве, не раньше 10:00). Workflow запускается каждый час 10:05–22:05 МСК.
     today = now_msk().date().isoformat()
     due = [f for f in sorted(glob.glob("telegram/scheduled/*.json")) if os.path.basename(f)[:10] <= today and now_msk().hour >= 10]
-    nxt = (files + due)[:1]
-    if nxt and can_post():
+    fresh = files + [f for f in due if "-ex-" in os.path.basename(f)]     # новое: ручные посты и карусель дня из Instagram
+    old = [f for f in due if "-ex-" not in os.path.basename(f)]          # старые карусели — только на свободные места (gate.py)
+    nxt, kind = (fresh[:1], "new") if fresh else (old[:1], "old")
+    if nxt and can_post(kind):
         f = nxt[0]
         msg = send(json.load(open(f, encoding="utf-8")))
         print("✅", f, "→", link(msg)); mark(os.path.basename(f))

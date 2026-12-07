@@ -94,23 +94,16 @@ if __name__ == "__main__":
     if IG_TOKEN:
         try: add_new(queue, sent, skip)
         except Exception as e: print("⚠️ не удалось проверить новые Reels:", e)
-    # Не больше одного ролика за запуск и минимум час между любыми публикациями канала (gate.py).
-    # Сначала новые Reels (now.json), потом старые из очереди: 2 в день — первый не раньше 12:00, второй не раньше 18:00.
     from gate import can_post, mark, now_msk
     now = load("now.json", [])
-    daily = load("daily.json", {})
-    today = now_msk().date().isoformat()
-    if daily.get("date") != today: daily = {"date": today, "old": 0}
-    h = now_msk().hour
-    old_due = os.environ.get("ONLY_CHECK") != "true" and ((daily["old"] == 0 and h >= 12) or (daily["old"] == 1 and h >= 18))
-    if (now or (old_due and queue)) and can_post():
-        if now:
-            q = now[0]; before = len(sent); send_one([q], sent, skip)
-            if len(sent) > before or q["ig"] in skip: now.pop(0)
-            if len(sent) > before: mark("reel " + q["ig"])
-        else:
-            before = len(sent); send_one(queue, sent, skip)
-            if len(sent) > before: daily["old"] += 1; mark("old reel")
-    save("now.json", now); save("daily.json", daily)
+    # Новые Reels (now.json) — в приоритете; старые из очереди — только на свободные места (не больше 2 постов в день, gate.py).
+    if now and can_post("new"):
+        q = now[0]; before = len(sent); send_one([q], sent, skip)
+        if len(sent) > before or q["ig"] in skip: now.pop(0)
+        if len(sent) > before: mark("reel " + q["ig"])
+    elif not now and queue and os.environ.get("ONLY_CHECK") != "true" and can_post("old"):
+        before = len(sent); send_one(queue, sent, skip)
+        if len(sent) > before: mark("old reel")
+    save("now.json", now)
     save("queue.json", queue); save("sent.json", sent); save("skip.json", skip)
     print("в очереди осталось:", len(queue))
