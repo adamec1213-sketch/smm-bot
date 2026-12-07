@@ -79,10 +79,10 @@ if __name__ == "__main__":
     fresh = files + [f for f in due if "-ex-" in os.path.basename(f)]     # новое: ручные посты и карусель дня из Instagram
     old = [f for f in due if "-ex-" not in os.path.basename(f)]          # старые карусели — только на свободные места (gate.py)
     nxt, kind = (fresh[:1], "new") if fresh else (old[:1], "old")
-    if nxt and can_post(kind):
+    if nxt and can_post(kind, "carousel"):
         f = nxt[0]
         msg = send(json.load(open(f, encoding="utf-8")))
-        print("✅", f, "→", link(msg)); mark(os.path.basename(f))
+        print("✅", f, "→", link(msg)); mark(os.path.basename(f), "carousel")
         shutil.move(f, "telegram/sent/" + os.path.basename(f))
     elif not nxt:
         print("Публиковать нечего")

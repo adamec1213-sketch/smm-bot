@@ -97,13 +97,13 @@ if __name__ == "__main__":
     from gate import can_post, mark, now_msk
     now = load("now.json", [])
     # Новые Reels (now.json) — в приоритете; старые из очереди — только на свободные места (не больше 2 постов в день, gate.py).
-    if now and can_post("new"):
+    if now and can_post("new", "reel"):
         q = now[0]; before = len(sent); send_one([q], sent, skip)
         if len(sent) > before or q["ig"] in skip: now.pop(0)
-        if len(sent) > before: mark("reel " + q["ig"])
-    elif not now and queue and os.environ.get("ONLY_CHECK") != "true" and can_post("old"):
+        if len(sent) > before: mark("reel " + q["ig"], "reel")
+    elif not now and queue and os.environ.get("ONLY_CHECK") != "true" and can_post("old", "reel"):
         before = len(sent); send_one(queue, sent, skip)
-        if len(sent) > before: mark("old reel")
+        if len(sent) > before: mark("old reel", "reel")
     save("now.json", now)
     save("queue.json", queue); save("sent.json", sent); save("skip.json", skip)
     print("в очереди осталось:", len(queue))
