@@ -8,5 +8,5 @@ const COMPANY = {
   phone: '+7 981 908-22-97',
   phoneHref: 'tel:+79819082297',
   email: 'rsk-47@bk.ru',
-  telegram: 'https://t.me/spbpokoleniya'
+  telegram: 'https://t.me/rsk_grupp'
 };
