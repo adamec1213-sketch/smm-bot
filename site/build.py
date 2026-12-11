@@ -9,6 +9,9 @@
 import hashlib
 import json, os, shutil, html
 from pages import PAGES, CONTACTS, BASE
+import articles
+
+PAGES = PAGES[:-1] + articles.pages() + PAGES[-1:]   # статьи перед 404
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, '..', 'docs')
@@ -46,7 +49,7 @@ ICON = {
 }
 
 NAV = [('angary/', 'Ангары под ключ'), ('sendvich-paneli/', 'Сэндвич-панели'),
-       ('metallokonstrukcii/', 'Металлоконструкции'), ('#obekty', 'Объекты'), ('#kontakty', 'Контакты')]
+       ('metallokonstrukcii/', 'Металлоконструкции'), ('stati/', 'Статьи'), ('#obekty', 'Объекты'), ('#kontakty', 'Контакты')]
 
 
 def page(p):
@@ -55,7 +58,7 @@ def page(p):
     C = CONTACTS
     def nav_href(h):
         return up + h if (up or not h.startswith('#')) else h
-    nav = ''.join(f'<a href="{nav_href(h)}"{" aria-current=\"page\"" if h == p["path"] else ""}>{t}</a>' for h, t in NAV)
+    nav = ''.join(f'<a href="{nav_href(h)}"{" aria-current=\"page\"" if h == p["path"] or (h == 'stati/' and p['path'].startswith('stati/')) else ""}>{t}</a>' for h, t in NAV)
     drop = ''.join(f'<a href="{nav_href(h)}">{t}</a>' for h, t in NAV)
     canon = BASE + p['path']
     ld = json.dumps(p.get('ld') or {}, ensure_ascii=False) if p.get('ld') else ''
@@ -81,7 +84,7 @@ def page(p):
 <title>{html.escape(p['title'])}</title>
 <meta name="description" content="{html.escape(p['desc'])}">
 <link rel="canonical" href="{canon}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{p.get('og_type', 'website')}">
 <meta property="og:title" content="{html.escape(p['title'])}">
 <meta property="og:description" content="{html.escape(p['desc'])}">
 <meta property="og:image" content="{BASE}assets/img/{p.get('og','hero')}.jpg">
@@ -116,7 +119,7 @@ def page(p):
     <div><a class="brand" href="{up or './'}" aria-label="РСК Групп — на главную"><img class="lockup" src="{up}assets/img/logo-rsk.png" alt="РСК Групп" width="128" height="52"></a>
       <p style="margin-top:16px">Склады, цеха, ангары и коммерческие здания в Москве, Санкт-Петербурге и областях. Строим с 2011 года.</p></div>
     <div><h4>Услуги</h4><a href="{up}angary/">Ангары под ключ</a><a href="{up}sendvich-paneli/">Сэндвич-панели</a><a href="{up}metallokonstrukcii/">Металлоконструкции</a><a href="{up}kp/">Калькулятор стоимости</a></div>
-    <div><h4>Компания</h4><a href="{up}#obekty">Объекты</a><a href="{up}#etapy">Этапы работ</a><a href="{up}#voprosy">Вопросы</a><a href="{up}politika/">Политика конфиденциальности</a></div>
+    <div><h4>Компания</h4><a href="{up}#obekty">Объекты</a><a href="{up}#etapy">Этапы работ</a><a href="{up}#voprosy">Вопросы</a><a href="{up}stati/">Статьи</a><a href="{up}politika/">Политика конфиденциальности</a></div>
     <div><h4>Контакты</h4><a href="tel:{C['phone_raw']}">{C['phone']}</a><a href="mailto:{C['email']}">{C['email']}</a><a href="{C['telegram']}" target="_blank" rel="noopener">Telegram</a><a href="{C['instagram']}" target="_blank" rel="noopener">Instagram @prorab.artem</a></div>
   </div>
   <div class="bottom"><span>© 2011–2026 РСК Групп</span><span>Информация на сайте не является публичной офертой</span></div>
