@@ -420,7 +420,7 @@ function renderDeck(r, client, no, days, C) {
     '<li>КП № ' + esc(no) + ' действует до ' + ds(until) + '. Оплату и сроки согласуем в договоре.</li></ul></div>' +
     '<div class="d-cards"><div class="dark"><b>РСК ГРУПП</b><span>Строительная компания</span><em>' + esc(C.phone) + '</em><em>' + esc(C.email) + '</em></div>' +
     '<div class="gold">Отправьте вводные — подготовим расчёт, проконсультируем и предложим оптимальное решение.</div></div>' +
-    '<div class="d-qr"><img src="' + A + 'qr-telegram.svg" alt="QR Telegram"><b>Telegram-канал</b><span>@spbpokoleniya</span><small>стройка изнутри, цены и объекты</small></div></div>' +
+    '<div class="d-qr"><img src="' + A + 'qr-telegram.svg" alt="QR Telegram"><b>Telegram-канал</b><span>@rsk_grupp</span><small>стройка изнутри, цены и объекты</small></div></div>' +
     '<div class="d-band"><img src="' + A + 'kaska-s.jpg" alt=""><div><b>ОДИН ПОДРЯДЧИК НА ВЕСЬ ЦИКЛ</b><span>меньше рисков, быстрее запуск, предсказуемый результат</span></div></div>');
 
   const foot = 'РСК ГРУПП · ПРЕДВАРИТЕЛЬНОЕ КП № ' + esc(no) + ' · ' + esc(title.toUpperCase());
