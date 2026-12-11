@@ -28,6 +28,11 @@ def media_url(mid):
         if "does not exist" in str(e) or "код 100" in str(e): return None
         raise
 gone = []
+for q in list(now):   # ссылки Instagram живут ~сутки: обновляем и у новых роликов, ждущих места в дне
+    u = media_url(q["ig"])
+    if u is None: now.remove(q); gone.append(q["ig"]); skip.append(q["ig"])
+    else: q["url"] = u
+save("now.json", now)
 i = 0
 while i < len(queue) and i < N:     # удалённые из Instagram ролики — в skip, на их место следующие
     u = media_url(queue[i]["ig"])
