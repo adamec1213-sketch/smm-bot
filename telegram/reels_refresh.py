@@ -21,8 +21,20 @@ for m in fresh:   # новые — сразу в Telegram, без очереди
     now.append({"ig": m["id"], "date": m["timestamp"][:10], "text": text_for(m.get("caption")),
                 "url": ig.call("GET", m["id"], fields="media_url").get("media_url")})
 save("now.json", now)
-for q in queue[:N]:
-    q["url"] = ig.call("GET", q["ig"], fields="media_url").get("media_url")
+def media_url(mid):
+    """Ссылка на видео; None — ролик удалён из Instagram или недоступен."""
+    try: return ig.call("GET", mid, fields="media_url").get("media_url")
+    except SystemExit as e:
+        if "does not exist" in str(e) or "код 100" in str(e): return None
+        raise
+gone = []
+i = 0
+while i < len(queue) and i < N:     # удалённые из Instagram ролики — в skip, на их место следующие
+    u = media_url(queue[i]["ig"])
+    if u is None:
+        gone.append(queue.pop(i)["ig"]); skip.append(gone[-1]); continue
+    queue[i]["url"] = u; i += 1
+if gone: save("skip.json", skip); print("удалены из Instagram, пропускаю:", ", ".join(gone))
 for q in queue[N:]:
     q.pop("url", None)
 save("queue.json", queue)
