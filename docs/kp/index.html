@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" href="../assets/img/favicon-rsk.png">
 <link rel="preload" href="../assets/fonts/Montserrat-800.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=fc7a6d918664">
+<link rel="stylesheet" href="../assets/site.css?v=6305e0872ce5">
 <style>
 :root{
   --bg:#0b0b0c; --card:#141416; --card2:#1b1b1e; --line:#2c2a26;
@@ -731,6 +731,15 @@ input.ro{opacity:.75;background:transparent}
   <div class="bottom"><span>© 2011–2026 РСК Групп</span><span>Информация на сайте не является публичной офертой</span></div>
 </div></footer>
 
+<script>
+(() => {
+  const menu = document.querySelector('details.menu');
+  if (!menu) return;
+  menu.querySelector('.drop').addEventListener('click', e => { if (e.target.closest('a')) menu.open = false; });
+  document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+})();
+</script>
 <script>
 (() => {
   const contact = document.getElementById('svyaz');

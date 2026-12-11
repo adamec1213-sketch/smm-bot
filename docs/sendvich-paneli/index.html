@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" href="../assets/img/favicon-rsk.png">
 <link rel="preload" href="../assets/fonts/Montserrat-800.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=fc7a6d918664">
+<link rel="stylesheet" href="../assets/site.css?v=6305e0872ce5">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "GeneralContractor", "name": "РСК Групп", "url": "https://adamec1213-sketch.github.io/smm-bot/", "logo": "https://adamec1213-sketch.github.io/smm-bot/assets/img/logo-rsk-circle.jpg", "image": "https://adamec1213-sketch.github.io/smm-bot/assets/img/hero.jpg", "telephone": "+79819082297", "email": "rsk-47@bk.ru", "foundingDate": "2011", "areaServed": ["Москва", "Московская область", "Санкт-Петербург", "Ленинградская область"], "sameAs": ["https://instagram.com/prorab.artem", "https://t.me/rsk_grupp"]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://adamec1213-sketch.github.io/smm-bot/"}, {"@type": "ListItem", "position": 2, "name": "Сэндвич-панели", "item": "https://adamec1213-sketch.github.io/smm-bot/sendvich-paneli/"}]}</script>
 </head>
@@ -150,6 +150,15 @@
   <div class="bottom"><span>© 2011–2026 РСК Групп</span><span>Информация на сайте не является публичной офертой</span></div>
 </div></footer>
 <div class="fab"><a class="cta" href="../kp/?t=panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>Рассчитать стоимость</a><a class="cta tel" href="tel:+79819082297" aria-label="Позвонить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.1 4.2 2 2 0 0 1 3.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L7 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a></div>
+<script>
+(() => {
+  const menu = document.querySelector('details.menu');
+  if (!menu) return;
+  menu.querySelector('.drop').addEventListener('click', e => { if (e.target.closest('a')) menu.open = false; });
+  document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+})();
+</script>
 
 </body>
 </html>
