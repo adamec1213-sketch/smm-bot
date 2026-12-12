@@ -7,8 +7,8 @@
 калькулятор — site/kp/ (config.js: ссылка на таблицу и контакты).
 """
 import hashlib
-import json, os, shutil, html
-from pages import PAGES, CONTACTS, BASE
+import datetime, json, os, re, shutil, struct, html
+from pages import PAGES, CONTACTS, BASE, VERIFY, AREA
 import articles
 
 PAGES = PAGES[:-1] + articles.pages() + PAGES[-1:]   # статьи перед 404
@@ -48,6 +48,20 @@ ICON = {
  'fire': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5c4 0 7-2.8 7-6.8 0-4.4-3.8-6.6-5-11.2-2.8 2-4 4.5-3.6 7.2-1.4-.6-2.2-1.8-2.4-3.2C6.3 9.4 5 11.8 5 14.7c0 4 3 6.8 7 6.8z"/></svg>',
 }
 
+def jpeg_size(path):
+    """Ширина и высота JPEG без сторонних библиотек (для og:image)."""
+    with open(path, 'rb') as f:
+        data = f.read()
+    i = 2
+    while i < len(data):
+        marker, size = data[i + 1], struct.unpack('>H', data[i + 2:i + 4])[0]
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            h, w = struct.unpack('>HH', data[i + 5:i + 9])
+            return w, h
+        i += 2 + size
+    return None
+
+
 NAV = [('angary/', 'Ангары под ключ'), ('sendvich-paneli/', 'Сэндвич-панели'),
        ('metallokonstrukcii/', 'Металлоконструкции'), ('stati/', 'Статьи'), ('#obekty', 'Объекты'), ('#kontakty', 'Контакты')]
 
@@ -61,13 +75,33 @@ def page(p):
     nav = ''.join(f'<a href="{nav_href(h)}"{" aria-current=\"page\"" if h == p["path"] or (h == 'stati/' and p['path'].startswith('stati/')) else ""}>{t}</a>' for h, t in NAV)
     drop = ''.join(f'<a href="{nav_href(h)}">{t}</a>' for h, t in NAV)
     canon = BASE + p['path']
-    ld = json.dumps(p.get('ld') or {}, ensure_ascii=False) if p.get('ld') else ''
+    ld_items = p.get('ld') or []
+    if isinstance(ld_items, dict):
+        ld_items = [ld_items]
+    if p['path'] == '' and not p.get('noindex'):          # главная: сайт целиком
+        ld_items = [{"@context": "https://schema.org", "@type": "WebSite", "@id": BASE + "#site", "url": BASE,
+                     "name": "РСК Групп", "inLanguage": "ru", "publisher": {"@id": BASE + "#org"}}] + ld_items
+    ld = json.dumps(ld_items if len(ld_items) > 1 else ld_items[0], ensure_ascii=False) if ld_items else ''
     org = json.dumps({
-        "@context": "https://schema.org", "@type": "GeneralContractor", "name": "РСК Групп",
+        "@context": "https://schema.org", "@type": "GeneralContractor", "@id": BASE + "#org", "name": "РСК Групп",
         "url": BASE, "logo": BASE + "assets/img/logo-rsk-circle.jpg", "image": BASE + "assets/img/hero.jpg",
         "telephone": C['phone_raw'], "email": C['email'], "foundingDate": "2011",
-        "areaServed": ["Москва", "Московская область", "Санкт-Петербург", "Ленинградская область"],
+        "areaServed": AREA,
+        "contactPoint": {"@type": "ContactPoint", "telephone": C['phone_raw'], "email": C['email'],
+                         "contactType": "sales", "availableLanguage": "ru", "areaServed": "RU"},
         "sameAs": [C['instagram'], C['telegram']]}, ensure_ascii=False)
+    og_name = p.get('og', 'hero')
+    og_img = BASE + f'assets/img/{og_name}.jpg'
+    og_size = jpeg_size(os.path.join(OUT, 'assets', 'img', og_name + '.jpg'))
+    og_dims = (f'<meta property="og:image:width" content="{og_size[0]}">\n'
+               f'<meta property="og:image:height" content="{og_size[1]}">\n') if og_size else ''
+    if p.get('noindex'):                                   # 404: не индексировать, без canonical
+        index_tags = '<meta name="robots" content="noindex, follow">\n'
+    else:
+        index_tags = f'<link rel="canonical" href="{canon}">\n<meta property="og:url" content="{canon}">\n'
+    if p['path'] == '' and not p.get('noindex'):
+        index_tags += ''.join(f'<meta name="{k}" content="{html.escape(v, quote=True)}">\n'
+                              for k, v in VERIFY.items() if v)
     fab = '' if p.get('no_fab') else f'''<div class="fab"><a class="cta" href="{up}kp/{p.get('kp_q','')}">{ICON['calc']}Рассчитать стоимость</a><a class="cta tel" href="tel:{C['phone_raw']}" aria-label="Позвонить">{ICON['phone']}</a></div>'''
     body = p['body'](up, ICON)
     messenger_links = ''.join(
@@ -83,13 +117,13 @@ def page(p):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(p['title'])}</title>
 <meta name="description" content="{html.escape(p['desc'])}">
-<link rel="canonical" href="{canon}">
-<meta property="og:type" content="{p.get('og_type', 'website')}">
+{index_tags}<meta property="og:type" content="{p.get('og_type', 'website')}">
+<meta property="og:site_name" content="РСК Групп">
 <meta property="og:title" content="{html.escape(p['title'])}">
 <meta property="og:description" content="{html.escape(p['desc'])}">
-<meta property="og:image" content="{BASE}assets/img/{p.get('og','hero')}.jpg">
-<meta property="og:url" content="{canon}">
-<meta property="og:locale" content="ru_RU">
+<meta property="og:image" content="{og_img}">
+{og_dims}<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" href="{up}assets/img/favicon-rsk.png">
 <link rel="preload" href="{up}assets/fonts/Montserrat-800.ttf" as="font" type="font/ttf" crossorigin>
@@ -151,20 +185,38 @@ CONTACT_SCROLL = '''<script>
 def main():
     os.makedirs(os.path.join(OUT, 'assets'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'site.css'), os.path.join(OUT, 'assets', 'site.css'))
+    # Дата изменения страницы для sitemap: берём из прошлой карты сайта,
+    # а сегодняшнюю ставим только если страница и правда поменялась.
+    sitemap_path = os.path.join(OUT, 'sitemap.xml')
+    old_dates = {}
+    if os.path.exists(sitemap_path):
+        old = open(sitemap_path, encoding='utf-8').read()
+        old_dates = dict(re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>', old))
+    today = datetime.date.today().isoformat()
     urls = []
     for p in PAGES:
         d = os.path.join(OUT, p['path'])
         os.makedirs(d, exist_ok=True)
         name = p.get('file', 'index.html')
-        with open(os.path.join(d, name), 'w', encoding='utf-8') as f:
-            f.write(page(p))
-        if not p.get('noindex'):
-            urls.append(BASE + p['path'])
-    with open(os.path.join(OUT, 'sitemap.xml'), 'w') as f:
+        target = os.path.join(d, name)
+        text = page(p)
+        before = open(target, encoding='utf-8').read() if os.path.exists(target) else None
+        with open(target, 'w', encoding='utf-8') as f:
+            f.write(text)
+        if not p.get('noindex') and p.get('sitemap', True):
+            url = BASE + p['path']
+            urls.append((url, old_dates.get(url) if before == text and url in old_dates else today))
+    with open(sitemap_path, 'w', encoding='utf-8') as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
-    with open(os.path.join(OUT, 'robots.txt'), 'w') as f:
-        f.write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
+                + ''.join(f'  <url><loc>{u}</loc><lastmod>{m}</lastmod></url>\n' for u, m in urls) + '</urlset>\n')
+    # Поисковики читают robots.txt только в корне домена. Пока сайт живёт в папке
+    # github.io/smm-bot/, этот файл не работает — карту сайта добавляем руками в
+    # Яндекс Вебмастере и Search Console. После переезда на свой домен заработает сам.
+    with open(os.path.join(OUT, 'robots.txt'), 'w', encoding='utf-8') as f:
+        f.write('User-agent: *\nAllow: /\n\n'
+                'User-agent: Yandex\nAllow: /\n'
+                'Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&gclid&fbclid\n\n'
+                f'Sitemap: {BASE}sitemap.xml\n')
     open(os.path.join(OUT, '.nojekyll'), 'w').close()
     print('Собрано страниц:', len(PAGES))
 
