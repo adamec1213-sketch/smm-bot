@@ -94,10 +94,17 @@ if __name__ == "__main__":
     if IG_TOKEN:
         try: add_new(queue, sent, skip)
         except Exception as e: print("⚠️ не удалось проверить новые Reels:", e)
-    from gate import can_post, mark, now_msk
+    from gate import can_post, mark, now_msk, today_log
     now = load("now.json", [])
     # Новые Reels (now.json) — в приоритете; старые из очереди — только на свободные места (не больше 2 постов в день, gate.py).
-    if now and can_post("new", "reel"):
+    import glob as _g
+    # Место для карусели дня (решение владельца 07.12: в день и карусель, и видео): если ролик сегодня уже был,
+    # а карусель дня (*-ex-*) ещё ждёт в telegram/scheduled — второй ролик не ставим, он уйдёт завтра.
+    _today = now_msk().date().isoformat()
+    _ex_wait = [f for f in _g.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "scheduled", "*-ex-*.json")) if os.path.basename(f)[:10] <= _today]
+    _hold = bool(_ex_wait) and "reel" in today_log().get("types", [])
+    if _hold: print("Ролик сегодня уже был, карусель дня ещё не вышла — место держим для неё")
+    if now and not _hold and can_post("new", "reel"):
         q = now[0]; before = len(sent); send_one([q], sent, skip)
         if len(sent) > before or q["ig"] in skip: now.pop(0)
         if len(sent) > before: mark("reel " + q["ig"], "reel")
