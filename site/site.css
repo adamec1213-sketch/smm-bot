@@ -351,3 +351,19 @@ body:has(.contact-fixed) .site-foot{padding-bottom:120px}
 .post-cta .acts{display:flex;gap:12px;flex-wrap:wrap}
 .post-more{max-width:800px;margin:40px auto 0}
 .post-more h2{font-size:24px;margin-bottom:10px}
+
+/* ---------- сданные объекты и отзывы (site/trust.py) ---------- */
+#otzyvy .objs{margin-bottom:28px}
+.obj.case .tx p{margin:0 0 8px;font-size:15px;color:var(--mut)}
+.obj.case .tx p b{color:var(--txt)}
+.rvs{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.rv{margin:0;display:flex;flex-direction:column;gap:14px;padding:26px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.rv blockquote{margin:0;font-size:16px;line-height:1.6;position:relative;padding-top:26px}
+.rv blockquote:before{content:"\201C";position:absolute;top:-14px;left:-2px;font-size:58px;line-height:1;color:var(--gold);font-weight:800}
+.rv figcaption b{display:block;font-size:15px}
+.rv figcaption small{color:var(--mut);font-size:14px}
+.rv-case{align-self:flex-start;font-size:12px;font-weight:700;color:var(--gold);border:1px solid #E9D6B0;background:#FBF6EC;padding:4px 9px;border-radius:8px}
+.rv .letter{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:600;font-size:14px;color:var(--gold)}
+.rv .letter img{width:64px;height:88px;object-fit:cover;border:1px solid var(--line);border-radius:6px;background:#fff}
+.rv .src{display:inline-flex;gap:8px;align-items:center;font-weight:700;font-size:14px;color:var(--gold);text-decoration:none}
+.rv .src svg{width:16px;height:16px}
