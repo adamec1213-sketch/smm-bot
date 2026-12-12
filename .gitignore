@@ -1,3 +1,15 @@
 .env
 *.token
 __pycache__/
+
+# Ключи и пароли — только в переменных окружения / секретах GitHub, не в репозитории
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+service-account*.json
+client_secret*.json
+token*.json
+secrets/
