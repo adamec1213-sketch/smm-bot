@@ -195,8 +195,8 @@
   <section class="card">
     <h2>Ваши контакты — и КП готово</h2>
     <div class="grid">
-      <div><label class="f">Имя</label><input type="text" id="c_name" autocomplete="name" maxlength="60" placeholder="Как к вам обращаться"></div>
-      <div><label class="f">Телефон</label><input type="tel" id="c_phone" autocomplete="tel" placeholder="+7 (___) ___-__-__"></div>
+      <div><label class="f">Имя</label><input type="text" class="ym-hide-content ym-disable-keys" id="c_name" autocomplete="name" maxlength="60" placeholder="Как к вам обращаться"></div>
+      <div><label class="f">Телефон</label><input type="tel" class="ym-hide-content ym-disable-keys" id="c_phone" autocomplete="tel" placeholder="+7 (___) ___-__-__"></div>
     </div>
     <input type="text" id="c_site" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label class="check"><input type="checkbox" id="c_agree"><span>Согласен на обработку персональных данных для подготовки предложения. <a href="#" id="pol_link">Подробнее</a></span></label>
@@ -216,7 +216,7 @@
     <a class="btn ghost" id="tg" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Написать в Telegram</a>
   </div>
   <p class="hint noprint" style="margin:0 0 12px">Ниже — коммерческое предложение. Кнопка «Скачать PDF» сохранит его презентацией.</p>
-  <div class="deck" id="doc"></div>
+  <div class="deck ym-hide-content" id="doc"></div>
   <div class="actions noprint">
     <a class="btn ghost" id="call" style="text-align:center;text-decoration:none">Позвонить</a>
     <button class="btn ghost" id="again">Новый расчёт</button>

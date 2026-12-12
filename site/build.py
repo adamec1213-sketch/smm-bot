@@ -8,7 +8,7 @@
 """
 import hashlib
 import json, os, shutil, html
-from pages import PAGES, CONTACTS, BASE
+from pages import PAGES, CONTACTS, BASE, METRIKA_ID
 import articles
 
 PAGES = PAGES[:-1] + articles.pages() + PAGES[-1:]   # статьи перед 404
@@ -94,7 +94,7 @@ def page(p):
 <link rel="icon" href="{up}assets/img/favicon-rsk.png">
 <link rel="preload" href="{up}assets/fonts/Montserrat-800.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="{up}assets/site.css?v={CSS_VERSION}">
-{p.get('head','')}<script type="application/ld+json">{org}</script>
+{metrika()}{p.get('head','')}<script type="application/ld+json">{org}</script>
 {f'<script type="application/ld+json">{ld}</script>' if ld else ''}
 </head>
 <body class="{'' if p.get('no_fab') else 'has-fab'}">
@@ -129,6 +129,45 @@ def page(p):
 </body>
 </html>
 '''
+
+
+
+def metrika():
+    """Счётчик Яндекс.Метрики и цели. Без номера в pages.METRIKA_ID ничего не вставляется.
+
+    Цели (в Метрике тип «JavaScript-событие», идентификатор — как ниже):
+      kp_sent    — калькулятор посчитал КП (клиент оставил имя и телефон) — главная цель, заявка;
+      kp_try     — нажали «Получить КП» с заполненными полями (до ответа таблицы);
+      kp_fail    — расчёт не получился (ошибка или таблица не ответила);
+      kp_start   — начали заполнять калькулятор;
+      kp_pdf     — скачали КП в PDF;
+      kp_open    — нажали любую кнопку «Рассчитать стоимость»;
+      tel        — нажали на номер телефона;
+      messenger  — нажали Telegram, WhatsApp или MAX;
+      email      — нажали на почту.
+    """
+    n = str(METRIKA_ID).strip()
+    if not n:
+        return ''
+    if not n.isdigit():
+        raise SystemExit('METRIKA_ID в site/pages.py — только цифры номера счётчика')
+    return rf"""<script>
+(function(m,e,t,r,i,k,a){{m[i]=m[i]||function(){{(m[i].a=m[i].a||[]).push(arguments)}};m[i].l=1*new Date();
+for(var j=0;j<document.scripts.length;j++){{if(document.scripts[j].src===r){{return;}}}}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)}})
+(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id={n}','ym');
+ym({n},'init',{{ssr:true,webvisor:true,clickmap:true,accurateTrackBounce:true,trackLinks:true}});
+window.rskGoal=function(g,p){{try{{ym({n},'reachGoal',g,p)}}catch(x){{}}}};
+document.addEventListener('click',function(e){{
+  var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';
+  if(h.indexOf('tel:')===0)rskGoal('tel');
+  else if(h.indexOf('mailto:')===0)rskGoal('email');
+  else if(/t\.me\/|wa\.me\/|max\.ru\//.test(h))rskGoal('messenger',{{to:a.hostname}});
+  else if(/(^|\/)kp\/(\?|$)/.test(h))rskGoal('kp_open');
+}},true);
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/{n}" style="position:absolute;left:-9999px" alt=""></div></noscript>
+"""
 
 
 CONTACT_SCROLL = '''<script>

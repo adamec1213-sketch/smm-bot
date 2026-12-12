@@ -212,6 +212,11 @@ phone.addEventListener('input', () => {
 });
 $('c_name').addEventListener('input', e => e.target.classList.remove('bad'));
 
+// ---------- Цели Метрики (rskGoal есть, только если счётчик подключён в site/pages.py) ----------
+function goal(g, p){ if (window.rskGoal) window.rskGoal(g, p); }
+let started = false;
+$('form').addEventListener('input', () => { if (!started) { started = true; goal('kp_start', {calc: tab}); } });
+
 // ---------- КП ----------
 function renderDoc(r, c, no, days){
   const d = new Date(), until = new Date(d.getTime() + days*864e5), ds = x => x.toLocaleDateString('ru-RU');
@@ -248,6 +253,7 @@ $('go').addEventListener('click', async () => {
   if (!SCRIPT_URL) { fail('Калькулятор ещё не подключён к смете.'); return; }
 
   busy = true; $('go').disabled = true; $('load').classList.remove('hidden');
+  goal('kp_try', {calc: tab});
   try {
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 60000);
     const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({kind: tab, params: p, name, phone: '+'+d, city, src, hp: $('c_site').value}), signal: ctrl.signal});
@@ -257,12 +263,14 @@ $('go').addEventListener('click', async () => {
     $('doc').innerHTML = renderDeck(j.result, {name, city}, j.kp, j.days || 10, COMPANY);
     document.title = 'КП ' + j.kp + ' — ' + COMPANY.name;
     $('form').classList.add('hidden'); $('result').classList.remove('hidden');
+    goal('kp_sent', {calc: tab});
     window.scrollTo({top:0, behavior:'smooth'});
   } catch (err) {
+    goal('kp_fail', {calc: tab});
     fail(err.message === 'busy' ? 'Сейчас много расчётов, попробуйте через минуту.' : 'Не получилось посчитать автоматически.');
   } finally { busy = false; $('go').disabled = false; $('load').classList.add('hidden'); }
 });
-$('pdf').addEventListener('click', () => window.print());
+$('pdf').addEventListener('click', () => { goal('kp_pdf', {calc: tab}); window.print(); });
 $('again').addEventListener('click', () => { $('result').classList.add('hidden'); $('form').classList.remove('hidden'); document.title = 'Расчёт стоимости — ' + COMPANY.name; });
 
 // Открыть нужную вкладку по ссылке: kp/?t=panel или kp/?t=mk
