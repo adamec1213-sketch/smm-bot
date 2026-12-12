@@ -18,10 +18,35 @@ C = CONTACTS
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+IMG_DIR = os.path.join(os.path.dirname(HERE), 'docs', 'assets', 'img')
+
+
+def jpeg_size(path):
+    """Ширина и высота JPEG без сторонних библиотек (нужны, чтобы страница не прыгала при загрузке фото)."""
+    with open(path, 'rb') as f:
+        data = f.read()
+    i = 2
+    while i < len(data):
+        marker, ln = data[i + 1], int.from_bytes(data[i + 2:i + 4], 'big')
+        if marker in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(data[i + 7:i + 9], 'big'), int.from_bytes(data[i + 5:i + 7], 'big')
+        i += 2 + ln
+    return None
+
+
 def img(up, name, alt, cls='', eager=False, sizes='100vw'):
-    return (f'<img class="{cls}" src="{up}assets/img/{name}.jpg" '
-            f'srcset="{up}assets/img/{name}-s.jpg 800w, {up}assets/img/{name}.jpg 1600w" sizes="{sizes}" '
-            f'alt="{alt}"{"" if eager else " loading=\"lazy\""} decoding="async">')
+    """Фото: WebP (легче) с запасным JPEG; маленькая версия -s.jpg (800 px) для телефонов."""
+    base = f'{up}assets/img/{name}'
+    size = jpeg_size(os.path.join(IMG_DIR, name + '.jpg'))
+    wh = f' width="{size[0]}" height="{size[1]}"' if size else ''
+    load = ' fetchpriority="high"' if eager else ' loading="lazy"'
+    tag = (f'<img class="{cls}" src="{base}.jpg" srcset="{base}-s.jpg 800w, {base}.jpg 1600w" sizes="{sizes}"'
+           f'{wh} alt="{alt}"{load} decoding="async">')
+    if not (os.path.exists(os.path.join(IMG_DIR, name + '.webp')) and os.path.exists(os.path.join(IMG_DIR, name + '-s.webp'))):
+        print('нет webp для', name, '— запустите python3 site/optimize_media.py')
+        return tag
+    return (f'<picture><source type="image/webp" srcset="{base}-s.webp 800w, {base}.webp 1600w" sizes="{sizes}">'
+            f'{tag}</picture>')
 
 
 # ---------------------------------------------------------------- общие блоки
