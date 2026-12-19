@@ -21,6 +21,15 @@ IG_USER = os.environ.get("IG_USER_ID", "17841404137234059")
 TG = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 CHAT = os.environ.get("TELEGRAM_CHAT_ID", "@rsk_grupp")
 D = "telegram/reels/"
+# Задержаны только для Telegram по решению владельца от 19.12.2026.
+# Удалять ID из этого списка только после явного разрешения на выпуск.
+HELD_REELS = frozenset({
+    "18495494242119930",  # Как режем панель
+    "18200752561396400",  # Песок со снегом
+    "17896607778653089",  # Почему у дешёвой панели отрывается лист?
+    "18096096290234200",  # Ковёр из минваты
+    "18154439458559544",  # Ошибки сэндвич-панелей. Часть 5
+})
 load = lambda f, d: json.load(open(D + f, encoding="utf-8")) if os.path.exists(D + f) else d
 def save(f, v): json.dump(v, open(D + f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
@@ -68,9 +77,12 @@ def add_new(queue, sent, skip):
         queue.insert(0, {"ig": m["id"], "date": m["timestamp"][:10], "text": text_for(m.get("caption"))})
     if fresh: print("Новые Reels из Instagram поставлены в начало очереди:", len(fresh))
 
+def next_publishable(queue):
+    return next((i for i, q in enumerate(queue) if q["ig"] not in HELD_REELS), None)
+
 def send_one(queue, sent, skip):
-    while queue:
-        q = queue[0]
+    while (idx := next_publishable(queue)) is not None:
+        q = queue[idx]
         try:
             # Ссылку на видео заранее кладёт в очередь Claude (поле "url", обновляется каждый день);
             # если есть секрет IG_TOKEN — берём свежую ссылку прямо из Graph API.
@@ -82,11 +94,11 @@ def send_one(queue, sent, skip):
             msg = tg_call("sendVideo", {"chat_id": CHAT, "caption": cap, "parse_mode": "HTML", "supports_streaming": "true"}, {"video": ("reel.mp4", video)})
             if not cap: tg_call("sendMessage", {"chat_id": CHAT, "text": text, "parse_mode": "HTML"})
             u = msg["chat"].get("username"); link = f"https://t.me/{u}/{msg['message_id']}" if u else str(msg["message_id"])
-            sent[q["ig"]] = link; queue.pop(0); print("✅", q["ig"], "→", link); return
+            sent[q["ig"]] = link; queue.pop(idx); print("✅", q["ig"], "→", link); return
         except Exception as e:
             if "HTTP Error 403" in str(e) or "нет ссылки" in str(e):
                 print("⏳ ссылка на видео устарела, ждём обновления:", q["ig"]); return
-            print("⚠️ пропускаю", q["ig"], "—", e); skip.append(q["ig"]); queue.pop(0)
+            print("⚠️ пропускаю", q["ig"], "—", e); skip.append(q["ig"]); queue.pop(idx)
 
 if __name__ == "__main__":
     if not TG: sys.exit("Нужен секрет GitHub TELEGRAM_BOT_TOKEN")
@@ -104,11 +116,12 @@ if __name__ == "__main__":
     _ex_wait = [f for f in _g.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "scheduled", "*-ex-*.json")) if os.path.basename(f)[:10] <= _today]
     _hold = bool(_ex_wait) and "reel" in today_log().get("types", [])
     if _hold: print("Ролик сегодня уже был, карусель дня ещё не вышла — место держим для неё")
-    if now and not _hold and can_post("new", "reel"):
-        q = now[0]; before = len(sent); send_one([q], sent, skip)
-        if len(sent) > before or q["ig"] in skip: now.pop(0)
+    now_idx = next_publishable(now)
+    if now_idx is not None and not _hold and can_post("new", "reel"):
+        q = now[now_idx]; before = len(sent); send_one([q], sent, skip)
+        if len(sent) > before or q["ig"] in skip: now.pop(now_idx)
         if len(sent) > before: mark("reel " + q["ig"], "reel")
-    elif not now and queue and os.environ.get("ONLY_CHECK") != "true" and can_post("old", "reel"):
+    elif now_idx is None and next_publishable(queue) is not None and os.environ.get("ONLY_CHECK") != "true" and can_post("old", "reel"):
         before = len(sent); send_one(queue, sent, skip)
         if len(sent) > before: mark("old reel", "reel")
     save("now.json", now)
