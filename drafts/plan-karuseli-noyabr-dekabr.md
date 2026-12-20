@@ -35,7 +35,7 @@
 | 27 | чт 17.12 10:00 | Снег на крыше: чистить или нет | «Снег на крыше: чистить или нет» | ✅ опубликовано 17.12 — https://www.instagram.com/p/DhCmAXeDzpx/ (+ Telegram по расписанию) |
 | 28 | пт 18.12 10:00 | Арматура торчит из бетона | «Арматура торчит из бетона» | ✅ опубликовано 18.12 — https://www.instagram.com/p/DhFK0iOl2xF/ (+ Telegram по расписанию) |
 | 29 | сб 19.12 10:00 | Участок под ангар | «Участок под ангар» | ✅ опубликовано 19.12 — https://www.instagram.com/p/DhHvo1Mlrh1/ (+ Telegram по расписанию), `drafts/carousel_ex_uchastok` |
-| 30 | вс 20.12 10:00 | Конденсат в ангаре | «Конденсат в ангаре» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_kondensat` |
+| 30 | вс 20.12 10:00 | Конденсат в ангаре | «Конденсат в ангаре» | ✅ опубликовано 20.12 — https://www.instagram.com/p/DhKUbbDjhdk/ (+ Telegram по расписанию), `drafts/carousel_ex_kondensat` |
 | 31 | пн 21.12 10:00 | Бетон: 3 ошибки | «Бетон: 3 ошибки» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_beton` |
 | 32 | вт 22.12 10:00 | Фасонные элементы | «Фасонные элементы» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_fasonka` |
 | 33 | ср 23.12 10:00 | Сосульки и наледь | «Сосульки и наледь» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_naled` |
