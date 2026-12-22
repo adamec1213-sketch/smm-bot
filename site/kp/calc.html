@@ -8,6 +8,13 @@
     <button class="tab" data-t="mk">Металло&shy;конструкции<small>производство</small></button>
   </div>
 
+  <aside class="kpviz card" id="viz" aria-label="Схема вашего ангара">
+    <div class="viz-head"><h2>Ваш ангар</h2><div class="viz-area"><b id="viz_area">540</b> м²</div></div>
+    <svg id="viz_svg" viewBox="0 0 560 380" role="img" aria-label="Схема ангара по введённым размерам"></svg>
+    <ul class="viz-caps" id="viz_caps"></ul>
+    <div class="hint">Схема примерная: меняется вместе с полями слева. Точный расчёт — в коммерческом предложении.</div>
+  </aside>
+
   <section class="card">
     <h2>Где объект <span class="req" title="Обязательное поле">*</span></h2>
     <div class="cityac"><input type="text" id="c_city" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Выберите город" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="c_city_list" required><button type="button" class="accaret" id="c_city_btn" aria-label="Показать все города" tabindex="-1"></button><ul id="c_city_list" class="aclist" role="listbox" hidden></ul></div>

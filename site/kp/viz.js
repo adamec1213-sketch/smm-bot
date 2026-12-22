@@ -1,0 +1,227 @@
+// Живая схема ангара справа от калькулятора.
+// Рисует то, что выбрано в полях (только отображение: цен и расчёта здесь нет).
+// Плавные переходы — Motion (animateValue, vendor/motion-values.min.js).
+(function(){
+const box = document.getElementById('viz');
+if (!box) return;
+const $ = id => document.getElementById(id);
+const svg = $('viz_svg'), caps = $('viz_caps'), areaEl = $('viz_area');
+const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const VW = 560, VH = 380, C30 = 0.866, S30 = 0.5;
+
+const radio = n => (document.querySelector('input[name="'+n+'"]:checked')||{}).value;
+const numv = (id, def, lo, hi) => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const hex2rgb = h => { h = String(h || '#9aa0a6').replace('#', ''); return [0,2,4].map(i => parseInt(h.substr(i, 2), 16) || 0); };
+const shade = (rgb, f) => 'rgb(' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',') + ')';
+const fmt = v => Number(Number(v).toFixed(1)).toLocaleString('ru-RU');
+
+function readState(){
+  const col = (typeof PANEL_OPTS !== 'undefined' ? PANEL_OPTS.colors : []).find(c => String(c[0]) === String($('a_ral').value));
+  const floor = radio('a_floor'), fund = radio('a_fund');
+  return {
+    L: numv('a_len', 30, 6, 300), W: numv('a_wid', 18, 12, 36), H: numv('a_h', 6, 4, 14),
+    rgb: hex2rgb(col && col[2]), ralName: col ? 'RAL ' + col[0] + ' — ' + col[1] : '',
+    slabT: +(radio('a_slabT') || 180),
+    wallThk: $('a_wallThk').value, roofThk: $('a_roofThk').value, core: $('a_core').value,
+    fundName: fund, floorName: floor,
+    slab: floor === 'монолитная плита' ? 1 : 0, pag: floor === 'плиты ПАГ' ? 1 : 0,
+    piles: fund === 'винтовые сваи' ? 1 : 0, mono: fund === 'монолит' ? 1 : 0,
+    pilesN: Math.round(numv('a_piles', 2, 1, 4)),
+    gates: Math.round(numv('a_gates', 1, 0, 30)), doors: Math.round(numv('a_doors', 1, 0, 30)), win: numv('a_win', 0, 0, 2000)
+  };
+}
+const nums = ['L','W','H','slabT','slab','pag','piles','mono','pilesN','win'];
+function mix(a, b, t){
+  const o = Object.assign({}, b);
+  nums.forEach(k => o[k] = lerp(a[k], b[k], t));
+  o.rgb = a.rgb.map((v, i) => lerp(v, b.rgb[i], t));
+  return o;
+}
+const winCount = s => s.win > 0 ? Math.min(Math.ceil(s.win / 3.6), Math.max(1, Math.floor(s.L / 4))) : 0;
+const cnt = (a, b, k) => Math.max(a[k], b[k]);
+
+let cur = null, next = null, anim = null;
+
+function draw(a, b, t){
+  const s0 = mix(a, b, t);
+  const { L, W, H } = s0;
+  const Hr = H + W / 2 * 0.1;
+  // масштаб: вписываем здание в рамку
+  const padL = 84, padR = 64, padT = 22, padB = 60;
+  const pts = [[0,0,0],[L,0,0],[0,W,0],[L,W,0],[0,0,H],[L,0,H],[0,W,H],[L,W,H],[0,W/2,Hr],[L,W/2,Hr]];
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  pts.forEach(p => { const X = (p[0] - p[1]) * C30, Y = (p[0] + p[1]) * S30 - p[2];
+    minX = Math.min(minX, X); maxX = Math.max(maxX, X); minY = Math.min(minY, Y); maxY = Math.max(maxY, Y); });
+  const sc = Math.min((VW - padL - padR) / (maxX - minX), (VH - padT - padB) / (maxY - minY));
+  const ox = padL + (VW - padL - padR - (maxX - minX) * sc) / 2 - minX * sc;
+  const oy = padT + (VH - padT - padB - (maxY - minY) * sc) / 2 - minY * sc;
+  const P = (x, y, z) => [ox + (x - y) * C30 * sc, oy + (x + y) * S30 * sc - z * sc];
+  const pt = (x, y, z) => P(x, y, z).map(v => v.toFixed(1)).join(',');
+  const poly = (arr, fill, extra) => '<polygon points="' + arr.map(p => pt(p[0], p[1], p[2])).join(' ') + '" fill="' + fill + '" ' + (extra || '') + '/>';
+  const line = (p, q, stroke, w, extra) => { const A = P(p[0], p[1], p[2]), B = P(q[0], q[1], q[2]);
+    return '<line x1="'+A[0].toFixed(1)+'" y1="'+A[1].toFixed(1)+'" x2="'+B[0].toFixed(1)+'" y2="'+B[1].toFixed(1)+'" stroke="'+stroke+'" stroke-width="'+(w||1)+'" '+(extra||'')+'/>'; };
+  const px = n => n / sc;                       // пиксели -> метры
+  const base = s0.rgb, wallC = shade(base, 1), endC = shade(base, .86), roofN = shade(base, 1.08), roofF = shade(base, .78);
+  const edge = 'stroke="rgba(33,31,36,.38)" stroke-width=".8" stroke-linejoin="round"';
+  let o = '';
+
+  // земля
+  const m = px(18), g = px(30);
+  o += poly([[-g,-g,0],[L+g,-g,0],[L+g,W+g,0],[-g,W+g,0]], 'rgba(160,116,44,.07)');
+
+  // плита / ПАГ
+  const vt = px(4 + (s0.slabT - 180) / 120 * 9);
+  const floorW = Math.max(s0.slab, s0.pag);
+  if (floorW > 0.01) {
+    let f = '';
+    f += poly([[-m,W+m,0],[L+m,W+m,0],[L+m,W+m,-vt],[-m,W+m,-vt]], '#aea797', edge);
+    f += poly([[L+m,-m,0],[L+m,W+m,0],[L+m,W+m,-vt],[L+m,-m,-vt]], '#9d9686', edge);
+    f += poly([[-m,-m,0],[L+m,-m,0],[L+m,W+m,0],[-m,W+m,0]], s0.pag > s0.slab ? '#d8d2c6' : '#d3ccbf', edge);
+    if (s0.pag > 0.01) {   // стык плит ПАГ 3 × 6 м
+      const stepX = Math.max(6, Math.ceil(px(8) / 6) * 6);
+      for (let x = stepX; x < L; x += stepX) f += line([x,-m,0],[x,W+m,0],'rgba(33,31,36,.22)',.7);
+      for (let y = 3; y < W; y += 3) f += line([-m,y,0],[L+m,y,0],'rgba(33,31,36,.22)',.7);
+    }
+    o += '<g opacity="' + floorW.toFixed(2) + '">' + f + '</g>';
+  }
+
+  // винтовые сваи под колоннами (шаг 6 м)
+  if (s0.piles > 0.01) {
+    let pl = '';
+    const n = Math.floor(L / 6);
+    const k = Math.max(1, Math.round(s0.pilesN)), sp = px(4);
+    const draw1 = (x, y) => { for (let j = 0; j < k; j++) { const off = (j - (k - 1) / 2) * sp;
+      pl += line([x+off,y,0],[x+off,y,-px(26)],'#6b655d',1.6);
+      pl += line([x+off-px(3),y,-px(20)],[x+off+px(3),y,-px(22)],'#6b655d',1.2); } };
+    for (let i = 0; i <= n; i++) { draw1(i * L / n, W); }
+    for (let j = 1; j <= Math.round(W / 6); j++) draw1(L, W - j * (W / Math.round(W / 6)));
+    o += '<g opacity="' + s0.piles.toFixed(2) + '">' + pl + '</g>';
+  }
+
+  // стены
+  const plinth = px(7);
+  const seamStep = Math.max(1, Math.ceil(px(7) / C30));
+  let wl = poly([[0,W,0],[L,W,0],[L,W,H],[0,W,H]], wallC, edge);
+  let sm = '';
+  for (let x = seamStep; x < L; x += seamStep) sm += line([x,W,0],[x,W,H],'rgba(33,31,36,.16)',.6);
+  wl += sm;
+  const endSeam = Math.max(1, Math.ceil(px(7) / C30));
+  let we = poly([[L,0,0],[L,W,0],[L,W,H],[L,0,H]], endC, edge) + poly([[L,0,H],[L,W,H],[L,W/2,Hr]], endC, edge);
+  for (let y = endSeam; y < W; y += endSeam) we += line([L,y,0],[L,y,H],'rgba(33,31,36,.16)',.6);
+  o += wl + we;
+  if (s0.mono > 0.01) {   // цоколь монолитного фундамента
+    o += '<g opacity="' + s0.mono.toFixed(2) + '">' + poly([[0,W,0],[L,W,0],[L,W,plinth],[0,W,plinth]], 'rgba(60,55,48,.55)') +
+         poly([[L,0,0],[L,W,0],[L,W,plinth],[L,0,plinth]], 'rgba(60,55,48,.6)') + '</g>';
+  }
+
+  // кровля
+  o += poly([[0,0,H],[L,0,H],[L,W/2,Hr],[0,W/2,Hr]], roofF, edge);
+  o += poly([[0,W/2,Hr],[L,W/2,Hr],[L,W,H],[0,W,H]], roofN, edge);
+  let rb = '';
+  for (let x = seamStep; x < L; x += seamStep * 1) rb += line([x,W/2,Hr],[x,W,H],'rgba(33,31,36,.13)',.6);
+  o += rb + line([0,W/2,Hr],[L,W/2,Hr],'rgba(255,255,255,.55)',1.4);
+
+  // проёмы: ворота и двери на торце, окна и двери на длинной стене
+  const gateW = Math.max(2, px(16)), gateH = Math.max(2.5, px(20));
+  const gN = cnt(a, b, 'gates');
+  let op = '';
+  const gAlpha = i => (i < a.gates && i < b.gates) ? 1 : (i < b.gates ? t : 1 - t);
+  const gShown = gN, gwEff = Math.min(gateW, (W * 0.8) / Math.max(1, gShown) - 0.4);
+  for (let i = 0; i < gShown; i++) {
+    const cy = W * (i + 1) / (gShown + 1), w2 = Math.max(0.8, gwEff) / 2, h = Math.min(gateH, H - 0.5);
+    let gt = poly([[L,cy-w2,0],[L,cy+w2,0],[L,cy+w2,h],[L,cy-w2,h]], '#8e949c', 'stroke="#2c2f33" stroke-width=".9"');
+    for (let k = 1; k < 5; k++) gt += line([L,cy-w2,h*k/5],[L,cy+w2,h*k/5],'rgba(255,255,255,.22)',.6);
+    op += '<g opacity="' + gAlpha(i).toFixed(2) + '">' + gt + '</g>';
+  }
+  const dN = cnt(a, b, 'doors');
+  const dAlpha = i => (i < a.doors && i < b.doors) ? 1 : (i < b.doors ? t : 1 - t);
+  for (let i = 0; i < dN; i++) {
+    const x = Math.min(L - 1, 1.4 + i * Math.max(1.6, px(14))), w = Math.max(0.9, px(8)), h = Math.min(2.1 * Math.max(1, px(11) / 2.1), H - 0.4);
+    if (x + w > L - 0.2) continue;
+    let d = poly([[x,W,0],[x+w,W,0],[x+w,W,h],[x,W,h]], '#f4efe6', 'stroke="#2c2f33" stroke-width=".9"');
+    d += poly([[x+w*.12,W,0],[x+w*.88,W,0],[x+w*.88,W,h*.94],[x+w*.12,W,h*.94]], '#6a4b2e');
+    op += '<g opacity="' + dAlpha(i).toFixed(2) + '">' + d + '</g>';
+  }
+  const wa = winCount(a), wb = winCount(b), wN = Math.max(wa, wb);
+  const wAlpha = i => (i < wa && i < wb) ? 1 : (i < wb ? t : 1 - t);
+  const wZ0 = Math.min(H * 0.45, H - 2), wh = Math.min(1.6, H * 0.3), ww = Math.max(2.4, Math.min(3, L / (wN + 1) * 0.7));
+  for (let i = 0; i < wN; i++) {
+    const cx = L * (i + 1) / (wN + 1) + (i % 2 ? 0 : 0);
+    const x1 = cx - ww / 2, x2 = cx + ww / 2;
+    let w = poly([[x1,W,wZ0],[x2,W,wZ0],[x2,W,wZ0+wh],[x1,W,wZ0+wh]], '#a9d0ee', 'stroke="#f4efe6" stroke-width="1.4"');
+    w += line([cx,W,wZ0],[cx,W,wZ0+wh],'#f4efe6',1);
+    w += poly([[x1,W,wZ0+wh*.55],[x1+(x2-x1)*.35,W,wZ0+wh*.55],[x1+(x2-x1)*.2,W,wZ0+wh]], 'rgba(255,255,255,.35)');
+    op += '<g opacity="' + wAlpha(i).toFixed(2) + '">' + w + '</g>';
+  }
+  o += op;
+
+  // человек для масштаба 1,8 м
+  const ph = 1.8, px0 = Math.max(0.6, L * 0.07), py0 = W + px(14);
+  const pb = P(px0, py0, 0), pT = P(px0, py0, ph);
+  const hh = pb[1] - pT[1];
+  o += '<g fill="rgba(33,31,36,.72)"><ellipse cx="' + pb[0].toFixed(1) + '" cy="' + (pb[1] + 1).toFixed(1) + '" rx="' + (hh * .28).toFixed(1) + '" ry="' + (hh * .08).toFixed(1) + '" opacity=".25"/>' +
+       '<circle cx="' + pb[0].toFixed(1) + '" cy="' + (pT[1] + hh * .1).toFixed(1) + '" r="' + (hh * .1).toFixed(1) + '"/>' +
+       '<rect x="' + (pb[0] - hh * .13).toFixed(1) + '" y="' + (pT[1] + hh * .22).toFixed(1) + '" width="' + (hh * .26).toFixed(1) + '" height="' + (hh * .78).toFixed(1) + '" rx="' + (hh * .08).toFixed(1) + '"/></g>';
+
+  // размеры
+  const lab = (x, y, txt, anchor) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" class="vt">' + txt + '</text>';
+  const dl = px(34);
+  let dm = '';
+  const a1 = P(0, W + dl, 0), a2 = P(L, W + dl, 0);
+  dm += '<path d="M' + a1[0].toFixed(1) + ',' + a1[1].toFixed(1) + 'L' + a2[0].toFixed(1) + ',' + a2[1].toFixed(1) + '" class="vd"/>';
+  const mL = P(L / 2, W + dl, 0);
+  dm += lab(mL[0], mL[1] + 18, fmt(L) + ' м');
+  const b1 = P(L + dl, 0, 0), b2 = P(L + dl, W, 0);
+  dm += '<path d="M' + b1[0].toFixed(1) + ',' + b1[1].toFixed(1) + 'L' + b2[0].toFixed(1) + ',' + b2[1].toFixed(1) + '" class="vd"/>';
+  const mW = P(L + dl, W / 2, 0);
+  dm += lab(mW[0] + 8, mW[1] + 16, fmt(W) + ' м', 'start');
+  const h1 = P(0, W + px(16), 0), h2 = P(0, W + px(16), H);
+  dm += '<path d="M' + (h1[0] - 14).toFixed(1) + ',' + h1[1].toFixed(1) + 'L' + (h2[0] - 14).toFixed(1) + ',' + h2[1].toFixed(1) + '" class="vd"/>';
+  dm += lab(h2[0] - 20, (h1[1] + h2[1]) / 2 + 4, fmt(H) + ' м', 'end');
+  o += dm;
+
+  svg.innerHTML = o;
+  areaEl.textContent = Math.round(L * W).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
+}
+
+function chips(s){
+  const winN = winCount(s);
+  const items = [
+    ['Стены', s.wallThk + ' мм, ' + s.core],
+    ['Кровля', s.roofThk + ' мм'],
+    ['Цвет', s.ralName],
+    ['Фундамент', s.fundName === 'монолит' ? 'монолитный' : 'винтовые сваи' + (s.piles ? ', ' + s.pilesN + ' под колонну' : '')],
+    ['Пол', s.floorName === 'монолитная плита' ? 'бетон ' + s.slabT + ' мм' : s.floorName === 'плиты ПАГ' ? 'плиты ПАГ' : 'нет'],
+    ['Проёмы', 'ворота ' + s.gates + ', двери ' + s.doors + ', окна ' + fmt(s.win) + ' м²']
+  ];
+  const old = {};
+  caps.querySelectorAll('[data-k]').forEach(e => old[e.dataset.k] = e.dataset.v);
+  caps.innerHTML = items.map(i => '<li data-k="' + i[0] + '" data-v="' + i[1].replace(/"/g, '&quot;') + '"' + (old[i[0]] !== undefined && old[i[0]] !== i[1] ? ' class="pop"' : '') + '><span>' + i[0] + '</span><b>' + i[1] + '</b></li>').join('');
+}
+
+function go(){
+  const s = readState();
+  chips(s);
+  if (!cur) { cur = Object.assign({}, s, { H: 0.4, W: s.W * 0.6, L: s.L * 0.6, gates: 0, doors: 0, win: 0, slab: 0, pag: 0, piles: 0, mono: 0 }); }
+  next = s;
+  const from = anim ? anim.cur : cur;
+  if (anim && anim.ctl) anim.ctl.stop();
+  if (reduce || !window.RSKMotion) { cur = s; draw(s, s, 1); return; }
+  const a = from;
+  anim = { cur: a, ctl: null };
+  anim.ctl = RSKMotion.run({ ms: 750, onUpdate: t => { anim.cur = mix(a, s, t); draw(a, s, t); },
+    onComplete: () => { cur = s; anim = null; draw(s, s, 1); } });
+}
+
+let timer = 0;
+const later = () => { clearTimeout(timer); timer = setTimeout(go, 60); };
+const form = $('form');
+['input', 'change'].forEach(ev => form.addEventListener(ev, e => { if (e.target.closest('[data-pane="angar"]')) later(); }));
+// видна только на вкладке «Ангар»
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { form.classList.toggle('noviz', b.dataset.t !== 'angar'); }));
+// строим при появлении на экране
+form.classList.toggle('noviz', (document.querySelector('.tab.on') || {dataset:{}}).dataset.t !== 'angar');
+const start = () => { go(); };
+if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }); io.observe(box); } else start();
+})();

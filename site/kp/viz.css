@@ -1,0 +1,38 @@
+/* Схема ангара справа от калькулятора */
+.calc{max-width:1160px}
+#form{display:grid;grid-template-columns:minmax(0,1fr);column-gap:28px;align-items:start}
+#form>*{min-width:0}
+.kpviz{padding:16px 16px 12px;overflow:hidden;background:linear-gradient(180deg,#FFFDF8 0%,#F6F0E4 100%)}
+.kpviz .viz-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.kpviz h2{margin:0 0 4px}
+.viz-area{font-size:13px;color:var(--mut)}
+.viz-area b{font-size:26px;color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+#viz_svg{display:block;width:100%;height:auto;margin:2px 0 8px}
+#viz_svg .vd{stroke:#A0742C;stroke-width:1.2;stroke-dasharray:3 3;fill:none}
+#viz_svg .vt{font:700 15px Montserrat,sans-serif;fill:#211F24;paint-order:stroke;stroke:#FBF7EE;stroke-width:4px;stroke-linejoin:round}
+.viz-caps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.viz-caps li{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.3;min-width:0}
+.viz-caps li span{display:block;color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px}
+.viz-caps li b{font-weight:700;overflow-wrap:anywhere}
+.viz-caps li:last-child{grid-column:1/-1}
+.viz-caps li.pop{animation:vpop .7s ease-out}
+@keyframes vpop{0%{background:#F1D9A5;transform:scale(1.04)}100%{background:rgba(255,255,255,.7);transform:none}}
+#form.noviz .kpviz{display:none}
+
+@media(min-width:1020px){
+  #form{grid-template-columns:minmax(0,640px) minmax(0,1fr)}
+  #form>.kpviz{grid-column:2;grid-row:1/span 40;position:sticky;top:84px;align-self:start;margin-bottom:0}
+  #form>*:not(.kpviz){grid-column:1}
+  #form.noviz{grid-template-columns:minmax(0,800px);justify-content:center}
+}
+@media(max-width:1019px){
+  #form{max-width:760px;margin:0 auto}
+  .kpviz{position:sticky;top:69px;z-index:5;padding:8px 10px 6px;box-shadow:0 8px 20px rgba(33,31,36,.12)}
+  .kpviz .viz-head h2{font-size:14px;margin:0}
+  .viz-area b{font-size:18px}
+  #viz_svg{max-height:150px;margin:0}
+  .viz-caps,.kpviz .hint{display:none}
+  #viz_svg .vt{font-size:27px;stroke-width:7px}
+  #form input,#form select{scroll-margin-top:230px}
+}
+@media(prefers-reduced-motion:reduce){.viz-caps li.pop{animation:none}}

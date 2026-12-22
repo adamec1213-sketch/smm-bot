@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" href="https://adamec1213-sketch.github.io/smm-bot/assets/img/favicon-rsk.png">
 <link rel="preload" href="https://adamec1213-sketch.github.io/smm-bot/assets/fonts/Montserrat-800.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="https://adamec1213-sketch.github.io/smm-bot/assets/site.css?v=34712e71c208">
+<link rel="stylesheet" href="https://adamec1213-sketch.github.io/smm-bot/assets/site.css?v=70bbab84ea4e">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "GeneralContractor", "name": "РСК Групп", "url": "https://adamec1213-sketch.github.io/smm-bot/", "logo": "https://adamec1213-sketch.github.io/smm-bot/assets/img/logo-rsk-circle.jpg", "image": "https://adamec1213-sketch.github.io/smm-bot/assets/img/hero.jpg", "telephone": "+79819082297", "email": "rsk-47@bk.ru", "foundingDate": "2011", "areaServed": ["Москва", "Московская область", "Санкт-Петербург", "Ленинградская область"], "sameAs": ["https://instagram.com/prorab.artem", "https://t.me/rsk_grupp"]}</script>
 
 </head>
@@ -53,6 +53,15 @@
   <div class="bottom"><span>© 2011–2026 РСК Групп</span><span>Информация на сайте не является публичной офертой</span></div>
 </div></footer>
 <div class="fab"><a class="cta" href="https://adamec1213-sketch.github.io/smm-bot/kp/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>Рассчитать стоимость</a><a class="cta tel" href="tel:+79819082297" aria-label="Позвонить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.1 4.2 2 2 0 0 1 3.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L7 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a></div>
-
+<script>
+(() => {
+  // Появление блоков при прокрутке. Без JS или при «уменьшить движение» всё видно сразу.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const els = document.querySelectorAll('main .tile, main .stat, main .obj, main .steps li, main .faq, main .dir, main .type, main .kp-mock, main .head-row, main .checks > *');
+  document.documentElement.classList.add('rv-on');
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const t = e.target; t.classList.add('rv-in'); io.unobserve(t); setTimeout(() => { t.classList.remove('rv', 'rv-in'); t.style.removeProperty('--rv-d'); }, 1000); } }), {rootMargin: '0px 0px -8% 0px', threshold: 0.08});
+  els.forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--rv-d', (i % 4) * 70 + 'ms'); io.observe(el); });
+})();
+</script>
 </body>
 </html>
