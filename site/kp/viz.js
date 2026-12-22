@@ -283,10 +283,12 @@ function init3d(){
     const stage = $('viz3d'); let c = null;
     try { c = RSKViz3D.create(stage); } catch (e) { c = null; }
     if (!c) return;
-    ctl3d = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; $('v3hint').hidden = false;
-    c.onCrane(on => { const b = $('v3crane'); if (b) b.hidden = !on; });
+    ctl3d = c; window.RSKViz = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; $('v3hint').hidden = false;
+    const note = $('v3note'), setNote = t => { note.textContent = t || ''; note.hidden = !t; };
+    c.onCrane((has, canLoad) => { $('v3rowc').hidden = !has; $('v3grab').hidden = !has || !canLoad; });
+    c.onInfo(m => { if (m === 'cut:on' || m === 'cut:off') { const b = document.querySelector('[data-a="cut"]'); if (b) { b.classList.toggle('on', m === 'cut:on'); b.textContent = m === 'cut:on' ? 'Убрать разрез' : 'Фундамент в разрезе'; } } else setNote(m); });
     const touch = window.matchMedia('(hover: none)').matches;
-    $('v3hint').textContent = touch ? 'Крутите одним пальцем, двумя — приближайте и двигайте. «Внутрь» — зайти в ангар.' : 'Крутите мышью. Колесо вперёд — приблизиться и зайти внутрь, назад — выйти. Правая кнопка — перемещение.';
+    $('v3hint').textContent = touch ? 'Крутите одним пальцем, двумя — приближайте и двигайте. «Внутрь» — зайти в ангар.' : 'Крутите мышью. Колесо вперёд — приблизиться и зайти внутрь, назад — выйти. Правая кнопка — перемещение, клавиши W A S D — ходить.';
     let hintT = setTimeout(() => $('v3hint').classList.add('off'), 9000);
     stage.addEventListener('pointerdown', () => { clearTimeout(hintT); $('v3hint').classList.add('off'); });
     const mqc = window.matchMedia('(max-width: 699px)');
@@ -297,8 +299,16 @@ function init3d(){
     window.addEventListener('popstate', () => { if (box.classList.contains('full')) setFull(false, true); });
     (mqc.addEventListener ? mqc.addEventListener('change', () => c.setCompact(compact())) : 0); c.setCompact(compact());
     if (reduce) $('v3crane').remove();
+    document.querySelectorAll('#v3bar .hold').forEach(b => { const cmd = b.dataset.h, off = () => c.craneHold(cmd, false);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} c.craneHold(cmd, true); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, off));
+      b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) c.craneHold(cmd, true); } }); b.addEventListener('keyup', off); });
     $('v3bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-      if (a === 'out') c.outside(); else if (a === 'in') c.enter();
+      if (a === 'out') c.outside(); else if (a === 'in') c.enter(); else if (a === 'top' || a === 'gate' || a === 'side') c.view(a);
+      else if (a === 'cut') { const o = c.toggleCut(); b.classList.toggle('on', o); b.textContent = o ? 'Убрать разрез' : 'Фундамент в разрезе'; }
+      else if (a === 'edit') { const o = c.edit(!b.classList.contains('on')); b.classList.toggle('on', o); b.textContent = o ? 'Готово' : 'Расставить ворота и двери'; $('v3reset').hidden = !o; if (o && !c.state().model.items.length) setNote('На модели пока нет ворот и дверей: добавьте их в полях слева.'); }
+      else if (a === 'reset') c.resetLayout();
+      else if (a === 'grab') c.craneGrab();
       else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
       else if (a === 'crane') c.demoCrane();
       else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });

@@ -1,10 +1,20 @@
 # 3D-модель ангара
 
-`viz3d.src.js` — исходник (Three.js, лицензия MIT, + Motion). Готовый файл — `../vendor/viz3d.min.js`, сайт грузит его только на странице калькулятора.
+Исходники (Three.js, лицензия MIT, + Motion), всё нарисовано кодом, чужих картинок и моделей нет:
+
+- `viz3d.src.js` — сцена, свет, камера, анимации, управление краном, перестановка ворот и дверей мышью;
+- `model.js` — сам ангар: стены, кровля, каркас, фундамент, пол, пристройка, ворота, двери, кран;
+- `world.js` — небо, двор, дорога, забор, деревья, холмы;
+- `tex.js` — материалы и рисованные текстуры (панели, бетон, асфальт, щебень, трава).
+
+Готовый файл — `../vendor/viz3d.min.js` (сайт грузит его только на странице калькулятора).
 Пересборка (нужен Node):
 
 ```
 mkdir /tmp/b && cd /tmp/b && npm init -y && npm i three motion-dom motion-utils esbuild
-npx esbuild /путь/site/kp/src/viz3d.src.js --bundle --minify --format=iife --global-name=RSKViz3D --outfile=/путь/site/kp/vendor/viz3d.min.js
+cp -r /путь/site/kp/src . && npx esbuild src/viz3d.src.js --bundle --minify --format=iife --global-name=RSKViz3D --outfile=viz3d.min.js
+cp viz3d.min.js /путь/site/kp/vendor/ && cd /путь && python3 site/build.py
 ```
-(при сборке исходник должен видеть node_modules: запускайте esbuild с `--resolve-dir` или положите копию рядом с node_modules).
+(при сборке папка `src` должна лежать рядом с `node_modules`).
+
+Проверка на слабом устройстве: добавьте `?lowq` к адресу калькулятора — включается облегчённый режим (тени 2048, без рельефа кровли, меньше деревьев). Он включается сам на телефонах и на компьютерах с 2 ядрами.
