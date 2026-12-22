@@ -111,6 +111,20 @@ def cmd_photo(a):
 
 
 def cmd_carousel(a):
+    # Отменённые публикации 23–31 декабря. Защита от запуска старых задач.
+    cancelled = (
+        "/media/2026-12-23-naled/",
+        "/media/2026-12-24-geologiya/",
+        "/media/2026-12-25-otoplenie/",
+        "/media/2026-12-26-tehnadzor/",
+        "/media/2026-12-27-lenta/",
+        "/media/2026-12-28-elektrichestvo/",
+        "/media/2026-12-29-ofis/",
+        "/media/2026-12-30-avtoservis/",
+        "/media/2026-12-31-ognezashita/",
+    )
+    if any(folder in url for url in a.urls for folder in cancelled):
+        sys.exit("Карусель отменена владельцем 22.12.2026. Не публиковать.")
     if not 2 <= len(a.urls) <= 10:
         sys.exit("В карусели должно быть от 2 до 10 элементов")
     uid = me()
