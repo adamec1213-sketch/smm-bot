@@ -496,13 +496,54 @@ input.ro{opacity:.75;background:transparent}
 @keyframes vpop{0%{background:#F1D9A5;transform:scale(1.04)}100%{background:rgba(255,255,255,.7);transform:none}}
 #form.noviz .kpviz{display:none}
 
-@media(min-width:1020px){
-  #form{grid-template-columns:minmax(0,640px) minmax(0,1fr)}
-  #form>.kpviz{grid-column:2;grid-row:1/span 40;position:sticky;top:84px;align-self:start;margin-bottom:0}
+@media(min-width:700px){
+  #form{grid-template-columns:minmax(0,1fr) minmax(280px,42%);column-gap:18px}
+  #form>.kpviz{grid-column:2;grid-row:1/span 40;position:sticky;top:84px;align-self:start;margin-bottom:0;max-height:calc(100vh - 100px);overflow-y:auto}
+  .viz3d canvas{touch-action:none!important}
   #form>*:not(.kpviz){grid-column:1}
   #form.noviz{grid-template-columns:minmax(0,800px);justify-content:center}
 }
-@media(max-width:1019px){
+@media(min-width:1020px){
+  #form{grid-template-columns:minmax(0,640px) minmax(0,1fr);column-gap:28px}
+}
+@media(max-width:699px){
+  #form{max-width:760px;margin:0 auto}
+  .kpviz{position:sticky;top:69px;z-index:5;padding:8px 10px 6px;box-shadow:0 8px 20px rgba(33,31,36,.12)}
+  .kpviz .viz-head h2{font-size:14px;margin:0}
+  .viz-area b{font-size:18px}
+  #viz_svg{max-height:150px;margin:0}
+  .viz-caps,.kpviz .hint{display:none}
+  #viz_svg .vt{font-size:27px;stroke-width:7px}
+  #form input,#form select{scroll-margin-top:230px}
+}
+@media(prefers-reduced-motion:reduce){.viz-caps li.pop{animation:none}}
+
+/* ---- 3D ---- */
+.viz-stage{position:relative}
+.viz3d{display:none;width:100%;aspect-ratio:4/3.2;border-radius:12px;overflow:hidden;background:#F6F0E4;cursor:grab;margin:2px 0 8px}
+.viz3d:active{cursor:grabbing}
+.viz3d canvas{display:block;width:100%;height:100%;touch-action:none!important;outline:none}
+.is3d #viz_svg{display:none}
+.is3d .viz3d{display:block}
+.v3bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.v3bar[hidden],.v3hint[hidden],.viz3d[hidden]{display:none!important}
+.v3bar button,.v3full,.v3x{font:700 12.5px Montserrat,sans-serif;border:1.5px solid var(--line);background:#fff;color:var(--txt);border-radius:10px;padding:8px 11px;cursor:pointer;transition:background .15s,border-color .15s}
+.v3bar button:hover,.v3full:hover{border-color:var(--gold)}
+.v3bar button.on{background:#F8EFDD;border-color:var(--gold);color:var(--gold)}
+.v3hint{position:absolute;left:8px;right:8px;bottom:16px;background:rgba(33,31,36,.78);color:#fff;border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.35;transition:opacity .5s;pointer-events:none}
+.v3hint.off{opacity:0}
+.v3full,.v3x{display:none;position:absolute;right:8px;top:8px;z-index:3}
+#viz.full .v3x{position:fixed;display:block;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;z-index:303}
+#viz.full{position:fixed!important;inset:0;top:0!important;z-index:300!important;margin:0;border-radius:0;padding:0;max-width:none;background:#F6F0E4}
+#viz.full .viz-head,#viz.full .viz-caps,#viz.full .hint{display:none}
+#viz.full .viz-stage,#viz.full .viz3d{position:fixed;inset:0;width:100%;height:100dvh;aspect-ratio:auto;border-radius:0;margin:0}
+#viz.full #viz3d{z-index:301}
+#viz.full .v3bar{position:fixed;left:0;right:0;bottom:0;z-index:303;margin:0;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:rgba(246,240,228,.92);backdrop-filter:blur(6px)}
+#viz.full .v3hint{position:fixed;z-index:302;top:calc(env(safe-area-inset-top,0px) + 62px);bottom:auto;left:10px;right:10px}
+#viz.full .v3full,#viz.full .v3cap{display:none!important}
+html.viz-lock,html.viz-lock body{overflow:hidden}
+.v3cap{display:none}
+@media(max-width:699px){
   #form{max-width:760px;margin:0 auto}
   .kpviz{position:sticky;top:69px;z-index:5;padding:8px 10px 6px;box-shadow:0 8px 20px rgba(33,31,36,.12)}
   .kpviz .viz-head h2{font-size:14px;margin:0}
@@ -544,7 +585,7 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
   #viz.full .viz3d canvas{touch-action:none!important}
   .is3d .v3full{display:block}
 }
-@media(max-width:1019px){
+@media(max-width:699px){
   .viz3d{aspect-ratio:auto;height:150px;margin:0}
   .viz3d canvas{touch-action:pan-y!important}
   #viz.full .viz3d canvas{touch-action:none!important}
@@ -1940,7 +1981,7 @@ function init3d(){
     $('v3hint').textContent = touch ? 'Крутите одним пальцем, двумя — приближайте и двигайте. «Внутрь» — зайти в ангар.' : 'Крутите мышью. Колесо вперёд — приблизиться и зайти внутрь, назад — выйти. Правая кнопка — перемещение.';
     let hintT = setTimeout(() => $('v3hint').classList.add('off'), 9000);
     stage.addEventListener('pointerdown', () => { clearTimeout(hintT); $('v3hint').classList.add('off'); });
-    const mqc = window.matchMedia('(max-width: 1019px)');
+    const mqc = window.matchMedia('(max-width: 699px)');
     const compact = () => mqc.matches && !box.classList.contains('full');
     const setFull = (on, fromPop) => { box.classList.toggle('full', on); document.documentElement.classList.toggle('viz-lock', on);
       try { if (on) history.pushState({ v3: 1 }, ''); else if (!fromPop && history.state && history.state.v3) history.back(); } catch (e) {}

@@ -495,10 +495,13 @@ export function create(box) {
   controls.addEventListener('change', ask);
 
   function size() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); ask(); }
+  let touched = false; controls.addEventListener('start', () => { touched = true; });
+  const refit = () => { if (!cur || touched || inside()) return; if (anim) anim.stop(); const f = fit(cur), dir = camera.position.clone().sub(controls.target).normalize(); camera.position.copy(dir.multiplyScalar(f.dist).add(f.target)); controls.target.copy(f.target); controls.update(); };
+  const size0 = size; size = () => { size0(); refit(); };
   if (window.ResizeObserver) new ResizeObserver(size).observe(box); else addEventListener('resize', size);
 
   const inside = () => { if (!cur) return false; const p = camera.position; return Math.abs(p.x) < cur.L / 2 && Math.abs(p.z) < cur.W / 2 && p.y < cur.H + 1; };
-  const fit = s => { const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); return { dist: (d * 1.25 + 12) * Math.max(1, 1.15 / asp), target: new Vector3(0, s.H * 0.3, 0) }; };
+  const fit = s => { const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); return { dist: (d * 1.25 + 12) * Math.max(1, 1.5 / asp), target: new Vector3(0, s.H * 0.3, 0) }; };
   function tweenCam(toPos, toTarget, ms) {
     const p0 = camera.position.clone(), t0 = controls.target.clone();
     if (anim) anim.stop();

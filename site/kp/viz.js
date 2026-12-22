@@ -289,7 +289,7 @@ function init3d(){
     $('v3hint').textContent = touch ? 'Крутите одним пальцем, двумя — приближайте и двигайте. «Внутрь» — зайти в ангар.' : 'Крутите мышью. Колесо вперёд — приблизиться и зайти внутрь, назад — выйти. Правая кнопка — перемещение.';
     let hintT = setTimeout(() => $('v3hint').classList.add('off'), 9000);
     stage.addEventListener('pointerdown', () => { clearTimeout(hintT); $('v3hint').classList.add('off'); });
-    const mqc = window.matchMedia('(max-width: 1019px)');
+    const mqc = window.matchMedia('(max-width: 699px)');
     const compact = () => mqc.matches && !box.classList.contains('full');
     const setFull = (on, fromPop) => { box.classList.toggle('full', on); document.documentElement.classList.toggle('viz-lock', on);
       try { if (on) history.pushState({ v3: 1 }, ''); else if (!fromPop && history.state && history.state.v3) history.back(); } catch (e) {}
