@@ -292,7 +292,7 @@ function init3d(){
     const mqc = window.matchMedia('(max-width: 1019px)');
     const compact = () => mqc.matches && !box.classList.contains('full');
     const setFull = (on, fromPop) => { box.classList.toggle('full', on); document.documentElement.classList.toggle('viz-lock', on);
-      if (on) history.pushState({ v3: 1 }, ''); else if (!fromPop && history.state && history.state.v3) history.back();
+      try { if (on) history.pushState({ v3: 1 }, ''); else if (!fromPop && history.state && history.state.v3) history.back(); } catch (e) {}
       c.setCompact(compact()); setTimeout(() => { c.resize(); c.outside(); }, 60); };
     window.addEventListener('popstate', () => { if (box.classList.contains('full')) setFull(false, true); });
     (mqc.addEventListener ? mqc.addEventListener('change', () => c.setCompact(compact())) : 0); c.setCompact(compact());
