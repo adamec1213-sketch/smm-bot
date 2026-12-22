@@ -163,6 +163,7 @@ CONTACT_SCROLL = '''<script>
 def main():
     os.makedirs(os.path.join(OUT, 'assets'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'site.css'), os.path.join(OUT, 'assets', 'site.css'))
+    shutil.copy(os.path.join(ROOT, 'kp', 'vendor', 'viz3d.min.js'), os.path.join(OUT, 'assets', 'viz3d.min.js'))
     urls = []
     for p in PAGES:
         d = os.path.join(OUT, p['path'])

@@ -28,7 +28,8 @@ function readState(){
     slab: floor === 'монолитная плита' ? 1 : 0, pag: floor === 'плиты ПАГ' ? 1 : 0,
     piles: fund === 'винтовые сваи' ? 1 : 0, mono: fund === 'монолит' ? 1 : 0,
     pilesN: Math.round(numv('a_piles', 2, 1, 4)),
-    truss: $('a_truss').value,
+    use: $('a_use').value, truss: $('a_truss').value, crane: $('a_crane').value, craneT: parseFloat($('a_craneT').value) || 3.2,
+    gateType: $('a_gtype').value, gateSize: $('a_gsize').value,
     wG: /^(sploshnye|reshetchatye)$/.test($('a_truss').value) ? 1 : 0, wM: $('a_truss').value === 'odnoskatnye' ? 1 : 0, wA: $('a_truss').value === 'arochnye' ? 1 : 0,
     wL: $('a_truss').value === 'reshetchatye' ? 1 : 0,
     ext: $('a_ext').checked ? 1 : 0, extL: numv('a_ext_len', 12, 3, 100), extD: numv('a_ext_dep', 6, 2, 15), extH: numv('a_ext_h', 4, 2.5, 12),
@@ -227,6 +228,7 @@ function draw(a, b, t){
   areaEl.textContent = Math.round(L * W).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
 }
 
+function gateCap(s){ const g = { '2x2.5': 2, '3x3': 3, '4x4': 4, '5x4.5': 5 }[s.gateSize] || 2; return Math.max(1, Math.floor((s.W - 1) / (Math.min(g, s.W - 1.5) + 0.4))); }
 function chips(s){
   const winN = winCount(s);
   const items = [
@@ -237,17 +239,21 @@ function chips(s){
     ['Пол', s.floorName === 'монолитная плита' ? 'бетон ' + s.slabT + ' мм' : s.floorName === 'плиты ПАГ' ? 'плиты ПАГ' : 'нет'],
     ['Фермы', { sploshnye: 'двускатные сплошные', reshetchatye: 'двускатные решётчатые', odnoskatnye: 'односкатные', arochnye: 'арочные' }[s.truss] || ''],
     ['Пристройка', s.ext ? fmt(Math.min(s.extL, s.L - 0.5)) + ' × ' + fmt(s.extD) + ' × ' + fmt(Math.min(s.extH, s.H - 0.5)) + ' м, ' + (s.extSide ? 'справа' : 'слева') : 'нет'],
-    ['Проёмы', 'ворота ' + s.gates + ', двери ' + s.doors + ', окна ' + fmt(s.win) + ' м²']
+    ['Кран', s.crane === 'beam' ? 'кран-балка ' + fmt(s.craneT) + ' т' : s.crane === 'bridge' ? 'мостовой ' + fmt(s.craneT) + ' т' : 'нет'],
+    ['Проёмы', 'ворота ' + s.gates + (s.gates > gateCap(s) ? ' (на модели помещается ' + gateCap(s) + ')' : '') + ', двери ' + s.doors + ', окна ' + fmt(s.win) + ' м²']
   ];
   const old = {};
   caps.querySelectorAll('[data-k]').forEach(e => old[e.dataset.k] = e.dataset.v);
   caps.innerHTML = items.map(i => '<li data-k="' + i[0] + '" data-v="' + i[1].replace(/"/g, '&quot;') + '"' + (old[i[0]] !== undefined && old[i[0]] !== i[1] ? ' class="pop"' : '') + '><span>' + i[0] + '</span><b>' + i[1] + '</b></li>').join('');
 }
 
+let ctl3d = null;
 function go(){
   $('a_ext_box').classList.toggle('hidden', !$('a_ext').checked);
+  $('a_craneT_box').classList.toggle('hidden', $('a_crane').value === 'none');
   const s = readState();
   chips(s);
+  if (ctl3d) { ctl3d.set(s); return; }
   if (!cur) { cur = Object.assign({}, s, { H: 0.4, W: s.W * 0.6, L: s.L * 0.6, gates: 0, doors: 0, win: 0, slab: 0, pag: 0, piles: 0, mono: 0 }); }
   next = s;
   const from = anim ? anim.cur : cur;
@@ -267,6 +273,42 @@ const form = $('form');
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { form.classList.toggle('noviz', b.dataset.t !== 'angar'); }));
 // строим при появлении на экране
 form.classList.toggle('noviz', (document.querySelector('.tab.on') || {dataset:{}}).dataset.t !== 'angar');
-const start = () => { go(); };
+function webgl(){ try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
+function init3d(){
+  if (reduce && false) return;
+  if (!webgl()) return;
+  const sc = document.createElement('script'); sc.src = '../assets/viz3d.min.js'; sc.async = true;
+  sc.onload = () => {
+    if (!window.RSKViz3D) return;
+    const stage = $('viz3d'); let c = null;
+    try { c = RSKViz3D.create(stage); } catch (e) { c = null; }
+    if (!c) return;
+    ctl3d = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; $('v3hint').hidden = false;
+    c.onCrane(on => { const b = $('v3crane'); if (b) b.hidden = !on; });
+    const touch = window.matchMedia('(hover: none)').matches;
+    $('v3hint').textContent = touch ? 'Крутите одним пальцем, двумя — приближайте и двигайте. «Внутрь» — зайти в ангар.' : 'Крутите мышью. Колесо вперёд — приблизиться и зайти внутрь, назад — выйти. Правая кнопка — перемещение.';
+    let hintT = setTimeout(() => $('v3hint').classList.add('off'), 9000);
+    stage.addEventListener('pointerdown', () => { clearTimeout(hintT); $('v3hint').classList.add('off'); });
+    const mqc = window.matchMedia('(max-width: 1019px)');
+    const compact = () => mqc.matches && !box.classList.contains('full');
+    const setFull = (on, fromPop) => { box.classList.toggle('full', on); document.documentElement.classList.toggle('viz-lock', on);
+      if (on) history.pushState({ v3: 1 }, ''); else if (!fromPop && history.state && history.state.v3) history.back();
+      c.setCompact(compact()); setTimeout(() => { c.resize(); c.outside(); }, 60); };
+    window.addEventListener('popstate', () => { if (box.classList.contains('full')) setFull(false, true); });
+    (mqc.addEventListener ? mqc.addEventListener('change', () => c.setCompact(compact())) : 0); c.setCompact(compact());
+    if (reduce) $('v3crane').remove();
+    $('v3bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+      if (a === 'out') c.outside(); else if (a === 'in') c.enter();
+      else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
+      else if (a === 'crane') c.demoCrane();
+      else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
+    $('v3full').addEventListener('click', () => setFull(true));
+    $('v3x').addEventListener('click', () => setFull(false));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('full')) setFull(false); });
+    c.resize(); go();
+  };
+  document.head.appendChild(sc);
+}
+const start = () => { go(); init3d(); };
 if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }); io.observe(box); } else start();
 })();

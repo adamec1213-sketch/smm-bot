@@ -10,7 +10,15 @@
 
   <aside class="kpviz card" id="viz" aria-label="Схема вашего ангара">
     <div class="viz-head"><h2>Ваш ангар</h2><div class="viz-area"><b id="viz_area">540</b> м²</div></div>
-    <svg id="viz_svg" viewBox="0 0 560 380" role="img" aria-label="Схема ангара по введённым размерам"></svg>
+    <div class="viz-stage">
+      <svg id="viz_svg" viewBox="0 0 560 380" role="img" aria-label="Схема ангара по введённым размерам"></svg>
+      <div id="viz3d" class="viz3d" hidden aria-label="3D-модель ангара: вращайте, приближайте, заходите внутрь"></div>
+      <button type="button" class="v3full" id="v3full" aria-label="Развернуть 3D на весь экран">Развернуть</button>
+      <button type="button" class="v3x" id="v3x">Закрыть ✕</button>
+      <div class="v3hint" id="v3hint" hidden></div>
+      <div class="v3cap" id="v3cap">Нажмите «Развернуть», чтобы покрутить модель и зайти внутрь</div>
+    </div>
+    <div class="v3bar" id="v3bar" hidden><button type="button" data-a="out">Снаружи</button><button type="button" data-a="in">Зайти внутрь</button><button type="button" data-a="walls">Прозрачные стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="crane" id="v3crane" hidden>Запустить кран</button></div>
     <ul class="viz-caps" id="viz_caps"></ul>
     <div class="hint">Схема примерная: меняется вместе с полями слева. Точный расчёт — в коммерческом предложении.</div>
   </aside>
@@ -75,9 +83,17 @@
   </section>
 
   <section class="card">
-    <h2>Фермы и пристройка</h2>
-    <div class="hint" style="margin:-6px 0 14px">Эти поля меняют схему ангара, но в расчёт цены пока не входят: цену ферм и пристройки уточним при звонке.</div>
+    <h2>Фермы, кран и ворота, пристройка</h2>
+    <div class="hint" style="margin:-6px 0 14px">Эти поля меняют модель ангара, но в расчёт цены пока не входят: цену ферм, крана, других ворот и пристройки уточним при звонке.</div>
     <div><label class="f">Вид ферм</label><select id="a_truss"><option value="sploshnye">Двускатные сплошные (двутавр)</option><option value="reshetchatye">Двускатные решётчатые</option><option value="odnoskatnye">Односкатные</option><option value="arochnye">Арочные</option></select></div>
+    <div class="grid" style="margin-top:16px">
+      <div><label class="f">Кран</label><select id="a_crane"><option value="none">Не нужен</option><option value="beam">Подвесная кран-балка</option><option value="bridge">Мостовой опорный кран</option></select></div>
+      <div id="a_craneT_box" class="hidden"><label class="f">Грузоподъёмность, т</label><select id="a_craneT"><option>1</option><option>2</option><option selected>3.2</option><option>5</option><option>10</option></select></div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div><label class="f">Тип ворот</label><select id="a_gtype"><option value="sectional">Секционные (уходят вверх под потолок)</option><option value="swing">Распашные</option><option value="slide">Откатные</option><option value="roll">Рулонные</option></select></div>
+      <div><label class="f">Размер ворот, м</label><select id="a_gsize"><option value="2x2.5">2 × 2,5</option><option value="3x3">3 × 3</option><option value="4x4">4 × 4</option><option value="5x4.5">5 × 4,5</option></select></div>
+    </div>
     <label class="check" style="margin-top:16px"><input type="checkbox" id="a_ext"><span>Нужна пристройка к длинной стене (склад, бытовки, офис)</span></label>
     <div id="a_ext_box" class="hidden" style="margin-top:14px">
       <div class="grid3">

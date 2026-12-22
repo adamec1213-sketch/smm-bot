@@ -513,6 +513,45 @@ input.ro{opacity:.75;background:transparent}
   #form input,#form select{scroll-margin-top:230px}
 }
 @media(prefers-reduced-motion:reduce){.viz-caps li.pop{animation:none}}
+
+/* ---- 3D ---- */
+.viz-stage{position:relative}
+.viz3d{display:none;width:100%;aspect-ratio:4/3.2;border-radius:12px;overflow:hidden;background:#F6F0E4;cursor:grab;margin:2px 0 8px}
+.viz3d:active{cursor:grabbing}
+.viz3d canvas{display:block;width:100%;height:100%;touch-action:none!important;outline:none}
+.is3d #viz_svg{display:none}
+.is3d .viz3d{display:block}
+.v3bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.v3bar[hidden],.v3hint[hidden],.viz3d[hidden]{display:none!important}
+.v3bar button,.v3full,.v3x{font:700 12.5px Montserrat,sans-serif;border:1.5px solid var(--line);background:#fff;color:var(--txt);border-radius:10px;padding:8px 11px;cursor:pointer;transition:background .15s,border-color .15s}
+.v3bar button:hover,.v3full:hover{border-color:var(--gold)}
+.v3bar button.on{background:#F8EFDD;border-color:var(--gold);color:var(--gold)}
+.v3hint{position:absolute;left:8px;right:8px;bottom:16px;background:rgba(33,31,36,.78);color:#fff;border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.35;transition:opacity .5s;pointer-events:none}
+.v3hint.off{opacity:0}
+.v3full,.v3x{display:none;position:absolute;right:8px;top:8px;z-index:3}
+#viz.full .v3x{position:fixed;display:block;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;z-index:303}
+#viz.full{position:fixed!important;inset:0;top:0!important;z-index:300!important;margin:0;border-radius:0;padding:0;max-width:none;background:#F6F0E4}
+#viz.full .viz-head,#viz.full .viz-caps,#viz.full .hint{display:none}
+#viz.full .viz-stage,#viz.full .viz3d{position:fixed;inset:0;width:100%;height:100dvh;aspect-ratio:auto;border-radius:0;margin:0}
+#viz.full #viz3d{z-index:301}
+#viz.full .v3bar{position:fixed;left:0;right:0;bottom:0;z-index:303;margin:0;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:rgba(246,240,228,.92);backdrop-filter:blur(6px)}
+#viz.full .v3hint{position:fixed;z-index:302;top:calc(env(safe-area-inset-top,0px) + 62px);bottom:auto;left:10px;right:10px}
+#viz.full .v3full,#viz.full .v3cap{display:none!important}
+html.viz-lock,html.viz-lock body{overflow:hidden}
+.v3cap{display:none}
+@media(hover:none){
+  .viz3d canvas{touch-action:pan-y!important}
+  #viz.full .viz3d canvas{touch-action:none!important}
+  .is3d .v3full{display:block}
+}
+@media(max-width:1019px){
+  .viz3d{aspect-ratio:auto;height:150px;margin:0}
+  .viz3d canvas{touch-action:pan-y!important}
+  #viz.full .viz3d canvas{touch-action:none!important}
+  .is3d:not(.full) .v3cap{display:block;font-size:11px;color:var(--mut);padding:3px 2px 0}
+  .is3d .v3full{display:block}
+  .is3d:not(.full) .v3bar,.is3d:not(.full) .v3hint{display:none}
+}
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "GeneralContractor", "name": "РСК Групп", "url": "https://adamec1213-sketch.github.io/smm-bot/", "logo": "https://adamec1213-sketch.github.io/smm-bot/assets/img/logo-rsk-circle.jpg", "image": "https://adamec1213-sketch.github.io/smm-bot/assets/img/hero.jpg", "telephone": "+79819082297", "email": "rsk-47@bk.ru", "foundingDate": "2011", "areaServed": ["Москва", "Московская область", "Санкт-Петербург", "Ленинградская область"], "sameAs": ["https://instagram.com/prorab.artem", "https://t.me/rsk_grupp"]}</script>
 
@@ -539,7 +578,15 @@ input.ro{opacity:.75;background:transparent}
 
   <aside class="kpviz card" id="viz" aria-label="Схема вашего ангара">
     <div class="viz-head"><h2>Ваш ангар</h2><div class="viz-area"><b id="viz_area">540</b> м²</div></div>
-    <svg id="viz_svg" viewBox="0 0 560 380" role="img" aria-label="Схема ангара по введённым размерам"></svg>
+    <div class="viz-stage">
+      <svg id="viz_svg" viewBox="0 0 560 380" role="img" aria-label="Схема ангара по введённым размерам"></svg>
+      <div id="viz3d" class="viz3d" hidden aria-label="3D-модель ангара: вращайте, приближайте, заходите внутрь"></div>
+      <button type="button" class="v3full" id="v3full" aria-label="Развернуть 3D на весь экран">Развернуть</button>
+      <button type="button" class="v3x" id="v3x">Закрыть ✕</button>
+      <div class="v3hint" id="v3hint" hidden></div>
+      <div class="v3cap" id="v3cap">Нажмите «Развернуть», чтобы покрутить модель и зайти внутрь</div>
+    </div>
+    <div class="v3bar" id="v3bar" hidden><button type="button" data-a="out">Снаружи</button><button type="button" data-a="in">Зайти внутрь</button><button type="button" data-a="walls">Прозрачные стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="crane" id="v3crane" hidden>Запустить кран</button></div>
     <ul class="viz-caps" id="viz_caps"></ul>
     <div class="hint">Схема примерная: меняется вместе с полями слева. Точный расчёт — в коммерческом предложении.</div>
   </aside>
@@ -604,9 +651,17 @@ input.ro{opacity:.75;background:transparent}
   </section>
 
   <section class="card">
-    <h2>Фермы и пристройка</h2>
-    <div class="hint" style="margin:-6px 0 14px">Эти поля меняют схему ангара, но в расчёт цены пока не входят: цену ферм и пристройки уточним при звонке.</div>
+    <h2>Фермы, кран и ворота, пристройка</h2>
+    <div class="hint" style="margin:-6px 0 14px">Эти поля меняют модель ангара, но в расчёт цены пока не входят: цену ферм, крана, других ворот и пристройки уточним при звонке.</div>
     <div><label class="f">Вид ферм</label><select id="a_truss"><option value="sploshnye">Двускатные сплошные (двутавр)</option><option value="reshetchatye">Двускатные решётчатые</option><option value="odnoskatnye">Односкатные</option><option value="arochnye">Арочные</option></select></div>
+    <div class="grid" style="margin-top:16px">
+      <div><label class="f">Кран</label><select id="a_crane"><option value="none">Не нужен</option><option value="beam">Подвесная кран-балка</option><option value="bridge">Мостовой опорный кран</option></select></div>
+      <div id="a_craneT_box" class="hidden"><label class="f">Грузоподъёмность, т</label><select id="a_craneT"><option>1</option><option>2</option><option selected>3.2</option><option>5</option><option>10</option></select></div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div><label class="f">Тип ворот</label><select id="a_gtype"><option value="sectional">Секционные (уходят вверх под потолок)</option><option value="swing">Распашные</option><option value="slide">Откатные</option><option value="roll">Рулонные</option></select></div>
+      <div><label class="f">Размер ворот, м</label><select id="a_gsize"><option value="2x2.5">2 × 2,5</option><option value="3x3">3 × 3</option><option value="4x4">4 × 4</option><option value="5x4.5">5 × 4,5</option></select></div>
+    </div>
     <label class="check" style="margin-top:16px"><input type="checkbox" id="a_ext"><span>Нужна пристройка к длинной стене (склад, бытовки, офис)</span></label>
     <div id="a_ext_box" class="hidden" style="margin-top:14px">
       <div class="grid3">
@@ -1624,7 +1679,8 @@ function readState(){
     slab: floor === 'монолитная плита' ? 1 : 0, pag: floor === 'плиты ПАГ' ? 1 : 0,
     piles: fund === 'винтовые сваи' ? 1 : 0, mono: fund === 'монолит' ? 1 : 0,
     pilesN: Math.round(numv('a_piles', 2, 1, 4)),
-    truss: $('a_truss').value,
+    use: $('a_use').value, truss: $('a_truss').value, crane: $('a_crane').value, craneT: parseFloat($('a_craneT').value) || 3.2,
+    gateType: $('a_gtype').value, gateSize: $('a_gsize').value,
     wG: /^(sploshnye|reshetchatye)$/.test($('a_truss').value) ? 1 : 0, wM: $('a_truss').value === 'odnoskatnye' ? 1 : 0, wA: $('a_truss').value === 'arochnye' ? 1 : 0,
     wL: $('a_truss').value === 'reshetchatye' ? 1 : 0,
     ext: $('a_ext').checked ? 1 : 0, extL: numv('a_ext_len', 12, 3, 100), extD: numv('a_ext_dep', 6, 2, 15), extH: numv('a_ext_h', 4, 2.5, 12),
@@ -1823,6 +1879,7 @@ function draw(a, b, t){
   areaEl.textContent = Math.round(L * W).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
 }
 
+function gateCap(s){ const g = { '2x2.5': 2, '3x3': 3, '4x4': 4, '5x4.5': 5 }[s.gateSize] || 2; return Math.max(1, Math.floor((s.W - 1) / (Math.min(g, s.W - 1.5) + 0.4))); }
 function chips(s){
   const winN = winCount(s);
   const items = [
@@ -1833,17 +1890,21 @@ function chips(s){
     ['Пол', s.floorName === 'монолитная плита' ? 'бетон ' + s.slabT + ' мм' : s.floorName === 'плиты ПАГ' ? 'плиты ПАГ' : 'нет'],
     ['Фермы', { sploshnye: 'двускатные сплошные', reshetchatye: 'двускатные решётчатые', odnoskatnye: 'односкатные', arochnye: 'арочные' }[s.truss] || ''],
     ['Пристройка', s.ext ? fmt(Math.min(s.extL, s.L - 0.5)) + ' × ' + fmt(s.extD) + ' × ' + fmt(Math.min(s.extH, s.H - 0.5)) + ' м, ' + (s.extSide ? 'справа' : 'слева') : 'нет'],
-    ['Проёмы', 'ворота ' + s.gates + ', двери ' + s.doors + ', окна ' + fmt(s.win) + ' м²']
+    ['Кран', s.crane === 'beam' ? 'кран-балка ' + fmt(s.craneT) + ' т' : s.crane === 'bridge' ? 'мостовой ' + fmt(s.craneT) + ' т' : 'нет'],
+    ['Проёмы', 'ворота ' + s.gates + (s.gates > gateCap(s) ? ' (на модели помещается ' + gateCap(s) + ')' : '') + ', двери ' + s.doors + ', окна ' + fmt(s.win) + ' м²']
   ];
   const old = {};
   caps.querySelectorAll('[data-k]').forEach(e => old[e.dataset.k] = e.dataset.v);
   caps.innerHTML = items.map(i => '<li data-k="' + i[0] + '" data-v="' + i[1].replace(/"/g, '&quot;') + '"' + (old[i[0]] !== undefined && old[i[0]] !== i[1] ? ' class="pop"' : '') + '><span>' + i[0] + '</span><b>' + i[1] + '</b></li>').join('');
 }
 
+let ctl3d = null;
 function go(){
   $('a_ext_box').classList.toggle('hidden', !$('a_ext').checked);
+  $('a_craneT_box').classList.toggle('hidden', $('a_crane').value === 'none');
   const s = readState();
   chips(s);
+  if (ctl3d) { ctl3d.set(s); return; }
   if (!cur) { cur = Object.assign({}, s, { H: 0.4, W: s.W * 0.6, L: s.L * 0.6, gates: 0, doors: 0, win: 0, slab: 0, pag: 0, piles: 0, mono: 0 }); }
   next = s;
   const from = anim ? anim.cur : cur;
@@ -1863,7 +1924,43 @@ const form = $('form');
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { form.classList.toggle('noviz', b.dataset.t !== 'angar'); }));
 // строим при появлении на экране
 form.classList.toggle('noviz', (document.querySelector('.tab.on') || {dataset:{}}).dataset.t !== 'angar');
-const start = () => { go(); };
+function webgl(){ try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
+function init3d(){
+  if (reduce && false) return;
+  if (!webgl()) return;
+  const sc = document.createElement('script'); sc.src = '../assets/viz3d.min.js'; sc.async = true;
+  sc.onload = () => {
+    if (!window.RSKViz3D) return;
+    const stage = $('viz3d'); let c = null;
+    try { c = RSKViz3D.create(stage); } catch (e) { c = null; }
+    if (!c) return;
+    ctl3d = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; $('v3hint').hidden = false;
+    c.onCrane(on => { const b = $('v3crane'); if (b) b.hidden = !on; });
+    const touch = window.matchMedia('(hover: none)').matches;
+    $('v3hint').textContent = touch ? 'Крутите одним пальцем, двумя — приближайте и двигайте. «Внутрь» — зайти в ангар.' : 'Крутите мышью. Колесо вперёд — приблизиться и зайти внутрь, назад — выйти. Правая кнопка — перемещение.';
+    let hintT = setTimeout(() => $('v3hint').classList.add('off'), 9000);
+    stage.addEventListener('pointerdown', () => { clearTimeout(hintT); $('v3hint').classList.add('off'); });
+    const mqc = window.matchMedia('(max-width: 1019px)');
+    const compact = () => mqc.matches && !box.classList.contains('full');
+    const setFull = (on, fromPop) => { box.classList.toggle('full', on); document.documentElement.classList.toggle('viz-lock', on);
+      if (on) history.pushState({ v3: 1 }, ''); else if (!fromPop && history.state && history.state.v3) history.back();
+      c.setCompact(compact()); setTimeout(() => { c.resize(); c.outside(); }, 60); };
+    window.addEventListener('popstate', () => { if (box.classList.contains('full')) setFull(false, true); });
+    (mqc.addEventListener ? mqc.addEventListener('change', () => c.setCompact(compact())) : 0); c.setCompact(compact());
+    if (reduce) $('v3crane').remove();
+    $('v3bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+      if (a === 'out') c.outside(); else if (a === 'in') c.enter();
+      else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
+      else if (a === 'crane') c.demoCrane();
+      else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
+    $('v3full').addEventListener('click', () => setFull(true));
+    $('v3x').addEventListener('click', () => setFull(false));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('full')) setFull(false); });
+    c.resize(); go();
+  };
+  document.head.appendChild(sc);
+}
+const start = () => { go(); init3d(); };
 if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }); io.observe(box); } else start();
 })();
 </script>
