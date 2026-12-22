@@ -38,15 +38,15 @@
 | 30 | вс 20.12 10:00 | Конденсат в ангаре | «Конденсат в ангаре» | ✅ опубликовано 20.12 — https://www.instagram.com/p/DhKUbbDjhdk/ (+ Telegram по расписанию), `drafts/carousel_ex_kondensat` |
 | 31 | пн 21.12 10:00 | Бетон: 3 ошибки | «Бетон: 3 ошибки» | ✅ опубликовано 21.12 — https://www.instagram.com/p/DhM5TNJmkvc/ (+ Telegram по расписанию), `drafts/carousel_ex_beton` |
 | 32 | вт 22.12 10:00 | Фасонные элементы | «Фасонные элементы» | ✅ опубликовано 22.12 — https://www.instagram.com/p/DhPd_2amjci/ (+ Telegram по расписанию), `drafts/carousel_ex_fasonka` |
-| 33 | ср 23.12 10:00 | Сосульки и наледь | «Сосульки и наледь» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_naled` |
-| 34 | чт 24.12 10:00 | Геология до фундамента | «Геология до фундамента» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_geologiya` |
-| 35 | пт 25.12 10:00 | Отопление ангара | «Отопление ангара» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_otoplenie` |
-| 36 | сб 26.12 10:00 | Зачем технадзор | «Зачем технадзор» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_tehnadzor` |
-| 37 | вс 27.12 10:00 | Лента, а не пена | «Лента, а не пена» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_lenta` |
-| 38 | пн 28.12 10:00 | Электричество для ангара | «Электричество для ангара» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_elektrichestvo` |
-| 39 | вт 29.12 10:00 | Офис внутри ангара | «Офис внутри ангара» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_ofis` |
-| 40 | ср 30.12 10:00 | Ангар под автосервис | «Ангар под автосервис» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_avtoservis` |
-| 41 | чт 31.12 10:00 | Огнезащита металла | «Огнезащита металла» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_ognezashita` |
+| 33 | ср 23.12 10:00 | Сосульки и наледь | «Сосульки и наледь» | Отменено для Instagram 22.12.2026. Telegram по расписанию, `drafts/carousel_ex_naled` |
+| 34 | чт 24.12 10:00 | Геология до фундамента | «Геология до фундамента» | Отменено для Instagram 22.12.2026. Telegram по расписанию, `drafts/carousel_ex_geologiya` |
+| 35 | пт 25.12 10:00 | Отопление ангара | «Отопление ангара» | Отменено для Instagram 22.12.2026. Telegram по расписанию, `drafts/carousel_ex_otoplenie` |
+| 36 | сб 26.12 10:00 | Зачем технадзор | «Зачем технадзор» | Отменено для Instagram 22.12.2026. Telegram по расписанию, `drafts/carousel_ex_tehnadzor` |
+| 37 | вс 27.12 10:00 | Лента, а не пена | «Лента, а не пена» | Отменено для Instagram 22.12.2026. Telegram по расписанию, `drafts/carousel_ex_lenta` |
+| 38 | пн 28.12 10:00 | Электричество для ангара | «Электричество для ангара» | Отменено для Instagram 22.12.2026. Telegram по расписанию, `drafts/carousel_ex_elektrichestvo` |
+| 39 | вт 29.12 10:00 | Офис внутри ангара | «Офис внутри ангара» | Отменено для Instagram 22.12.2026. Telegram по расписанию, `drafts/carousel_ex_ofis` |
+| 40 | ср 30.12 10:00 | Ангар под автосервис | «Ангар под автосервис» | Отменено для Instagram 22.12.2026. Telegram по расписанию, `drafts/carousel_ex_avtoservis` |
+| 41 | чт 31.12 10:00 | Огнезащита металла | «Огнезащита металла» | Отменено для Instagram 22.12.2026. Telegram по расписанию, `drafts/carousel_ex_ognezashita` |
 | — | декабрь | Зима / 5 ошибок на кровле / 9 этапов | | нужны фото владельца |
 
 Публикация ежедневно в 10:00 МСК (решение владельца 21.11).
