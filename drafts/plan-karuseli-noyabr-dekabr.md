@@ -37,7 +37,7 @@
 | 29 | сб 19.12 10:00 | Участок под ангар | «Участок под ангар» | ✅ опубликовано 19.12 — https://www.instagram.com/p/DhHvo1Mlrh1/ (+ Telegram по расписанию), `drafts/carousel_ex_uchastok` |
 | 30 | вс 20.12 10:00 | Конденсат в ангаре | «Конденсат в ангаре» | ✅ опубликовано 20.12 — https://www.instagram.com/p/DhKUbbDjhdk/ (+ Telegram по расписанию), `drafts/carousel_ex_kondensat` |
 | 31 | пн 21.12 10:00 | Бетон: 3 ошибки | «Бетон: 3 ошибки» | ✅ опубликовано 21.12 — https://www.instagram.com/p/DhM5TNJmkvc/ (+ Telegram по расписанию), `drafts/carousel_ex_beton` |
-| 32 | вт 22.12 10:00 | Фасонные элементы | «Фасонные элементы» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_fasonka` |
+| 32 | вт 22.12 10:00 | Фасонные элементы | «Фасонные элементы» | ✅ опубликовано 22.12 — https://www.instagram.com/p/DhPd_2amjci/ (+ Telegram по расписанию), `drafts/carousel_ex_fasonka` |
 | 33 | ср 23.12 10:00 | Сосульки и наледь | «Сосульки и наледь» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_naled` |
 | 34 | чт 24.12 10:00 | Геология до фундамента | «Геология до фундамента» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_geologiya` |
 | 35 | пт 25.12 10:00 | Отопление ангара | «Отопление ангара» | ✅ согласовано 11.12, запланировано (Instagram + Telegram), `drafts/carousel_ex_otoplenie` |
