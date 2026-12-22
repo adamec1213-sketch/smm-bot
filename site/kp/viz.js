@@ -28,10 +28,15 @@ function readState(){
     slab: floor === 'монолитная плита' ? 1 : 0, pag: floor === 'плиты ПАГ' ? 1 : 0,
     piles: fund === 'винтовые сваи' ? 1 : 0, mono: fund === 'монолит' ? 1 : 0,
     pilesN: Math.round(numv('a_piles', 2, 1, 4)),
+    truss: $('a_truss').value,
+    wG: /^(sploshnye|reshetchatye)$/.test($('a_truss').value) ? 1 : 0, wM: $('a_truss').value === 'odnoskatnye' ? 1 : 0, wA: $('a_truss').value === 'arochnye' ? 1 : 0,
+    wL: $('a_truss').value === 'reshetchatye' ? 1 : 0,
+    ext: $('a_ext').checked ? 1 : 0, extL: numv('a_ext_len', 12, 3, 100), extD: numv('a_ext_dep', 6, 2, 15), extH: numv('a_ext_h', 4, 2.5, 12),
+    extSide: radio('a_ext_side') === 'right' ? 1 : 0,
     gates: Math.round(numv('a_gates', 1, 0, 30)), doors: Math.round(numv('a_doors', 1, 0, 30)), win: numv('a_win', 0, 0, 2000)
   };
 }
-const nums = ['L','W','H','slabT','slab','pag','piles','mono','pilesN','win'];
+const nums = ['wG','wM','wA','wL','ext','extL','extD','extH','extSide','L','W','H','slabT','slab','pag','piles','mono','pilesN','win'];
 function mix(a, b, t){
   const o = Object.assign({}, b);
   nums.forEach(k => o[k] = lerp(a[k], b[k], t));
@@ -46,10 +51,17 @@ let cur = null, next = null, anim = null;
 function draw(a, b, t){
   const s0 = mix(a, b, t);
   const { L, W, H } = s0;
-  const Hr = H + W / 2 * 0.1;
+  const rise = y => s0.wG * (W / 2 - Math.abs(y - W / 2)) * 0.1 + s0.wM * (W - y) * 0.08 + s0.wA * 4 * 0.12 * W * (y / W) * (1 - y / W);
+  const NR = 12, ys = []; for (let i = 0; i <= NR; i++) ys.push(W * i / NR);
+  const zr = y => H + rise(y);
+  const Hr = Math.max.apply(null, ys.map(zr));
+  const ex = s0.ext, eL = Math.min(s0.extL, L - 0.5), eD = s0.extD, eH = Math.min(s0.extH, H - 0.5);
+  const ex0 = lerp(0, L - eL, s0.extSide), ex1 = ex0 + eL;
   // масштаб: вписываем здание в рамку
   const padL = 84, padR = 64, padT = 22, padB = 60;
   const pts = [[0,0,0],[L,0,0],[0,W,0],[L,W,0],[0,0,H],[L,0,H],[0,W,H],[L,W,H],[0,W/2,Hr],[L,W/2,Hr]];
+  if (ex > 0.01) { pts.push([0, W + eD * ex, 0], [L, W + eD * ex, 0]); }
+  pts.push([0, 0, zr(0)], [L, 0, zr(0)]);
   let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
   pts.forEach(p => { const X = (p[0] - p[1]) * C30, Y = (p[0] + p[1]) * S30 - p[2];
     minX = Math.min(minX, X); maxX = Math.max(maxX, X); minY = Math.min(minY, Y); maxY = Math.max(maxY, Y); });
@@ -107,7 +119,20 @@ function draw(a, b, t){
   for (let x = seamStep; x < L; x += seamStep) sm += line([x,W,0],[x,W,H],'rgba(33,31,36,.16)',.6);
   wl += sm;
   const endSeam = Math.max(1, Math.ceil(px(7) / C30));
-  let we = poly([[L,0,0],[L,W,0],[L,W,H],[L,0,H]], endC, edge) + poly([[L,0,H],[L,W,H],[L,W/2,Hr]], endC, edge);
+  const prof = ys.map(y => [L, y, zr(y)]);
+  let we = poly([[L,0,0],[L,W,0]].concat(prof.slice().reverse()), endC, edge);
+  we += line([L,0,H],[L,W,H],'rgba(255,255,255,.35)',.8);
+  // ферма на торце: решётка или сплошная стенка
+  const tw = px(5);
+  if (s0.wL < 0.99) we += '<g opacity="' + (1 - s0.wL).toFixed(2) + '">' + poly(prof.concat(prof.slice().reverse().map(q => [q[0], q[1], q[2] - tw])), 'rgba(255,255,255,.2)') + '</g>';
+  if (s0.wL > 0.01) {
+    let lt = '';
+    const np = Math.max(4, Math.round(W / 3 / 2) * 2);
+    for (let k = 0; k <= np; k++) { const y = W * k / np; lt += line([L,y,H],[L,y,zr(y)],'rgba(255,255,255,.95)',1.5);
+      if (k < np) { const y2 = W * (k + 1) / np; lt += k % 2 ? line([L,y,zr(y)],[L,y2,H],'rgba(255,255,255,.95)',1.5) : line([L,y,H],[L,y2,zr(y2)],'rgba(255,255,255,.95)',1.5); } }
+    lt += '<polyline fill="none" stroke="rgba(255,255,255,.95)" stroke-width="2.2" points="' + prof.map(q => pt(q[0], q[1], q[2] - px(1.5))).join(' ') + '"/>' + line([L,0,H+px(1.5)],[L,W,H+px(1.5)],'rgba(255,255,255,.95)',2.2);
+    we += '<g opacity="' + s0.wL.toFixed(2) + '">' + lt + '</g>';
+  }
   for (let y = endSeam; y < W; y += endSeam) we += line([L,y,0],[L,y,H],'rgba(33,31,36,.16)',.6);
   o += wl + we;
   if (s0.mono > 0.01) {   // цоколь монолитного фундамента
@@ -116,11 +141,17 @@ function draw(a, b, t){
   }
 
   // кровля
-  o += poly([[0,0,H],[L,0,H],[L,W/2,Hr],[0,W/2,Hr]], roofF, edge);
-  o += poly([[0,W/2,Hr],[L,W/2,Hr],[L,W,H],[0,W,H]], roofN, edge);
+  const ts = Math.max(6, Math.ceil(px(10) / 6) * 6);
+  for (let i = 0; i < NR; i++) {
+    const y0 = ys[i], y1 = ys[i + 1], sl = (zr(y1) - zr(y0)) / (y1 - y0);
+    const f = Math.max(.68, Math.min(1.14, .93 - sl * 1.5));
+    o += poly([[0,y0,zr(y0)],[L,y0,zr(y0)],[L,y1,zr(y1)],[0,y1,zr(y1)]], shade(base, f), 'stroke="' + shade(base, f) + '" stroke-width=".6"');
+  }
+  o += poly([[0,0,zr(0)],[L,0,zr(0)],[L,W,zr(W)],[0,W,zr(W)]], 'none', edge);
   let rb = '';
-  for (let x = seamStep; x < L; x += seamStep * 1) rb += line([x,W/2,Hr],[x,W,H],'rgba(33,31,36,.13)',.6);
-  o += rb + line([0,W/2,Hr],[L,W/2,Hr],'rgba(255,255,255,.55)',1.4);
+  for (let x = ts; x < L; x += ts) rb += '<polyline fill="none" stroke="rgba(33,31,36,.22)" stroke-width=".9" points="' + ys.map(y => pt(x, y, zr(y))).join(' ') + '"/>';
+  o += rb;
+  if (s0.wG > 0.5) o += line([0,W/2,Hr],[L,W/2,Hr],'rgba(255,255,255,.55)',1.4);
 
   // проёмы: ворота и двери на торце, окна и двери на длинной стене
   const gateW = Math.max(2, px(16)), gateH = Math.max(2.5, px(20));
@@ -137,7 +168,7 @@ function draw(a, b, t){
   const dN = cnt(a, b, 'doors');
   const dAlpha = i => (i < a.doors && i < b.doors) ? 1 : (i < b.doors ? t : 1 - t);
   for (let i = 0; i < dN; i++) {
-    const x = Math.min(L - 1, 1.4 + i * Math.max(1.6, px(14))), w = Math.max(0.9, px(8)), h = Math.min(2.1 * Math.max(1, px(11) / 2.1), H - 0.4);
+    const x = Math.min(L - 1, 1.4 + ex * (1 - s0.extSide) * (eL + 0.6) + i * Math.max(1.6, px(14))), w = Math.max(0.9, px(8)), h = Math.min(2.1 * Math.max(1, px(11) / 2.1), H - 0.4);
     if (x + w > L - 0.2) continue;
     let d = poly([[x,W,0],[x+w,W,0],[x+w,W,h],[x,W,h]], '#f4efe6', 'stroke="#2c2f33" stroke-width=".9"');
     d += poly([[x+w*.12,W,0],[x+w*.88,W,0],[x+w*.88,W,h*.94],[x+w*.12,W,h*.94]], '#6a4b2e');
@@ -156,8 +187,19 @@ function draw(a, b, t){
   }
   o += op;
 
+  // пристройка к длинной стене
+  if (ex > 0.01) {
+    const d = eD, h = eH, hl = h - d * 0.1;
+    let e = poly([[ex1,W,0],[ex1,W+d,0],[ex1,W+d,hl],[ex1,W,h]], endC, edge);
+    e += poly([[ex0,W+d,0],[ex1,W+d,0],[ex1,W+d,hl],[ex0,W+d,hl]], wallC, edge);
+    e += poly([[ex0,W,h],[ex1,W,h],[ex1,W+d,hl],[ex0,W+d,hl]], roofN, edge);
+    const gw = Math.min(2.2, eL * .5), gx = ex0 + eL / 2 - gw / 2;
+    e += poly([[gx,W+d,0],[gx+gw,W+d,0],[gx+gw,W+d,Math.min(2.5, hl - .3)],[gx,W+d,Math.min(2.5, hl - .3)]], '#8e949c', 'stroke="#2c2f33" stroke-width=".8"');
+    o += '<g opacity="' + Math.min(1, ex).toFixed(2) + '">' + e + '</g>';
+  }
+
   // человек для масштаба 1,8 м
-  const ph = 1.8, px0 = Math.max(0.6, L * 0.07), py0 = W + px(14);
+  const ph = 1.8, px0 = lerp(Math.max(0.6, L * 0.07), L * 0.93, ex * (1 - s0.extSide)), py0 = W + ex * eD + px(14);
   const pb = P(px0, py0, 0), pT = P(px0, py0, ph);
   const hh = pb[1] - pT[1];
   o += '<g fill="rgba(33,31,36,.72)"><ellipse cx="' + pb[0].toFixed(1) + '" cy="' + (pb[1] + 1).toFixed(1) + '" rx="' + (hh * .28).toFixed(1) + '" ry="' + (hh * .08).toFixed(1) + '" opacity=".25"/>' +
@@ -166,17 +208,17 @@ function draw(a, b, t){
 
   // размеры
   const lab = (x, y, txt, anchor) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" class="vt">' + txt + '</text>';
-  const dl = px(34);
+  const dl = px(34) + ex * eD;
   let dm = '';
   const a1 = P(0, W + dl, 0), a2 = P(L, W + dl, 0);
   dm += '<path d="M' + a1[0].toFixed(1) + ',' + a1[1].toFixed(1) + 'L' + a2[0].toFixed(1) + ',' + a2[1].toFixed(1) + '" class="vd"/>';
   const mL = P(L / 2, W + dl, 0);
   dm += lab(mL[0], mL[1] + 18, fmt(L) + ' м');
-  const b1 = P(L + dl, 0, 0), b2 = P(L + dl, W, 0);
+  const dw = px(34), b1 = P(L + dw, 0, 0), b2 = P(L + dw, W, 0);
   dm += '<path d="M' + b1[0].toFixed(1) + ',' + b1[1].toFixed(1) + 'L' + b2[0].toFixed(1) + ',' + b2[1].toFixed(1) + '" class="vd"/>';
-  const mW = P(L + dl, W / 2, 0);
+  const mW = P(L + dw, W / 2, 0);
   dm += lab(mW[0] + 8, mW[1] + 16, fmt(W) + ' м', 'start');
-  const h1 = P(0, W + px(16), 0), h2 = P(0, W + px(16), H);
+  const h1 = P(0, W + px(16) + ex * eD * (1 - s0.extSide), 0), h2 = P(0, W + px(16) + ex * eD * (1 - s0.extSide), H);
   dm += '<path d="M' + (h1[0] - 14).toFixed(1) + ',' + h1[1].toFixed(1) + 'L' + (h2[0] - 14).toFixed(1) + ',' + h2[1].toFixed(1) + '" class="vd"/>';
   dm += lab(h2[0] - 20, (h1[1] + h2[1]) / 2 + 4, fmt(H) + ' м', 'end');
   o += dm;
@@ -193,6 +235,8 @@ function chips(s){
     ['Цвет', s.ralName],
     ['Фундамент', s.fundName === 'монолит' ? 'монолитный' : 'винтовые сваи' + (s.piles ? ', ' + s.pilesN + ' под колонну' : '')],
     ['Пол', s.floorName === 'монолитная плита' ? 'бетон ' + s.slabT + ' мм' : s.floorName === 'плиты ПАГ' ? 'плиты ПАГ' : 'нет'],
+    ['Фермы', { sploshnye: 'двускатные сплошные', reshetchatye: 'двускатные решётчатые', odnoskatnye: 'односкатные', arochnye: 'арочные' }[s.truss] || ''],
+    ['Пристройка', s.ext ? fmt(Math.min(s.extL, s.L - 0.5)) + ' × ' + fmt(s.extD) + ' × ' + fmt(Math.min(s.extH, s.H - 0.5)) + ' м, ' + (s.extSide ? 'справа' : 'слева') : 'нет'],
     ['Проёмы', 'ворота ' + s.gates + ', двери ' + s.doors + ', окна ' + fmt(s.win) + ' м²']
   ];
   const old = {};
@@ -201,6 +245,7 @@ function chips(s){
 }
 
 function go(){
+  $('a_ext_box').classList.toggle('hidden', !$('a_ext').checked);
   const s = readState();
   chips(s);
   if (!cur) { cur = Object.assign({}, s, { H: 0.4, W: s.W * 0.6, L: s.L * 0.6, gates: 0, doors: 0, win: 0, slab: 0, pag: 0, piles: 0, mono: 0 }); }

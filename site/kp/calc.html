@@ -74,6 +74,21 @@
     <div class="hint">Ворота секционные 2 × 2,5 м. Другие размеры — уточним при звонке.</div>
   </section>
 
+  <section class="card">
+    <h2>Фермы и пристройка</h2>
+    <div class="hint" style="margin:-6px 0 14px">Эти поля меняют схему ангара, но в расчёт цены пока не входят: цену ферм и пристройки уточним при звонке.</div>
+    <div><label class="f">Вид ферм</label><select id="a_truss"><option value="sploshnye">Двускатные сплошные (двутавр)</option><option value="reshetchatye">Двускатные решётчатые</option><option value="odnoskatnye">Односкатные</option><option value="arochnye">Арочные</option></select></div>
+    <label class="check" style="margin-top:16px"><input type="checkbox" id="a_ext"><span>Нужна пристройка к длинной стене (склад, бытовки, офис)</span></label>
+    <div id="a_ext_box" class="hidden" style="margin-top:14px">
+      <div class="grid3">
+        <div><label class="f">Длина, м</label><input type="number" id="a_ext_len" value="12" min="3" max="100" inputmode="decimal"></div>
+        <div><label class="f">Глубина, м</label><input type="number" id="a_ext_dep" value="6" min="2" max="15" inputmode="decimal"></div>
+        <div><label class="f">Высота, м</label><input type="number" id="a_ext_h" value="4" min="2.5" max="12" inputmode="decimal"></div>
+      </div>
+      <div style="margin-top:14px"><label class="f">Где пристроить</label><div class="seg"><label><input type="radio" name="a_ext_side" value="left" checked><span>У левого торца</span></label><label><input type="radio" name="a_ext_side" value="right"><span>У правого торца</span></label></div></div>
+    </div>
+  </section>
+
   </div>
 
   <!-- ===== ПАНЕЛИ ===== -->
