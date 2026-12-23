@@ -6,6 +6,19 @@ const box = document.getElementById('viz');
 if (!box) return;
 const $ = id => document.getElementById(id);
 const svg = $('viz_svg'), caps = $('viz_caps'), areaEl = $('viz_area');
+  // Место под результат расчёта (его считает Google Таблица владельца). Формат данных:
+  // RSKCalcResult({ metalT: 18.4, panelsM2: 1240, concreteM3: 62, priceRub: 4120000, priceVisible: false })
+  // Цена показывается только при priceVisible: true (после ввода контактов). Без данных блок скрыт.
+  window.RSKCalcResult = d => {
+    const el = $('v3calc'); if (!el) return;
+    if (!d) { el.hidden = true; el.textContent = ''; return; }
+    const f = (n, u) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' ' + u;
+    const cell = (k, val) => { const c = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = val; c.append(a, b); return c; };
+    el.textContent = '';
+    el.append(cell('Металл', f(d.metalT, 'т')), cell('Панели', f(d.panelsM2, 'м²')), cell('Бетон', f(d.concreteM3, 'м³')), cell('Цена', d.priceRub == null ? 'уточняется' : d.priceVisible === true ? f(d.priceRub, '₽') : 'после ввода контактов'));
+    if (d.warning) { const w = document.createElement('div'); w.className = 'v3warn'; w.textContent = d.warning; el.append(w); }
+    el.hidden = false;
+  };
 const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const VW = 560, VH = 380, C30 = 0.866, S30 = 0.5;
 
@@ -321,18 +334,36 @@ function init3d(){
       else if (a === 'crane') c.demoCrane();
       else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
     if (typeof PANEL_OPTS !== 'undefined') ['v_roof', 'v_trim'].forEach(id => { const el = $(id); PANEL_OPTS.colors.forEach(c => { const o = document.createElement('option'); o.value = c[0]; o.textContent = 'RAL ' + c[0] + ' — ' + c[1]; el.appendChild(o); }); });
-    // Место под результат расчёта (его считает Google Таблица владельца). Формат данных:
-    // RSKCalcResult({ metalT: 18.4, panelsM2: 1240, concreteM3: 62, priceRub: 4120000, priceVisible: false })
-    // Цена показывается только при priceVisible: true (после ввода контактов). Без данных блок скрыт.
-    window.RSKCalcResult = d => {
-      const el = $('v3calc'); if (!el) return;
-      if (!d) { el.hidden = true; el.textContent = ''; return; }
-      const f = (n, u) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' ' + u;
-      const cell = (k, val) => { const c = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = val; c.append(a, b); return c; };
-      el.textContent = '';
-      el.append(cell('Металл', f(d.metalT, 'т')), cell('Панели', f(d.panelsM2, 'м²')), cell('Бетон', f(d.concreteM3, 'м³')), cell('Цена', d.priceVisible ? f(d.priceRub, '₽') : 'после ввода контактов'));
-      el.hidden = false;
+    // Предварительный расчёт (модуль RSKHangar): считает металл, панели и бетон по полям формы. Ставок нет, цена — «уточняется».
+    let ct = 0;
+    const runCalc = () => {
+      if (!window.RSKHangar || !window.RSKCalcResult) return;
+      try {
+        const s = readState(), tr = $('a_truss').value;
+        const r = RSKHangar.calc({ length: s.L, span: s.W, eave: s.H, frame_step: 6, slope: tr === 'odnoskatnye' ? 5 : 10, roof: tr === 'odnoskatnye' ? 'mono' : 'gable',
+          gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 1.8)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
+          annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, mezz: s.mez ? 1 : 0, mezz_area: s.mez ? s.mezL * (s.mezW || s.W) : 0, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0 }, { priceVisible: false });
+        window.RSKCalcResult(r && r.result);
+      } catch (e) { window.RSKCalcResult(null); }
     };
+    form.addEventListener('input', () => { clearTimeout(ct); ct = setTimeout(runCalc, 400); }); form.addEventListener('change', () => { clearTimeout(ct); ct = setTimeout(runCalc, 400); }); setTimeout(runCalc, 600);
+    // Назад / Вперёд, сохранить и загрузить конфигурацию, сброс (только поля ангара)
+    const pane = form.querySelector('[data-pane="angar"]') || form, fields = () => [...pane.querySelectorAll('input[id],select[id]')].filter(e => e.type !== 'file');
+    const snap = () => { const o = {}; fields().forEach(e => { o[e.id] = e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value; }); return JSON.stringify(o); };
+    const apply = js => { const o = JSON.parse(js); fields().forEach(e => { if (!(e.id in o)) return; if (e.type === 'checkbox' || e.type === 'radio') e.checked = !!o[e.id]; else e.value = o[e.id]; });
+      ['a_ext', 'a_core'].forEach(id => { const e = $(id); if (e) e.dispatchEvent(new Event('change', { bubbles: true })); }); form.dispatchEvent(new Event('change', { bubbles: true })); };
+    const base = snap(); let hist = [base], pos = 0, lock = false, ht = 0;
+    const btns = () => { const u = $('v3undo'), r = $('v3redo'); if (u) u.disabled = pos <= 0; if (r) r.disabled = pos >= hist.length - 1; };
+    const record = () => { if (lock) return; const s2 = snap(); if (s2 === hist[pos]) return; hist = hist.slice(0, pos + 1); hist.push(s2); if (hist.length > 60) hist.shift(); pos = hist.length - 1; btns(); };
+    ['input', 'change'].forEach(ev => pane.addEventListener(ev, () => { clearTimeout(ht); ht = setTimeout(record, 700); }));
+    const goCfg = js => { lock = true; apply(js); setTimeout(() => { lock = false; btns(); }, 50); };
+    window.RSKConfig = { undo() { if (pos > 0) { pos--; goCfg(hist[pos]); } }, redo() { if (pos < hist.length - 1) { pos++; goCfg(hist[pos]); } }, reset() { goCfg(base); hist = [base]; pos = 0; btns(); },
+      save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([snap()], { type: 'application/json' })); a.download = 'angar-konfiguraciya.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
+      load(file) { const fr = new FileReader(); fr.onload = () => { try { JSON.parse(fr.result); goCfg(fr.result); setTimeout(record, 900); } catch (e) { setNote('Файл не подошёл: это не сохранённая конфигурация.'); } }; fr.readAsText(file); } };
+    const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
+    const bar = $('v3bar'); if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+      if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
+    const vf = $('v3file'); if (vf) vf.addEventListener('change', () => { if (vf.files[0]) RSKConfig.load(vf.files[0]); vf.value = ''; });
     const stopAll = () => c.craneHold('', false); window.addEventListener('blur', stopAll); document.addEventListener('visibilitychange', stopAll);
     $('v3full').addEventListener('click', () => setFull(true));
     $('v3x').addEventListener('click', () => setFull(false));

@@ -69,6 +69,7 @@ export function create(box) {
   controls.screenSpacePanning = true;
 
   let draftOn = { axes: false, marks: false, frame: false, nodes: false }, draft = null;
+  let shownNote = false;
   let model = null, cur = null, dirty = true, opaque = true, gatesOpen = false, anim = null, env = null, raf = 0;
   let onCrane = null, onInfo = null, onEditState = null;
   const st = { gatesOpen: false, layout: [], parked: [], uid: 0, cs: { fx: 0.35, fz: 0, len: 3, load: false, cfx: null, cfz: null } };
@@ -197,7 +198,7 @@ export function create(box) {
     const prev = cur; cur = s; st.gatesOpen = gatesOpen;
     const was = model;
     model = buildModel(s, st);
-    scene.add(model.group); applyOpaque(); setBounds(s); if (onInfo && model.notes && model.notes.length) onInfo(model.notes.join(' '));
+    scene.add(model.group); applyOpaque(); setBounds(s); if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
     if (onCrane) { const a = model.crane && model.crane.userData.api; onCrane(!!a, !!(a && a.canLoad)); }
     if (opt.quiet) { if (was) { scene.remove(was.group); dispose(was); } refreshEdit(); ask(); return; }
     if (!prev) {   // первый показ: здание вырастает, камера подъезжает

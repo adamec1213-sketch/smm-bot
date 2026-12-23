@@ -22,12 +22,14 @@
       <div class="v3row"><span class="v3lbl">Вид</span><button type="button" data-a="out">Снаружи</button><button type="button" data-a="in">Зайти внутрь</button><button type="button" data-a="top">Сверху</button><button type="button" data-a="gate">У ворот</button><button type="button" data-a="side">Вдоль стены</button><button type="button" data-a="front">Фасад</button><button type="button" data-a="end">Торец</button><button type="button" data-a="plan">План</button></div>
       <div class="v3row"><span class="v3lbl">Модель</span><button type="button" data-a="walls">Прозрачные стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="cut">Фундамент в разрезе</button><button type="button" data-a="pdir">Панели: вертикально</button></div>
       <div class="v3row"><span class="v3lbl">Чертёж</span><button type="button" data-a="frame">Только каркас</button><button type="button" data-a="axes">Оси</button><button type="button" data-a="nodes">Узлы</button><button type="button" data-a="marks">Марки</button></div>
+      <div class="v3row"><span class="v3lbl">Проект</span><button type="button" data-a="undo" id="v3undo" disabled>↶ Назад</button><button type="button" data-a="redo" id="v3redo" disabled>↷ Вперёд</button><button type="button" data-a="save">Сохранить конфигурацию</button><button type="button" data-a="load">Загрузить конфигурацию</button><button type="button" data-a="rst">Сброс</button><input type="file" id="v3file" accept=".json,application/json" hidden></div>
       <div class="v3row" id="v3rowe"><span class="v3lbl">Проёмы</span><button type="button" data-a="edit" id="v3edit">Расставить ворота и двери</button><button type="button" data-a="reset" id="v3reset" hidden>Расставить заново</button></div>
       <div class="v3row" id="v3rowc" hidden><span class="v3lbl">Кран</span>
         <button type="button" class="hold" data-h="x-">Вдоль ◀</button><button type="button" class="hold" data-h="x+">Вдоль ▶</button><button type="button" class="hold" data-h="z-">Поперёк ◀</button><button type="button" class="hold" data-h="z+">Поперёк ▶</button><button type="button" class="hold" data-h="up">Крюк ▲</button><button type="button" class="hold" data-h="down">Крюк ▼</button>
         <button type="button" data-a="grab" id="v3grab">Взять / поставить груз</button><button type="button" data-a="crane" id="v3crane">Показать работу</button></div>
     </div>
     <div class="v3note" id="v3note" hidden></div>
+    <div class="v3leg" id="v3leg" hidden><span><i style="background:#5b6168"></i>каркас</span><span><i style="background:#A0742C"></i>оси и узлы</span><span><i style="background:#802028"></i>марки</span><span><i style="background:#e8b04a"></i>выбранный элемент</span></div>
     <div class="v3calc" id="v3calc" hidden></div>
     <ul class="viz-caps" id="viz_caps"></ul>
     <div class="hint">Схема примерная: меняется вместе с полями слева. Точный расчёт — в коммерческом предложении.</div>

@@ -57,10 +57,10 @@ function buildCrane(s, c, st) {
     const z = d * zr;
     if (bridge) {
       bx(g, M.stl, rl, 0.35, 0.3, rcx, runY, z); bx(g, M.stlL, rl, 0.05, 0.07, rcx, runY + 0.2, z);
-      fx.forEach(x => { bx(g, M.stl, 0.4, 0.55, 0.4, x, runY - 0.4, d * (W / 2 - t - 0.35)); bx(g, M.stl, 0.55, 0.06, 0.5, x, runY - 0.17, d * (W / 2 - t - 0.35)); });
+      fx.filter(x => x >= xa - 0.6 && x <= xb + 0.6).forEach(x => { bx(g, M.stl, 0.4, 0.55, 0.4, x, runY - 0.4, d * (W / 2 - t - 0.35)); bx(g, M.stl, 0.55, 0.06, 0.5, x, runY - 0.17, d * (W / 2 - t - 0.35)); });
     } else {
       ib(g, M.stl, rl, 0.24, 0.15, rcx, runY, z, 'x');
-      fx.forEach(x => { const top = prof(z) - 0.08; bx(g, M.stl, 0.04, Math.max(0.2, top - runY - 0.12), 0.04, x, (runY + 0.12 + top) / 2, z); bx(g, M.stl, 0.2, 0.03, 0.22, x, runY + 0.135, z); });
+      fx.filter(x => x >= xa - 0.6 && x <= xb + 0.6).forEach(x => { const top = prof(z) - 0.08; bx(g, M.stl, 0.04, Math.max(0.2, top - runY - 0.12), 0.04, x, (runY + 0.12 + top) / 2, z); bx(g, M.stl, 0.2, 0.03, 0.22, x, runY + 0.135, z); });
     }
   });
   const br = new Group(), tr = new Group(); g.add(br);
@@ -349,7 +349,7 @@ export function buildModel(s, st) {
         g.position.set(xl + t / 2 + 0.07, 0, lz); slabs(g, G + 0.3, GH, 0, 0);
         const myR = lz + G / 2;
         let room = WT[wi].u1 - t - 0.3 - myR;
-        ops[wi].concat(wi === 'S' && ext ? [{ a: ex0 - 0.1, b: ex1 + 0.1, y0: 0 }] : []).forEach(o => { if (o.it === it || o.y0 !== 0) return; const la = sg > 0 ? o.a : -o.b; if (la > myR - 0.01) room = Math.min(room, la - myR - 0.1); });
+        ops[wi].concat(wi === 'S' && ext ? [{ a: ex0 - 0.1, b: ex1 + 0.1, y0: 0 }] : []).concat(s.lift && !liftBad && wi === liftWi ? [{ a: liftX - liftS / 2 - 0.1, b: liftX + liftS / 2 + 0.1, y0: 0 }] : []).forEach(o => { if (o.it === it || o.y0 !== 0) return; const la = sg > 0 ? o.a : -o.b; if (la > myR - 0.01) room = Math.min(room, la - myR - 0.1); });
         const trv = Math.max(0.3, Math.min(G + 0.25, room));
         g.userData.apply = p => { g.position.z = lz + p * trv; };
         fbox(f, sm, 0.06, 0.08, G + 0.3 + trv, xl + t / 2 + 0.1, GH + 0.12, lz + trv / 2);
@@ -465,7 +465,7 @@ export function buildModel(s, st) {
     const wi = ({ S: 'S', N: 'N', E: 'E', W: 'W' })[s.balWall] || 'S', w = WT[wi], bl = Math.max(2, Math.min(s.balL || 6, 2 * w.u1 - 2)), bp = Math.max(1.2, Math.min(s.balP || 2, 6)), bh = Math.max(2.5, Math.min(s.balH || 3.5, H - 0.8)), bu = clamp(s.balU || 0, -w.u1 + bl / 2 + 0.5, w.u1 - bl / 2 - 0.5);
     const px = v => w.ax === 'x' ? 0 : w.fix + w.out * v, pz = v => w.ax === 'x' ? w.fix + w.out * v : 0, B = (mat, u, v, y, du, dv, dy, rx, rz) => w.ax === 'x' ? box('props', mat, u, y, pz(v), du, dy, dv, rx, 0, rz) : box('props', mat, px(v), y, u, dv, dy, du, rx, 0, rz);
     const blocked = ops[wi].some(o => o.y1 > bh - 0.5 && o.y0 < bh + 1.2 && o.b > bu - bl / 2 - 0.2 && o.a < bu + bl / 2 + 0.2) || (wi === 'S' && ext && ex1 > bu - bl / 2 && ex0 < bu + bl / 2) || (wi === liftWi && s.lift && !liftBad && liftX + liftS / 2 + 0.3 > bu - bl / 2 && liftX - liftS / 2 - 0.3 < bu + bl / 2);
-    if (blocked) notes.push('Балкон не поставлен: на этом месте ворота, дверь, пристройка или лифт. Сдвиньте балкон или выберите другую стену.'); else {
+    if (blocked) notes.push('Балкон не поставлен: на этом месте ворота, дверь, окна, витраж, пристройка или лифт. Сдвиньте балкон или выберите другую стену.'); else {
     B('concrete', bu, bp / 2 + t / 2, bh, bl, bp, 0.16, 0, 0);
     for (let i = 0; i < 3; i++) B('steelL', bu - bl / 2 + 0.3 + (bl - 0.6) * i / 2, bp / 2 + t / 2, bh - 0.26, 0.14, bp, 0.3);
     B('steelL', bu, bp + t / 2, bh - 0.26, bl, 0.14, 0.3);
@@ -477,8 +477,11 @@ export function buildModel(s, st) {
     for (let i = 0; i <= Math.ceil(bl / 1.3); i++) B('yellow', bu - bl / 2 + bl * i / Math.ceil(bl / 1.3), bp + t / 2, bh + 0.58, 0.05, 0.05, 1.05);
     [-1, 1].forEach(sd => B('yellow', bu + sd * bl / 2, bp + t / 2, bh + 0.58, 0.05, 0.05, 1.05));
   }}
-  if (s.parts > 0 && fx.length >= 3) { const ph = Math.max(2.5, Math.min(4, H - 0.9, s.crane && s.crane !== 'none' ? H - (s.crane === 'bridge' ? 3.4 : 1.8) : 9)), used = new Set();
-    for (let k = 1; k <= s.parts; k++) { const ii = Math.max(1, Math.min(fx.length - 2, Math.round(k * (fx.length - 1) / (s.parts + 1)))); if (used.has(ii)) continue; used.add(ii); const x = fx[ii];
+  const mezEnd = s.mez ? -L / 2 + t + 0.25 + Math.max(3, Math.min(s.mezL || 12, L - 2 * t - 0.5)) + 5 : -1e9, hasCr = s.crane === 'beam' || s.crane === 'bridge';
+  const phCap = Math.min(4, H - 0.9, hasCr ? H - (s.crane === 'bridge' ? 3.4 : 1.8) : 9);
+  if (s.parts > 0 && phCap < 2.2) notes.push('Перегородки не показаны: под краном не хватает высоты.');
+  if (s.parts > 0 && fx.length >= 3 && phCap >= 2.2) { const ph = phCap, used = new Set();
+    for (let k = 1; k <= s.parts; k++) { const ii = Math.max(1, Math.min(fx.length - 2, Math.round(k * (fx.length - 1) / (s.parts + 1)))); if (used.has(ii) || fx[ii] < mezEnd) continue; used.add(ii); const x = fx[ii];
       const za = -zi + 0.2, zb = zi - 0.2, gp = 0.5;
       box('props', 'white', x, ph / 2, (za - gp) / 2, 0.1, ph, -gp - za); box('props', 'white', x, ph / 2, (zb + gp) / 2, 0.1, ph, zb - gp); box('props', 'white', x, (ph + 2.1) / 2, 0, 0.1, ph - 2.1, 2 * gp);
       box('props', 'door', x, 1.05, 0, 0.05, 2.1, 1.0); } }
@@ -601,7 +604,8 @@ export function buildModel(s, st) {
 
   // --- кран-балка / мостовой кран ---
   let craneObj = null;
-  if (s.crane === 'beam' || s.crane === 'bridge') {
+  if ((s.crane === 'beam' || s.crane === 'bridge') && s.mez && ix0 + 0.3 > L / 2 - t - 2.5) notes.push('Кран не показан: антресоль занимает почти всю длину здания.');
+  else if (s.crane === 'beam' || s.crane === 'bridge') {
     craneObj = buildCrane(s, { L, W, t, prof, fx, xmin: s.mez ? ix0 : null }, st);
     if (st.cs.cfz == null || st.cs.cfx == null) { st.cs.cfx = 0.18; st.cs.cfz = aisleZ ? clamp(aisleZ / Math.max(0.5, craneObj.userData.api.zmax), -0.9, 0.9) : 0; }
     if (!craneObj.userData.api.canLoad) st.cs.load = false;
@@ -638,7 +642,7 @@ export function buildModel(s, st) {
     group.add(mesh);
   });
   group.add(extras);
-  const outItems = items.map(it => ({ id: it.id, kind: it.kind, wall: it.wall, c: it.c, w: it.w, h: it.h }));
+  const outItems = items.map(it => ({ id: it.id, kind: it.kind, wall: it.wall, c: it.c, w: it.w, h: it.h, y0: it.y0 || 0 }));
   return { notes, prof, zi, group, leaves, crane: craneObj, aisleZ, items: outItems, probe, WT, t, ext, ex0, ex1, eD, fx, ops, L, W, H,
     foot: { x0: -L / 2 - 1, x1: L / 2 + 5.6, z0: -W / 2 - 1, z1: W / 2 + 1 + (ext ? eD : 0) } };
 }
