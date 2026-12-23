@@ -169,7 +169,7 @@ export function buildModel(s, st) {
   const ex0 = s.extSide ? L / 2 - eL : -L / 2, ex1 = ex0 + eL;
 
   // --- колонны каркаса ---
-  const nF = Math.max(1, Math.round(L / 6));
+  const nF = Math.max(1, Math.min(60, Math.round(L / clamp(s.frame || 6, 3, 18))));
   const fx = []; for (let i = 0; i <= nF; i++) fx.push(lerp(-L / 2 + t + 0.2, L / 2 - t - 0.2, i / nF));
 
   // --- размеры ворот и дверей ---

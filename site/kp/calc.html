@@ -153,23 +153,59 @@
     </div>
   </section>
 
-  <details class="card" id="v3load">
-    <summary style="cursor:pointer;font-weight:700">Нагрузки и грунт (можно не открывать)</summary>
-    <div class="hint" style="margin:10px 0 12px">Значения по умолчанию взяты для Санкт-Петербурга. Они влияют только на предварительный расчёт металла и фундаментов под моделью, на цену и заявку не влияют.</div>
+  <section class="card" id="v3load">
+    <h2>Район, нагрузки и грунт</h2>
+    <div class="hint" style="margin-bottom:12px">По умолчанию — Санкт-Петербург. Эти поля меняют предварительный расчёт металла, фундаментов и бетона под моделью. На цену коммерческого предложения и заявку они не влияют. Где написано «Расчёт пока не учитывает», значение сохраняется в отчёте.</div>
     <div class="grid3">
-      <div><label class="f">Снеговая нагрузка, кПа</label><input type="number" id="v_snow" value="1.5" min="0.5" max="6" step="0.1" inputmode="decimal"></div>
-      <div><label class="f">Ветровое давление, кПа</label><input type="number" id="v_wind" value="0.3" min="0.2" max="1.2" step="0.05" inputmode="decimal"></div>
-      <div><label class="f">Сталь</label><select id="v_steel"><option value="S255">С255</option><option value="S355">С355</option></select></div>
-      <div><label class="f">Уклон кровли, °</label><input type="number" id="v_slope" value="10" min="3" max="30" inputmode="decimal"></div>
-      <div><label class="f">Глубина промерзания, м</label><input type="number" id="v_frost" value="1.4" min="0.5" max="3" step="0.1" inputmode="decimal"></div>
-      <div><label class="f">Сейсмичность</label><select id="v_seis"><option value="6">6 баллов и менее</option><option value="7">7 баллов</option><option value="8">8 баллов</option><option value="9">9 баллов</option></select><div class="hint">Расчёт сейсмику пока не учитывает.</div></div>
-      <div><label class="f">Грунт</label><select id="v_soil"><option value="loam">Суглинок</option><option value="rock">Скальный</option><option value="gravel">Крупнообломочный</option><option value="sand_coarse">Песок крупный</option><option value="sand_medium">Песок средний</option><option value="sand_fine">Песок мелкий</option><option value="sand_silty">Песок пылеватый</option><option value="sandy_loam">Супесь</option><option value="clay">Глина</option><option value="fill">Насыпной</option><option value="peat">Торф / слабый</option></select></div>
-      <div><label class="f">Расчётное сопротивление, кПа (0 = по грунту)</label><input type="number" id="v_soilR" value="0" min="0" max="1000" inputmode="numeric"></div>
-      <div><label class="f">Грунтовые воды</label><select id="v_gw"><option value="unknown">неизвестно</option><option value="gt5">ниже 5 м</option><option value="3to5">3–5 м</option><option value="1to3">1–3 м</option><option value="lt1">менее 1 м</option></select></div>
-      <div><label class="f">Пучинистость</label><select id="v_heave"><option value="unknown">неизвестно</option><option value="none">непучинистый</option><option value="weak">слабопучинистый</option><option value="medium">среднепучинистый</option><option value="strong">сильнопучинистый</option><option value="excessive">чрезмерно</option></select></div>
+<div><label class="f">Регион / населённый пункт</label><input type="text" id="v_region" value="" maxlength="80" placeholder="например, Санкт-Петербург"><div class="hint">Подпись в отчёте. Расчёт пока не учитывает.</div></div>
+<div><label class="f">Снеговой район</label><select id="v_snowReg"><option value="0.5">I</option><option value="1.0">II</option><option value="1.5">III</option><option value="2.0">IV</option><option value="2.5">V</option><option value="3.0">VI</option><option value="3.5">VII</option><option value="4.0">VIII</option></select></div>
+<div><label class="f">Ветровой район</label><select id="v_windReg"><option value="0.23">I</option><option value="0.30">II</option><option value="0.38">III</option><option value="0.48">IV</option><option value="0.60">V</option><option value="0.73">VI</option><option value="0.85">VII</option></select></div>
+<div><label class="f">Снеговая нагрузка, кПа</label><input type="number" id="v_snow" value="1.5" min="0.5" max="8" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Ветровое давление, кПа</label><input type="number" id="v_wind" value="0.30" min="0.1" max="3" step="0.05" inputmode="decimal"></div>
+<div><label class="f">Сейсмичность</label><select id="v_seis"><option value="6">6 баллов и менее</option><option value="7">7 баллов</option><option value="8">8 баллов</option><option value="9">9 баллов</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Полезная нагрузка перекрытий, кПа</label><input type="number" id="v_floorLoad" value="4" min="0" max="15" step="0.5" inputmode="decimal"></div>
+<div><label class="f">Коэффициент надёжности по нагрузке γf</label><input type="number" id="v_gamma" value="1.2" min="1" max="1.6" step="0.05" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Тип грунта</label><select id="v_soil"><option value="loam">Суглинок</option><option value="rock">Скальный</option><option value="gravel">Крупнообломочный</option><option value="sand_coarse">Песок крупный</option><option value="sand_medium">Песок средней крупности</option><option value="sand_fine">Песок мелкий</option><option value="sand_silty">Песок пылеватый</option><option value="sandy_loam">Супесь</option><option value="clay">Глина</option><option value="fill">Насыпной грунт</option><option value="peat">Торф / слабый водонасыщенный</option></select></div>
+<div><label class="f">Состояние грунта</label><select id="v_soilState"><option value="mid">Средней плотности</option><option value="unknown">Неизвестно</option><option value="dense">Плотный / твёрдый</option><option value="loose">Рыхлый / мягкопластичный</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Уровень грунтовых вод</label><select id="v_gw"><option value="unknown">Неизвестно</option><option value="gt5">Ниже 5 м</option><option value="3to5">3–5 м</option><option value="1to3">1–3 м</option><option value="lt1">Менее 1 м</option></select></div>
+<div><label class="f">Пучинистость</label><select id="v_heave"><option value="unknown">Неизвестно</option><option value="none">Непучинистый</option><option value="weak">Слабопучинистый</option><option value="medium">Среднепучинистый</option><option value="strong">Сильнопучинистый</option><option value="excessive">Чрезмернопучинистый</option></select></div>
+<div><label class="f">Расчётное сопротивление R, кПа (0 = по типу грунта)</label><input type="number" id="v_soilR" value="0" min="0" max="1500" step="10" inputmode="decimal"></div>
+<div><label class="f">Глубина промерзания, м</label><input type="number" id="v_frost" value="1.4" min="0" max="4" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Глубина несущего слоя, м</label><input type="number" id="v_bearing" value="0" min="0" max="30" step="0.5" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Рельеф</label><select id="v_terrain"><option value="flat">Ровная площадка</option><option value="slight">Небольшой уклон</option><option value="steep">Выраженный уклон</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Площадь участка, м²</label><input type="number" id="v_land" value="0" min="0" max="1000000" step="1" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
     </div>
-    <div class="hint" style="margin-top:10px">Район (город) для нагрузок пока не подставляется автоматически: введите значения вручную.</div>
-  </details>
+  </section>
+
+  <section class="card" id="v3frame">
+    <h2>Каркас, кровля и фундамент</h2>
+    <div class="hint" style="margin-bottom:12px">Влияют на предварительный расчёт под моделью и на вид каркаса.</div>
+    <div class="grid3">
+<div><label class="f">Кровля</label><select id="v_roofType"><option value="gable">Двускатная</option><option value="mono">Односкатная</option><option value="flat">Плоская</option></select><div class="hint">Форма в 3D задают «Фермы» выше.</div></div>
+<div><label class="f">Уклон кровли, °</label><input type="number" id="v_slope" value="10" min="0" max="25" step="1" inputmode="decimal"></div>
+<div><label class="f">Шаг рам по длине, м</label><input type="number" id="v_frame" value="6" min="3" max="18" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Шаг линий по ширине, м</label><input type="number" id="v_cross" value="12" min="3" max="24" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Этажей</label><select id="v_floors"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+<div><label class="f">Сталь</label><select id="v_steel"><option value="S355">С355</option><option value="S255">С255</option></select></div>
+<div><label class="f">Режим подбора</label><select id="v_mode"><option value="auto">Автоматический по нагрузкам</option><option value="manual">Ручной / проверочный</option></select><div class="hint">Всегда подбор автоматический.</div></div>
+<div><label class="f">Конструктивная схема</label><select id="v_scheme"><option value="frame">Стальная рамная</option><option value="multi">Многопролётная рамная</option></select><div class="hint">Многопролётность задаётся шагом линий по ширине.</div></div>
+<div><label class="f">Прогоны кровли</label><select id="v_purlin"><option value="Z300">Z300</option><option value="Z250">Z250</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Шаг прогонов, м</label><input type="number" id="v_purlinStep" value="1.5" min="0.8" max="3" step="0.1" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Система связей</label><select id="v_braces"><option value="full">Полная система</option><option value="vert">Только вертикальные</option><option value="none">Без связей</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="check" style="margin-top:28px"><input type="checkbox" id="v_plinth"><span>Цоколь</span></label></div>
+<div><label class="f">Высота цоколя, м</label><input type="number" id="v_plinth_h" value="0.6" min="0" max="2.5" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Толщина цоколя, м</label><input type="number" id="v_plinth_w" value="0.2" min="0.12" max="0.8" step="0.01" inputmode="decimal"></div>
+<div><label class="f">Нагрузка на плиту пола, т/м²</label><input type="number" id="v_slabLoad" value="1.0" min="0.2" max="15" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Нагрузка на антресоль, кг/м²</label><input type="number" id="v_mez_load" value="400" min="100" max="3000" step="50" inputmode="decimal"></div>
+<div><label class="f">Нагрузка на балкон, кг/м²</label><input type="number" id="v_bal_load" value="400" min="100" max="1500" step="50" inputmode="decimal"></div>
+<div><label class="f">Нагрузка на плиту пристроя, т/м²</label><input type="number" id="v_annex_load" value="0.5" min="0.2" max="15" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Исполнение крана</label><select id="v_craneExec"><option value="beam">Однобалочная кран-балка</option><option value="bridge">Двухбалочный мостовой</option></select><div class="hint">Исполнение выбирается в блоке «Фермы, кран» выше.</div></div>
+<div><label class="f">Количество кранов</label><select id="v_craneN"><option value="1">1</option><option value="2">2</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Отметка головки рельса, м</label><input type="number" id="v_craneRail" value="8.5" min="3" max="25" step="0.1" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Монтажная ширина панели, мм</label><select id="v_panelW"><option value="1000">1000</option><option value="1190">1190</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+    </div>
+  </section>
+
 
 
   </div>

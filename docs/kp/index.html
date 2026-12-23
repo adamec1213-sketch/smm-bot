@@ -741,23 +741,59 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
     </div>
   </section>
 
-  <details class="card" id="v3load">
-    <summary style="cursor:pointer;font-weight:700">Нагрузки и грунт (можно не открывать)</summary>
-    <div class="hint" style="margin:10px 0 12px">Значения по умолчанию взяты для Санкт-Петербурга. Они влияют только на предварительный расчёт металла и фундаментов под моделью, на цену и заявку не влияют.</div>
+  <section class="card" id="v3load">
+    <h2>Район, нагрузки и грунт</h2>
+    <div class="hint" style="margin-bottom:12px">По умолчанию — Санкт-Петербург. Эти поля меняют предварительный расчёт металла, фундаментов и бетона под моделью. На цену коммерческого предложения и заявку они не влияют. Где написано «Расчёт пока не учитывает», значение сохраняется в отчёте.</div>
     <div class="grid3">
-      <div><label class="f">Снеговая нагрузка, кПа</label><input type="number" id="v_snow" value="1.5" min="0.5" max="6" step="0.1" inputmode="decimal"></div>
-      <div><label class="f">Ветровое давление, кПа</label><input type="number" id="v_wind" value="0.3" min="0.2" max="1.2" step="0.05" inputmode="decimal"></div>
-      <div><label class="f">Сталь</label><select id="v_steel"><option value="S255">С255</option><option value="S355">С355</option></select></div>
-      <div><label class="f">Уклон кровли, °</label><input type="number" id="v_slope" value="10" min="3" max="30" inputmode="decimal"></div>
-      <div><label class="f">Глубина промерзания, м</label><input type="number" id="v_frost" value="1.4" min="0.5" max="3" step="0.1" inputmode="decimal"></div>
-      <div><label class="f">Сейсмичность</label><select id="v_seis"><option value="6">6 баллов и менее</option><option value="7">7 баллов</option><option value="8">8 баллов</option><option value="9">9 баллов</option></select><div class="hint">Расчёт сейсмику пока не учитывает.</div></div>
-      <div><label class="f">Грунт</label><select id="v_soil"><option value="loam">Суглинок</option><option value="rock">Скальный</option><option value="gravel">Крупнообломочный</option><option value="sand_coarse">Песок крупный</option><option value="sand_medium">Песок средний</option><option value="sand_fine">Песок мелкий</option><option value="sand_silty">Песок пылеватый</option><option value="sandy_loam">Супесь</option><option value="clay">Глина</option><option value="fill">Насыпной</option><option value="peat">Торф / слабый</option></select></div>
-      <div><label class="f">Расчётное сопротивление, кПа (0 = по грунту)</label><input type="number" id="v_soilR" value="0" min="0" max="1000" inputmode="numeric"></div>
-      <div><label class="f">Грунтовые воды</label><select id="v_gw"><option value="unknown">неизвестно</option><option value="gt5">ниже 5 м</option><option value="3to5">3–5 м</option><option value="1to3">1–3 м</option><option value="lt1">менее 1 м</option></select></div>
-      <div><label class="f">Пучинистость</label><select id="v_heave"><option value="unknown">неизвестно</option><option value="none">непучинистый</option><option value="weak">слабопучинистый</option><option value="medium">среднепучинистый</option><option value="strong">сильнопучинистый</option><option value="excessive">чрезмерно</option></select></div>
+<div><label class="f">Регион / населённый пункт</label><input type="text" id="v_region" value="" maxlength="80" placeholder="например, Санкт-Петербург"><div class="hint">Подпись в отчёте. Расчёт пока не учитывает.</div></div>
+<div><label class="f">Снеговой район</label><select id="v_snowReg"><option value="0.5">I</option><option value="1.0">II</option><option value="1.5">III</option><option value="2.0">IV</option><option value="2.5">V</option><option value="3.0">VI</option><option value="3.5">VII</option><option value="4.0">VIII</option></select></div>
+<div><label class="f">Ветровой район</label><select id="v_windReg"><option value="0.23">I</option><option value="0.30">II</option><option value="0.38">III</option><option value="0.48">IV</option><option value="0.60">V</option><option value="0.73">VI</option><option value="0.85">VII</option></select></div>
+<div><label class="f">Снеговая нагрузка, кПа</label><input type="number" id="v_snow" value="1.5" min="0.5" max="8" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Ветровое давление, кПа</label><input type="number" id="v_wind" value="0.30" min="0.1" max="3" step="0.05" inputmode="decimal"></div>
+<div><label class="f">Сейсмичность</label><select id="v_seis"><option value="6">6 баллов и менее</option><option value="7">7 баллов</option><option value="8">8 баллов</option><option value="9">9 баллов</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Полезная нагрузка перекрытий, кПа</label><input type="number" id="v_floorLoad" value="4" min="0" max="15" step="0.5" inputmode="decimal"></div>
+<div><label class="f">Коэффициент надёжности по нагрузке γf</label><input type="number" id="v_gamma" value="1.2" min="1" max="1.6" step="0.05" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Тип грунта</label><select id="v_soil"><option value="loam">Суглинок</option><option value="rock">Скальный</option><option value="gravel">Крупнообломочный</option><option value="sand_coarse">Песок крупный</option><option value="sand_medium">Песок средней крупности</option><option value="sand_fine">Песок мелкий</option><option value="sand_silty">Песок пылеватый</option><option value="sandy_loam">Супесь</option><option value="clay">Глина</option><option value="fill">Насыпной грунт</option><option value="peat">Торф / слабый водонасыщенный</option></select></div>
+<div><label class="f">Состояние грунта</label><select id="v_soilState"><option value="mid">Средней плотности</option><option value="unknown">Неизвестно</option><option value="dense">Плотный / твёрдый</option><option value="loose">Рыхлый / мягкопластичный</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Уровень грунтовых вод</label><select id="v_gw"><option value="unknown">Неизвестно</option><option value="gt5">Ниже 5 м</option><option value="3to5">3–5 м</option><option value="1to3">1–3 м</option><option value="lt1">Менее 1 м</option></select></div>
+<div><label class="f">Пучинистость</label><select id="v_heave"><option value="unknown">Неизвестно</option><option value="none">Непучинистый</option><option value="weak">Слабопучинистый</option><option value="medium">Среднепучинистый</option><option value="strong">Сильнопучинистый</option><option value="excessive">Чрезмернопучинистый</option></select></div>
+<div><label class="f">Расчётное сопротивление R, кПа (0 = по типу грунта)</label><input type="number" id="v_soilR" value="0" min="0" max="1500" step="10" inputmode="decimal"></div>
+<div><label class="f">Глубина промерзания, м</label><input type="number" id="v_frost" value="1.4" min="0" max="4" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Глубина несущего слоя, м</label><input type="number" id="v_bearing" value="0" min="0" max="30" step="0.5" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Рельеф</label><select id="v_terrain"><option value="flat">Ровная площадка</option><option value="slight">Небольшой уклон</option><option value="steep">Выраженный уклон</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Площадь участка, м²</label><input type="number" id="v_land" value="0" min="0" max="1000000" step="1" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
     </div>
-    <div class="hint" style="margin-top:10px">Район (город) для нагрузок пока не подставляется автоматически: введите значения вручную.</div>
-  </details>
+  </section>
+
+  <section class="card" id="v3frame">
+    <h2>Каркас, кровля и фундамент</h2>
+    <div class="hint" style="margin-bottom:12px">Влияют на предварительный расчёт под моделью и на вид каркаса.</div>
+    <div class="grid3">
+<div><label class="f">Кровля</label><select id="v_roofType"><option value="gable">Двускатная</option><option value="mono">Односкатная</option><option value="flat">Плоская</option></select><div class="hint">Форма в 3D задают «Фермы» выше.</div></div>
+<div><label class="f">Уклон кровли, °</label><input type="number" id="v_slope" value="10" min="0" max="25" step="1" inputmode="decimal"></div>
+<div><label class="f">Шаг рам по длине, м</label><input type="number" id="v_frame" value="6" min="3" max="18" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Шаг линий по ширине, м</label><input type="number" id="v_cross" value="12" min="3" max="24" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Этажей</label><select id="v_floors"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+<div><label class="f">Сталь</label><select id="v_steel"><option value="S355">С355</option><option value="S255">С255</option></select></div>
+<div><label class="f">Режим подбора</label><select id="v_mode"><option value="auto">Автоматический по нагрузкам</option><option value="manual">Ручной / проверочный</option></select><div class="hint">Всегда подбор автоматический.</div></div>
+<div><label class="f">Конструктивная схема</label><select id="v_scheme"><option value="frame">Стальная рамная</option><option value="multi">Многопролётная рамная</option></select><div class="hint">Многопролётность задаётся шагом линий по ширине.</div></div>
+<div><label class="f">Прогоны кровли</label><select id="v_purlin"><option value="Z300">Z300</option><option value="Z250">Z250</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Шаг прогонов, м</label><input type="number" id="v_purlinStep" value="1.5" min="0.8" max="3" step="0.1" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Система связей</label><select id="v_braces"><option value="full">Полная система</option><option value="vert">Только вертикальные</option><option value="none">Без связей</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="check" style="margin-top:28px"><input type="checkbox" id="v_plinth"><span>Цоколь</span></label></div>
+<div><label class="f">Высота цоколя, м</label><input type="number" id="v_plinth_h" value="0.6" min="0" max="2.5" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Толщина цоколя, м</label><input type="number" id="v_plinth_w" value="0.2" min="0.12" max="0.8" step="0.01" inputmode="decimal"></div>
+<div><label class="f">Нагрузка на плиту пола, т/м²</label><input type="number" id="v_slabLoad" value="1.0" min="0.2" max="15" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Нагрузка на антресоль, кг/м²</label><input type="number" id="v_mez_load" value="400" min="100" max="3000" step="50" inputmode="decimal"></div>
+<div><label class="f">Нагрузка на балкон, кг/м²</label><input type="number" id="v_bal_load" value="400" min="100" max="1500" step="50" inputmode="decimal"></div>
+<div><label class="f">Нагрузка на плиту пристроя, т/м²</label><input type="number" id="v_annex_load" value="0.5" min="0.2" max="15" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Исполнение крана</label><select id="v_craneExec"><option value="beam">Однобалочная кран-балка</option><option value="bridge">Двухбалочный мостовой</option></select><div class="hint">Исполнение выбирается в блоке «Фермы, кран» выше.</div></div>
+<div><label class="f">Количество кранов</label><select id="v_craneN"><option value="1">1</option><option value="2">2</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Отметка головки рельса, м</label><input type="number" id="v_craneRail" value="8.5" min="3" max="25" step="0.1" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Монтажная ширина панели, мм</label><select id="v_panelW"><option value="1000">1000</option><option value="1190">1190</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+    </div>
+  </section>
+
 
 
   </div>
@@ -1953,7 +1989,7 @@ function readState(){
     ext: $('a_ext').checked ? 1 : 0, extL: numv('a_ext_len', 12, 3, 100), extD: numv('a_ext_dep', 6, 2, 15), extH: numv('a_ext_h', 4, 2.5, 12),
     extSide: radio('a_ext_side') === 'right' ? 1 : 0,
     gates: Math.round(numv('a_gates', 1, 0, 30)), doors: Math.round(numv('a_doors', 1, 0, 30)), win: numv('a_win', 0, 0, 2000),
-    vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
+    frame: numv('v_frame', 6, 3, 18), vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
     mez: $('v_mez').checked, mezL: numv('v_mez_len', 12, 3, 100), mezW: numv('v_mez_wid', 0, 0, 36), mezH: numv('v_mez_h', 3, 2.5, 10),
     bal: $('v_bal').checked, balWall: $('v_bal_wall').value, balL: numv('v_bal_len', 6, 2, 60), balP: numv('v_bal_pr', 2, 1.2, 6), balH: numv('v_bal_h', 3.5, 2.5, 12), balU: numv('v_bal_u', 0, -150, 150),
     parts: Math.round(numv('v_part', 0, 0, 4)), lift: +$('v_lift').value || 0, liftWall: $('v_lift_wall').value, liftU: numv('v_lift_u', 0, -150, 150), liftS: numv('v_lift_s', 2.1, 1.6, 3), win1: Math.round(numv('v_win1', 0, 0, 30)), win1W: numv('v_win1w', 1.5, 0.6, 4)
@@ -2198,7 +2234,7 @@ form.classList.toggle('noviz', (document.querySelector('.tab.on') || {dataset:{}
 function webgl(){ try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
 function init3d(){
   if (reduce && false) return;
-  if (!webgl()) return;
+  if (!webgl()) { ['v3extra', 'v3load', 'v3frame'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); return; }
   const sc = document.createElement('script'); sc.src = '../assets/viz3d.min.js'; sc.async = true;
   sc.onload = () => {
     if (!window.RSKViz3D) return;
@@ -2243,41 +2279,58 @@ function init3d(){
     const runCalc = () => {
       if (!window.RSKHangar || !window.RSKCalcResult) return;
       try {
-        const s = readState(), tr = $('a_truss').value;
-        const r = RSKHangar.calc({ length: s.L, span: s.W, eave: s.H, frame_step: 6, slope: numv('v_slope', 10, 3, 30), snow: numv('v_snow', 1.5, 0.5, 6), wind: numv('v_wind', 0.3, 0.2, 1.2), steel: $('v_steel').value, frost_depth: numv('v_frost', 1.4, 0.5, 3), soil: $('v_soil').value, soil_R: numv('v_soilR', 0, 0, 1000), groundwater: $('v_gw').value, heave: $('v_heave').value, roof: tr === 'odnoskatnye' ? 'mono' : 'gable',
-          gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 1.8)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
-          annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, mezz: s.mez ? 1 : 0, mezz_area: s.mez ? s.mezL * (s.mezW || s.W) : 0, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0 }, { priceVisible: false });
-        window.__lastCalc = r; window.RSKCalcResult(r && r.result);
-      } catch (e) { window.RSKCalcResult(null); }
+        const s = readState(), N = (id, d, lo, hi) => numv(id, d, lo, hi), V = id => $(id).value;
+        const slab = s.slab ? s.slabT : 0;
+        const r = RSKHangar.calc({ length: s.L, span: s.W, eave: s.H, frame_step: N('v_frame', 6, 3, 18), cross_step: N('v_cross', 12, 3, 24), floors: +V('v_floors') || 1, floor_load: N('v_floorLoad', 4, 0, 15),
+          slope: N('v_slope', 10, 0, 25), roof: V('v_roofType'), snow: N('v_snow', 1.5, 0.5, 8), wind: N('v_wind', 0.3, 0.1, 3), steel: V('v_steel'),
+          frost_depth: N('v_frost', 1.4, 0, 4), soil: V('v_soil'), soil_R: N('v_soilR', 0, 0, 1500), groundwater: V('v_gw'), heave: V('v_heave'),
+          gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 3.6)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
+          plinth: $('v_plinth').checked ? 1 : 0, plinth_h: N('v_plinth_h', 0.6, 0, 2.5), plinth_w: N('v_plinth_w', 0.2, 0.12, 0.8), slab_mode: 'manual', slab_th: slab, slab_load: N('v_slabLoad', 1, 0.2, 15),
+          annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, annex_load: N('v_annex_load', 0.5, 0.2, 15), mezz: s.mez ? 1 : 0, mezz_area: s.mez ? s.mezL * (s.mezW || s.W) : 0, mezz_load: N('v_mez_load', 400, 100, 3000),
+          balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0, balcony_load: N('v_bal_load', 400, 100, 1500) }, { priceVisible: false });
+        const res = r && r.result ? JSON.parse(JSON.stringify(r.result)) : null;
+        if (!res) throw 0;
+        const bad = (res.envelope && res.envelope.wallNetM2 <= 0) ? 'Проёмы не помещаются в стены: уменьшите число ворот, дверей или окон.' : r.outOfTable || res.outOfTable ? 'Для таких размеров и нагрузок нужен расчёт конструктора: сечение выходит за таблицу.' : '';
+        if (bad) { res.metalT = null; res.panelsM2 = null; res.concreteM3 = null; res.steel = null; res.envelope = null; res.concrete = null; res.warning = bad; }
+        else if (s.piles && res.concrete) { res.concreteM3 = (res.concreteM3 || 0) - (res.concrete.foundationM3 || 0); res.concrete.foundationM3 = null; res.foundations = { type: 'винтовые сваи (объём уточняется)' }; }
+        window.__lastCalc = { result: res, raw: r.raw }; window.RSKCalcResult(res);
+      } catch (e) { window.__lastCalc = null; window.RSKCalcResult(null); }
     };
+    [['v_snowReg', 'v_snow'], ['v_windReg', 'v_wind']].forEach(p => { const sl = $(p[0]); if (sl) sl.addEventListener('change', () => { $(p[1]).value = sl.value; $(p[1]).dispatchEvent(new Event('input', { bubbles: true })); }); });
     form.addEventListener('input', () => { clearTimeout(ct); ct = setTimeout(runCalc, 400); }); form.addEventListener('change', () => { clearTimeout(ct); ct = setTimeout(runCalc, 400); }); setTimeout(runCalc, 600);
     // Назад / Вперёд, сохранить и загрузить конфигурацию, сброс (только поля ангара)
-    const pane = form.querySelector('[data-pane="angar"]') || form, fields = () => [...pane.querySelectorAll('input[id],select[id]')].filter(e => e.type !== 'file');
-    const snap = () => { const o = {}; fields().forEach(e => { o[e.id] = e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value; }); return JSON.stringify(o); };
-    const apply = js => { const o = JSON.parse(js); fields().forEach(e => { if (!(e.id in o)) return; if (e.type === 'checkbox' || e.type === 'radio') e.checked = !!o[e.id]; else e.value = o[e.id]; });
-      ['a_ext', 'a_core'].forEach(id => { const e = $(id); if (e) e.dispatchEvent(new Event('change', { bubbles: true })); }); form.dispatchEvent(new Event('change', { bubbles: true })); };
+    const pane = form.querySelector('[data-pane="angar"]') || form, fields = () => [...pane.querySelectorAll('input,select')].filter(e => e.type !== 'file' && (e.id || e.type === 'radio'));
+    const snap = () => { const o = {}; fields().forEach(e => { if (e.type === 'radio') { if (e.checked) o['r:' + e.name] = e.value; } else o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); return JSON.stringify(o); };
+    const setField = (e, val) => { if (e.tagName === 'SELECT') { if ([...e.options].some(o => o.value === String(val))) e.value = String(val); } else if (e.type === 'checkbox') e.checked = !!val;
+      else if (e.type === 'number') { let x = parseFloat(val); if (isFinite(x)) { if (e.min !== '') x = Math.max(+e.min, x); if (e.max !== '') x = Math.min(+e.max, x); e.value = x; } } else e.value = String(val).slice(0, 80); };
+    const apply = js => { const o = JSON.parse(js); if (!o || typeof o !== 'object' || Array.isArray(o)) throw 0; const fs = fields(); let known = 0;
+      const fire = id => { const e = $(id); if (e) e.dispatchEvent(new Event('change', { bubbles: true })); };
+      fs.filter(e => e.type !== 'radio' && e.id === 'a_core' && e.id in o).forEach(e => { setField(e, o[e.id]); known++; }); fire('a_core');
+      fs.forEach(e => { if (e.type === 'radio') { const k = 'r:' + e.name; if (k in o) { e.checked = e.value === String(o[k]); if (e.checked) known++; } } else if (e.id !== 'a_core' && e.id in o) { setField(e, o[e.id]); known++; } });
+      if (!known) throw 0;
+      ['a_ext'].forEach(fire); form.dispatchEvent(new Event('change', { bubbles: true })); };
     const base = snap(); let hist = [base], pos = 0, lock = false, ht = 0;
     const btns = () => { const u = $('v3undo'), r = $('v3redo'); if (u) u.disabled = pos <= 0; if (r) r.disabled = pos >= hist.length - 1; };
     const record = () => { if (lock) return; const s2 = snap(); if (s2 === hist[pos]) return; hist = hist.slice(0, pos + 1); hist.push(s2); if (hist.length > 60) hist.shift(); pos = hist.length - 1; btns(); };
     ['input', 'change'].forEach(ev => pane.addEventListener(ev, () => { clearTimeout(ht); ht = setTimeout(record, 700); }));
-    const goCfg = js => { lock = true; apply(js); setTimeout(() => { lock = false; btns(); }, 50); };
-    window.RSKConfig = { undo() { if (pos > 0) { pos--; goCfg(hist[pos]); } }, redo() { if (pos < hist.length - 1) { pos++; goCfg(hist[pos]); } }, reset() { goCfg(base); hist = [base]; pos = 0; btns(); },
+    const goCfg = js => { lock = true; try { apply(js); return true; } catch (e) { return false; } finally { setTimeout(() => { lock = false; btns(); }, 50); } };
+    window.RSKConfig = { undo() { clearTimeout(ht); record(); if (pos > 0) { pos--; goCfg(hist[pos]); } }, redo() { clearTimeout(ht); record(); if (pos < hist.length - 1) { pos++; goCfg(hist[pos]); } }, reset() { goCfg(base); hist = [base]; pos = 0; btns(); },
       save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([snap()], { type: 'application/json' })); a.download = 'angar-konfiguraciya.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
-      load(file) { const fr = new FileReader(); fr.onload = () => { try { JSON.parse(fr.result); goCfg(fr.result); setTimeout(record, 900); } catch (e) { setNote('Файл не подошёл: это не сохранённая конфигурация.'); } }; fr.readAsText(file); } };
+      load(file) { const fr = new FileReader(); fr.onload = () => { if (goCfg(String(fr.result))) setTimeout(record, 900); else setNote('Файл не подошёл: это не сохранённая конфигурация.'); }; fr.readAsText(file); } };
     const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
     const bar = $('v3bar'); if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
       if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
     const vf = $('v3file'); if (vf) vf.addEventListener('change', () => { if (vf.files[0]) RSKConfig.load(vf.files[0]); vf.value = ''; });
     // Отчёт PDF: открывается окно печати, «Сохранить как PDF». Цены только при priceVisible === true.
     window.RSKReport = () => {
-      const r = window.__lastCalc && window.__lastCalc.result; if (!r) { setNote('Расчёт ещё не готов, подождите секунду.'); return; }
+      runCalc(); const r = window.__lastCalc && window.__lastCalc.result; if (!r || r.metalT == null) { setNote('Отчёт недоступен: ' + (r && r.warning ? r.warning : 'расчёт ещё не готов, подождите секунду.')); return; }
       const s = readState(), esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
       const n = (x, d) => (x == null || !isFinite(x)) ? '—' : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: d == null ? 1 : d });
       const img = (window.RSKViz && RSKViz.snapshot && RSKViz.snapshot()) || '';
       const row = (a, b) => '<tr><td>' + esc(a) + '</td><td>' + esc(b) + '</td></tr>';
-      const par = [['Размеры (длина × ширина × высота)', n(s.L) + ' × ' + n(s.W) + ' × ' + n(s.H) + ' м'], ['Площадь', n(s.L * s.W, 0) + ' м²'], ['Назначение', s.use], ['Фермы', $('a_truss').selectedOptions[0].textContent], ['Кран', s.crane === 'none' ? 'нет' : $('a_crane').selectedOptions[0].textContent],
+      const par = [['Размеры (длина × ширина × высота)', n(s.L) + ' × ' + n(s.W) + ' × ' + n(s.H) + ' м'], ['Площадь', n(s.L * s.W, 0) + ' м²'], ['Назначение', s.use], ['Фермы', (($('a_truss').selectedOptions[0] || {}).textContent || '—')], ['Кран', s.crane === 'none' ? 'нет' : (($('a_crane').selectedOptions[0] || {}).textContent || '—')],
         ['Ворота / двери', s.gates + ' / ' + s.doors], ['Окна', n(s.win, 0) + ' м²'], ['Фундамент', s.fundName], ['Пол', s.floorName], ['Стеновые / кровельные панели', s.wallThk + ' / ' + s.roofThk + ' мм, ' + s.core], ['Цвет стен', s.ralName],
-        ['Снег / ветер', n($('v_snow').value) + ' / ' + n($('v_wind').value) + ' кПа'], ['Грунт', $('v_soil').selectedOptions[0].textContent]].map(q => row(q[0], q[1])).join('');
+        ['Снег / ветер', n(numv('v_snow', 1.5, 0.5, 8)) + ' / ' + n(numv('v_wind', 0.3, 0.1, 3)) + ' кПа'], ['Грунт', ($('v_soil').selectedOptions[0] || {}).textContent || '—'],['Регион', $('v_region').value || '—']].map(q => row(q[0], q[1])).join('');
       const spec = [['Металлоконструкции', n(r.metalT) + ' т (' + n(r.steel && r.steel.kgPerM2, 0) + ' кг/м²)'], ['Сечение колонны / ригеля, высота', n(r.steel && r.steel.columnSectionH, 0) + ' / ' + n(r.steel && r.steel.rafterSectionH, 0) + ' мм'],
         ['Стеновые панели (нетто)', n(r.envelope && r.envelope.wallNetM2, 0) + ' м²'], ['Кровельные панели', n(r.envelope && r.envelope.roofM2, 0) + ' м²'], ['Проёмы', n(r.envelope && r.envelope.openingsCount, 0) + ' шт., ' + n(r.envelope && r.envelope.openingsM2, 0) + ' м²'],
         ['Плита пола', n(r.concrete && r.concrete.slabM3) + ' м³'], ['Цоколь', n(r.concrete && r.concrete.plinthM3) + ' м³'], ['Фундаменты', n(r.concrete && r.concrete.foundationM3) + ' м³, ' + esc(r.foundations && r.foundations.type)], ['Арматура фундаментов', n(r.concrete && r.concrete.foundationRebarT, 2) + ' т'], ['Бетон всего', n(r.concreteM3) + ' м³']].map(q => row(q[0], q[1])).join('');

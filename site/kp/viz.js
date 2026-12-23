@@ -49,7 +49,7 @@ function readState(){
     ext: $('a_ext').checked ? 1 : 0, extL: numv('a_ext_len', 12, 3, 100), extD: numv('a_ext_dep', 6, 2, 15), extH: numv('a_ext_h', 4, 2.5, 12),
     extSide: radio('a_ext_side') === 'right' ? 1 : 0,
     gates: Math.round(numv('a_gates', 1, 0, 30)), doors: Math.round(numv('a_doors', 1, 0, 30)), win: numv('a_win', 0, 0, 2000),
-    vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
+    frame: numv('v_frame', 6, 3, 18), vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
     mez: $('v_mez').checked, mezL: numv('v_mez_len', 12, 3, 100), mezW: numv('v_mez_wid', 0, 0, 36), mezH: numv('v_mez_h', 3, 2.5, 10),
     bal: $('v_bal').checked, balWall: $('v_bal_wall').value, balL: numv('v_bal_len', 6, 2, 60), balP: numv('v_bal_pr', 2, 1.2, 6), balH: numv('v_bal_h', 3.5, 2.5, 12), balU: numv('v_bal_u', 0, -150, 150),
     parts: Math.round(numv('v_part', 0, 0, 4)), lift: +$('v_lift').value || 0, liftWall: $('v_lift_wall').value, liftU: numv('v_lift_u', 0, -150, 150), liftS: numv('v_lift_s', 2.1, 1.6, 3), win1: Math.round(numv('v_win1', 0, 0, 30)), win1W: numv('v_win1w', 1.5, 0.6, 4)
@@ -294,7 +294,7 @@ form.classList.toggle('noviz', (document.querySelector('.tab.on') || {dataset:{}
 function webgl(){ try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
 function init3d(){
   if (reduce && false) return;
-  if (!webgl()) return;
+  if (!webgl()) { ['v3extra', 'v3load', 'v3frame'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); return; }
   const sc = document.createElement('script'); sc.src = '../assets/viz3d.min.js'; sc.async = true;
   sc.onload = () => {
     if (!window.RSKViz3D) return;
@@ -339,41 +339,58 @@ function init3d(){
     const runCalc = () => {
       if (!window.RSKHangar || !window.RSKCalcResult) return;
       try {
-        const s = readState(), tr = $('a_truss').value;
-        const r = RSKHangar.calc({ length: s.L, span: s.W, eave: s.H, frame_step: 6, slope: numv('v_slope', 10, 3, 30), snow: numv('v_snow', 1.5, 0.5, 6), wind: numv('v_wind', 0.3, 0.2, 1.2), steel: $('v_steel').value, frost_depth: numv('v_frost', 1.4, 0.5, 3), soil: $('v_soil').value, soil_R: numv('v_soilR', 0, 0, 1000), groundwater: $('v_gw').value, heave: $('v_heave').value, roof: tr === 'odnoskatnye' ? 'mono' : 'gable',
-          gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 1.8)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
-          annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, mezz: s.mez ? 1 : 0, mezz_area: s.mez ? s.mezL * (s.mezW || s.W) : 0, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0 }, { priceVisible: false });
-        window.__lastCalc = r; window.RSKCalcResult(r && r.result);
-      } catch (e) { window.RSKCalcResult(null); }
+        const s = readState(), N = (id, d, lo, hi) => numv(id, d, lo, hi), V = id => $(id).value;
+        const slab = s.slab ? s.slabT : 0;
+        const r = RSKHangar.calc({ length: s.L, span: s.W, eave: s.H, frame_step: N('v_frame', 6, 3, 18), cross_step: N('v_cross', 12, 3, 24), floors: +V('v_floors') || 1, floor_load: N('v_floorLoad', 4, 0, 15),
+          slope: N('v_slope', 10, 0, 25), roof: V('v_roofType'), snow: N('v_snow', 1.5, 0.5, 8), wind: N('v_wind', 0.3, 0.1, 3), steel: V('v_steel'),
+          frost_depth: N('v_frost', 1.4, 0, 4), soil: V('v_soil'), soil_R: N('v_soilR', 0, 0, 1500), groundwater: V('v_gw'), heave: V('v_heave'),
+          gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 3.6)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
+          plinth: $('v_plinth').checked ? 1 : 0, plinth_h: N('v_plinth_h', 0.6, 0, 2.5), plinth_w: N('v_plinth_w', 0.2, 0.12, 0.8), slab_mode: 'manual', slab_th: slab, slab_load: N('v_slabLoad', 1, 0.2, 15),
+          annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, annex_load: N('v_annex_load', 0.5, 0.2, 15), mezz: s.mez ? 1 : 0, mezz_area: s.mez ? s.mezL * (s.mezW || s.W) : 0, mezz_load: N('v_mez_load', 400, 100, 3000),
+          balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0, balcony_load: N('v_bal_load', 400, 100, 1500) }, { priceVisible: false });
+        const res = r && r.result ? JSON.parse(JSON.stringify(r.result)) : null;
+        if (!res) throw 0;
+        const bad = (res.envelope && res.envelope.wallNetM2 <= 0) ? 'Проёмы не помещаются в стены: уменьшите число ворот, дверей или окон.' : r.outOfTable || res.outOfTable ? 'Для таких размеров и нагрузок нужен расчёт конструктора: сечение выходит за таблицу.' : '';
+        if (bad) { res.metalT = null; res.panelsM2 = null; res.concreteM3 = null; res.steel = null; res.envelope = null; res.concrete = null; res.warning = bad; }
+        else if (s.piles && res.concrete) { res.concreteM3 = (res.concreteM3 || 0) - (res.concrete.foundationM3 || 0); res.concrete.foundationM3 = null; res.foundations = { type: 'винтовые сваи (объём уточняется)' }; }
+        window.__lastCalc = { result: res, raw: r.raw }; window.RSKCalcResult(res);
+      } catch (e) { window.__lastCalc = null; window.RSKCalcResult(null); }
     };
+    [['v_snowReg', 'v_snow'], ['v_windReg', 'v_wind']].forEach(p => { const sl = $(p[0]); if (sl) sl.addEventListener('change', () => { $(p[1]).value = sl.value; $(p[1]).dispatchEvent(new Event('input', { bubbles: true })); }); });
     form.addEventListener('input', () => { clearTimeout(ct); ct = setTimeout(runCalc, 400); }); form.addEventListener('change', () => { clearTimeout(ct); ct = setTimeout(runCalc, 400); }); setTimeout(runCalc, 600);
     // Назад / Вперёд, сохранить и загрузить конфигурацию, сброс (только поля ангара)
-    const pane = form.querySelector('[data-pane="angar"]') || form, fields = () => [...pane.querySelectorAll('input[id],select[id]')].filter(e => e.type !== 'file');
-    const snap = () => { const o = {}; fields().forEach(e => { o[e.id] = e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value; }); return JSON.stringify(o); };
-    const apply = js => { const o = JSON.parse(js); fields().forEach(e => { if (!(e.id in o)) return; if (e.type === 'checkbox' || e.type === 'radio') e.checked = !!o[e.id]; else e.value = o[e.id]; });
-      ['a_ext', 'a_core'].forEach(id => { const e = $(id); if (e) e.dispatchEvent(new Event('change', { bubbles: true })); }); form.dispatchEvent(new Event('change', { bubbles: true })); };
+    const pane = form.querySelector('[data-pane="angar"]') || form, fields = () => [...pane.querySelectorAll('input,select')].filter(e => e.type !== 'file' && (e.id || e.type === 'radio'));
+    const snap = () => { const o = {}; fields().forEach(e => { if (e.type === 'radio') { if (e.checked) o['r:' + e.name] = e.value; } else o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); return JSON.stringify(o); };
+    const setField = (e, val) => { if (e.tagName === 'SELECT') { if ([...e.options].some(o => o.value === String(val))) e.value = String(val); } else if (e.type === 'checkbox') e.checked = !!val;
+      else if (e.type === 'number') { let x = parseFloat(val); if (isFinite(x)) { if (e.min !== '') x = Math.max(+e.min, x); if (e.max !== '') x = Math.min(+e.max, x); e.value = x; } } else e.value = String(val).slice(0, 80); };
+    const apply = js => { const o = JSON.parse(js); if (!o || typeof o !== 'object' || Array.isArray(o)) throw 0; const fs = fields(); let known = 0;
+      const fire = id => { const e = $(id); if (e) e.dispatchEvent(new Event('change', { bubbles: true })); };
+      fs.filter(e => e.type !== 'radio' && e.id === 'a_core' && e.id in o).forEach(e => { setField(e, o[e.id]); known++; }); fire('a_core');
+      fs.forEach(e => { if (e.type === 'radio') { const k = 'r:' + e.name; if (k in o) { e.checked = e.value === String(o[k]); if (e.checked) known++; } } else if (e.id !== 'a_core' && e.id in o) { setField(e, o[e.id]); known++; } });
+      if (!known) throw 0;
+      ['a_ext'].forEach(fire); form.dispatchEvent(new Event('change', { bubbles: true })); };
     const base = snap(); let hist = [base], pos = 0, lock = false, ht = 0;
     const btns = () => { const u = $('v3undo'), r = $('v3redo'); if (u) u.disabled = pos <= 0; if (r) r.disabled = pos >= hist.length - 1; };
     const record = () => { if (lock) return; const s2 = snap(); if (s2 === hist[pos]) return; hist = hist.slice(0, pos + 1); hist.push(s2); if (hist.length > 60) hist.shift(); pos = hist.length - 1; btns(); };
     ['input', 'change'].forEach(ev => pane.addEventListener(ev, () => { clearTimeout(ht); ht = setTimeout(record, 700); }));
-    const goCfg = js => { lock = true; apply(js); setTimeout(() => { lock = false; btns(); }, 50); };
-    window.RSKConfig = { undo() { if (pos > 0) { pos--; goCfg(hist[pos]); } }, redo() { if (pos < hist.length - 1) { pos++; goCfg(hist[pos]); } }, reset() { goCfg(base); hist = [base]; pos = 0; btns(); },
+    const goCfg = js => { lock = true; try { apply(js); return true; } catch (e) { return false; } finally { setTimeout(() => { lock = false; btns(); }, 50); } };
+    window.RSKConfig = { undo() { clearTimeout(ht); record(); if (pos > 0) { pos--; goCfg(hist[pos]); } }, redo() { clearTimeout(ht); record(); if (pos < hist.length - 1) { pos++; goCfg(hist[pos]); } }, reset() { goCfg(base); hist = [base]; pos = 0; btns(); },
       save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([snap()], { type: 'application/json' })); a.download = 'angar-konfiguraciya.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
-      load(file) { const fr = new FileReader(); fr.onload = () => { try { JSON.parse(fr.result); goCfg(fr.result); setTimeout(record, 900); } catch (e) { setNote('Файл не подошёл: это не сохранённая конфигурация.'); } }; fr.readAsText(file); } };
+      load(file) { const fr = new FileReader(); fr.onload = () => { if (goCfg(String(fr.result))) setTimeout(record, 900); else setNote('Файл не подошёл: это не сохранённая конфигурация.'); }; fr.readAsText(file); } };
     const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
     const bar = $('v3bar'); if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
       if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
     const vf = $('v3file'); if (vf) vf.addEventListener('change', () => { if (vf.files[0]) RSKConfig.load(vf.files[0]); vf.value = ''; });
     // Отчёт PDF: открывается окно печати, «Сохранить как PDF». Цены только при priceVisible === true.
     window.RSKReport = () => {
-      const r = window.__lastCalc && window.__lastCalc.result; if (!r) { setNote('Расчёт ещё не готов, подождите секунду.'); return; }
+      runCalc(); const r = window.__lastCalc && window.__lastCalc.result; if (!r || r.metalT == null) { setNote('Отчёт недоступен: ' + (r && r.warning ? r.warning : 'расчёт ещё не готов, подождите секунду.')); return; }
       const s = readState(), esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
       const n = (x, d) => (x == null || !isFinite(x)) ? '—' : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: d == null ? 1 : d });
       const img = (window.RSKViz && RSKViz.snapshot && RSKViz.snapshot()) || '';
       const row = (a, b) => '<tr><td>' + esc(a) + '</td><td>' + esc(b) + '</td></tr>';
-      const par = [['Размеры (длина × ширина × высота)', n(s.L) + ' × ' + n(s.W) + ' × ' + n(s.H) + ' м'], ['Площадь', n(s.L * s.W, 0) + ' м²'], ['Назначение', s.use], ['Фермы', $('a_truss').selectedOptions[0].textContent], ['Кран', s.crane === 'none' ? 'нет' : $('a_crane').selectedOptions[0].textContent],
+      const par = [['Размеры (длина × ширина × высота)', n(s.L) + ' × ' + n(s.W) + ' × ' + n(s.H) + ' м'], ['Площадь', n(s.L * s.W, 0) + ' м²'], ['Назначение', s.use], ['Фермы', (($('a_truss').selectedOptions[0] || {}).textContent || '—')], ['Кран', s.crane === 'none' ? 'нет' : (($('a_crane').selectedOptions[0] || {}).textContent || '—')],
         ['Ворота / двери', s.gates + ' / ' + s.doors], ['Окна', n(s.win, 0) + ' м²'], ['Фундамент', s.fundName], ['Пол', s.floorName], ['Стеновые / кровельные панели', s.wallThk + ' / ' + s.roofThk + ' мм, ' + s.core], ['Цвет стен', s.ralName],
-        ['Снег / ветер', n($('v_snow').value) + ' / ' + n($('v_wind').value) + ' кПа'], ['Грунт', $('v_soil').selectedOptions[0].textContent]].map(q => row(q[0], q[1])).join('');
+        ['Снег / ветер', n(numv('v_snow', 1.5, 0.5, 8)) + ' / ' + n(numv('v_wind', 0.3, 0.1, 3)) + ' кПа'], ['Грунт', ($('v_soil').selectedOptions[0] || {}).textContent || '—'],['Регион', $('v_region').value || '—']].map(q => row(q[0], q[1])).join('');
       const spec = [['Металлоконструкции', n(r.metalT) + ' т (' + n(r.steel && r.steel.kgPerM2, 0) + ' кг/м²)'], ['Сечение колонны / ригеля, высота', n(r.steel && r.steel.columnSectionH, 0) + ' / ' + n(r.steel && r.steel.rafterSectionH, 0) + ' мм'],
         ['Стеновые панели (нетто)', n(r.envelope && r.envelope.wallNetM2, 0) + ' м²'], ['Кровельные панели', n(r.envelope && r.envelope.roofM2, 0) + ' м²'], ['Проёмы', n(r.envelope && r.envelope.openingsCount, 0) + ' шт., ' + n(r.envelope && r.envelope.openingsM2, 0) + ' м²'],
         ['Плита пола', n(r.concrete && r.concrete.slabM3) + ' м³'], ['Цоколь', n(r.concrete && r.concrete.plinthM3) + ' м³'], ['Фундаменты', n(r.concrete && r.concrete.foundationM3) + ' м³, ' + esc(r.foundations && r.foundations.type)], ['Арматура фундаментов', n(r.concrete && r.concrete.foundationRebarT, 2) + ' т'], ['Бетон всего', n(r.concreteM3) + ' м³']].map(q => row(q[0], q[1])).join('');
