@@ -635,8 +635,8 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
     <h2>Геометрия</h2>
     <div class="grid3">
       <div><label class="f">Длина, м</label><input type="number" id="a_len" value="30" min="6" max="300" inputmode="decimal"></div>
-      <div><label class="f">Ширина, м</label><input type="number" id="a_wid" value="18" min="12" max="36" inputmode="decimal"></div>
-      <div><label class="f">Высота, м</label><input type="number" id="a_h" value="6" min="4" max="14" inputmode="decimal"></div>
+      <div><label class="f">Ширина, м</label><input type="number" id="a_wid" value="18" min="6" max="80" inputmode="decimal"></div>
+      <div><label class="f">Высота, м</label><input type="number" id="a_h" value="6" min="2.5" max="30" inputmode="decimal"></div>
     </div>
     <div class="hint" id="a_area_hint">Ширина (пролёт) 12–36 м, высота до карниза 4–14 м</div>
     <div class="grid" style="margin-top:16px">
@@ -1645,7 +1645,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 }));
 function hints(){
   const L = num('a_len'), W = num('a_wid');
-  $('a_area_hint').textContent = (L && W ? 'Площадь: ' + fmt(L*W) + ' м² · ' : '') + 'ширина (пролёт) 12–36 м, высота до карниза 4–14 м';
+  $('a_area_hint').textContent = (L && W ? 'Площадь: ' + fmt(L*W) + ' м² · ' : '') + 'ширина (пролёт) 6–80 м, высота до карниза 2,5–30 м (цену по таблице считаем при ширине 12–36 м и высоте 4–14 м, иначе уточняем)';
   panelOpts();
   $('a_slab_box').classList.toggle('hidden', radio('a_floor') !== 'монолитная плита');
   $('a_piles_box').classList.toggle('hidden', radio('a_fund') !== 'винтовые сваи');
@@ -1974,7 +1974,7 @@ function readState(){
   const col = (typeof PANEL_OPTS !== 'undefined' ? PANEL_OPTS.colors : []).find(c => String(c[0]) === String($('a_ral').value));
   const floor = radio('a_floor'), fund = radio('a_fund');
   return {
-    L: numv('a_len', 30, 6, 300), W: numv('a_wid', 18, 12, 36), H: numv('a_h', 6, 4, 14),
+    L: numv('a_len', 30, 6, 300), W: numv('a_wid', 18, 6, 80), H: numv('a_h', 6, 2.5, 30),
     rgb: hex2rgb(col && col[2]), ralName: col ? 'RAL ' + col[0] + ' — ' + col[1] : '',
     slabT: +(radio('a_slabT') || 180),
     wallThk: $('a_wallThk').value, roofThk: $('a_roofThk').value, core: $('a_core').value,

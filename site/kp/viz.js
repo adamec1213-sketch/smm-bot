@@ -34,7 +34,7 @@ function readState(){
   const col = (typeof PANEL_OPTS !== 'undefined' ? PANEL_OPTS.colors : []).find(c => String(c[0]) === String($('a_ral').value));
   const floor = radio('a_floor'), fund = radio('a_fund');
   return {
-    L: numv('a_len', 30, 6, 300), W: numv('a_wid', 18, 12, 36), H: numv('a_h', 6, 4, 14),
+    L: numv('a_len', 30, 6, 300), W: numv('a_wid', 18, 6, 80), H: numv('a_h', 6, 2.5, 30),
     rgb: hex2rgb(col && col[2]), ralName: col ? 'RAL ' + col[0] + ' — ' + col[1] : '',
     slabT: +(radio('a_slabT') || 180),
     wallThk: $('a_wallThk').value, roofThk: $('a_roofThk').value, core: $('a_core').value,

@@ -148,7 +148,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 }));
 function hints(){
   const L = num('a_len'), W = num('a_wid');
-  $('a_area_hint').textContent = (L && W ? 'Площадь: ' + fmt(L*W) + ' м² · ' : '') + 'ширина (пролёт) 12–36 м, высота до карниза 4–14 м';
+  $('a_area_hint').textContent = (L && W ? 'Площадь: ' + fmt(L*W) + ' м² · ' : '') + 'ширина (пролёт) 6–80 м, высота до карниза 2,5–30 м (цену по таблице считаем при ширине 12–36 м и высоте 4–14 м, иначе уточняем)';
   panelOpts();
   $('a_slab_box').classList.toggle('hidden', radio('a_floor') !== 'монолитная плита');
   $('a_piles_box').classList.toggle('hidden', radio('a_fund') !== 'винтовые сваи');
