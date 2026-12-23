@@ -52,7 +52,7 @@ function readState(){
     frame: numv('v_frame', 6, 3, 18), vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
     mez: $('v_mez').checked, mezL: numv('v_mez_len', 12, 3, 100), mezW: numv('v_mez_wid', 0, 0, 36), mezH: numv('v_mez_h', 3, 2.5, 10),
     bal: $('v_bal').checked, balWall: $('v_bal_wall').value, balL: numv('v_bal_len', 6, 2, 60), balP: numv('v_bal_pr', 2, 1.2, 6), balH: numv('v_bal_h', 3.5, 2.5, 12), balU: numv('v_bal_u', 0, -150, 150),
-    parts: Math.round(numv('v_part', 0, 0, 4)), lift: +$('v_lift').value || 0, liftWall: $('v_lift_wall').value, liftU: numv('v_lift_u', 0, -150, 150), liftS: numv('v_lift_s', 2.1, 1.6, 3), win1: Math.round(numv('v_win1', 0, 0, 30)), win1W: numv('v_win1w', 1.5, 0.6, 4)
+    parts: Math.round(numv('v_part', 0, 0, 4)), lift: $('v_liftOn').checked ? (+$('v_lift').value || 1) : 0, liftWall: $('v_lift_wall').value, liftU: numv('v_lift_u', 0, -150, 150), liftS: numv('v_lift_s', 2.1, 1.6, 3), win1: Math.round(numv('v_win1', 0, 0, 30)), win1W: numv('v_win1w', 1.5, 0.6, 4)
   };
 }
 const nums = ['wG','wM','wA','wL','ext','extL','extD','extH','extSide','L','W','H','slabT','slab','pag','piles','mono','pilesN','win'];
@@ -294,7 +294,7 @@ form.classList.toggle('noviz', (document.querySelector('.tab.on') || {dataset:{}
 function webgl(){ try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
 function init3d(){
   if (reduce && false) return;
-  if (!webgl()) { ['v3extra', 'v3load', 'v3frame'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); return; }
+  if (!webgl()) { ['v3load'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); return; }
   const sc = document.createElement('script'); sc.src = '../assets/viz3d.min.js'; sc.async = true;
   sc.onload = () => {
     if (!window.RSKViz3D) return;
@@ -404,6 +404,7 @@ function init3d(){
       fr = document.createElement('iframe'); fr.id = 'v3rep'; fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
       fr.srcdoc = doc; fr.onload = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { setNote('Не удалось открыть печать.'); } };
     };
+    const rt = $('v_roofType'), tr = $('a_truss'); if (rt && tr) rt.addEventListener('change', () => { if (rt.value === 'mono') tr.value = 'odnoskatnye'; else if (tr.value === 'odnoskatnye') tr.value = 'sploshnye'; tr.dispatchEvent(new Event('change', { bubbles: true })); });
     const stopAll = () => c.craneHold('', false); window.addEventListener('blur', stopAll); document.addEventListener('visibilitychange', stopAll);
     $('v3full').addEventListener('click', () => setFull(true));
     $('v3x').addEventListener('click', () => setFull(false));

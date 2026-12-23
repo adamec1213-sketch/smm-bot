@@ -95,3 +95,4 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
 .v3warn{grid-column:1/-1;background:#fff6e6!important;font-size:10.5px!important;color:#802028!important}
 .v3leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;font-size:11px;color:#5a4521}.v3leg[hidden]{display:none!important}.v3leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .v3bar button:disabled{opacity:.4;cursor:default}
+.v3off{display:none!important}
