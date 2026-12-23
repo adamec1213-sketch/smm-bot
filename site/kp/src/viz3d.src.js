@@ -7,6 +7,7 @@ import {
   MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, FogExp2,
   PCFShadowMap, SRGBColorSpace, ACESFilmicToneMapping
 } from 'three';
+import { makeDraft } from './draft.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { animateValue } from 'motion-dom';
 import { easeOut } from 'motion-utils';
@@ -67,6 +68,7 @@ export function create(box) {
   controls.enableDamping = true; controls.dampingFactor = .12; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 0.4; controls.zoomSpeed = 1.1;
   controls.screenSpacePanning = true;
 
+  let draftOn = { axes: false, marks: false, frame: false }, draft = null;
   let model = null, cur = null, dirty = true, opaque = true, gatesOpen = false, anim = null, env = null, raf = 0;
   let onCrane = null, onInfo = null, onEditState = null;
   const st = { gatesOpen: false, layout: [], parked: [], uid: 0, cs: { fx: 0.35, fz: 0, len: 3, load: false, cfx: null, cfz: null } };
@@ -162,6 +164,9 @@ export function create(box) {
   }
   function applyOpaque() {
     if (!model) return;
+    if (draft) { scene.remove(draft); draft.traverse(o => { if (o.userData && o.userData.dispose) o.userData.dispose(); if (o.geometry) o.geometry.dispose(); }); }
+    draft = makeDraft(model, cur); draft.userData.axes.visible = draftOn.axes; draft.userData.marks.visible = draftOn.marks; scene.add(draft);
+    model.group.traverse(o => { if (o.userData && ['walls', 'roof', 'ext', 'windows', 'doors', 'gates', 'gatePart'].includes(o.userData.cat)) o.visible = !draftOn.frame; });
     model.group.traverse(o => { if (o.isMesh && ['walls', 'roof', 'ext'].includes(o.userData.cat)) { const m = o.material; m.transparent = !opaque; m.opacity = opaque ? 1 : 0.13; m.depthWrite = opaque; o.castShadow = opaque; } });
     ask();
   }
@@ -225,6 +230,9 @@ export function create(box) {
     if (name === 'out') { tweenCam(new Vector3(0.95, 0.55, 1).normalize().multiplyScalar(f.dist).add(f.target), f.target, 1000); return; }
     if (name === 'top') { tweenCam(new Vector3(L * 0.04, f.dist * 0.95, W * 0.22), new Vector3(0, 0, 0), 1100); return; }
     if (name === 'gate') { tweenCam(new Vector3(L / 2 + Math.max(15, W * 1.05), 2.6, W * 0.02), new Vector3(L / 2, H * 0.32, 0), 1100); return; }
+    if (name === 'front') { tweenCam(new Vector3(0, H * 0.5, W / 2 + Math.max(L, H * 3) * 0.95 + 6), new Vector3(0, H * 0.45, 0), 1100); return; }
+    if (name === 'end') { tweenCam(new Vector3(L / 2 + Math.max(W, H * 3) * 1.5 + 6, H * 0.5, 0), new Vector3(0, H * 0.45, 0), 1100); return; }
+    if (name === 'plan') { tweenCam(new Vector3(0, f.dist * 1.05, 0.001), new Vector3(0, 0, 0), 1100); return; }
     if (name === 'side') { tweenCam(new Vector3(L * 0.1, Math.min(4, H * 0.6), W / 2 + Math.min(L * 1.0 + 8, 160)), new Vector3(0, H * 0.4, W / 2), 1100); return; }
   }
   function enter() { if (!cur) return; const x0 = -cur.L / 2 + Math.min(5, cur.L * 0.2), eye = Math.min(1.7, cur.H - 1), az = model ? model.aisleZ : 0;
@@ -236,6 +244,7 @@ export function create(box) {
     else if (locked) { controls.minPolarAngle = locked[0]; controls.maxPolarAngle = locked[1]; locked = null; controls.enableZoom = true; controls.enablePan = true; controls.rotateSpeed = 1; }
     ask();
   }
+  function toggleDraft(k) { draftOn[k] = !draftOn[k]; if (k === 'frame' && draftOn[k]) { opaque = true; } applyOpaque(); if (onInfo && k === 'marks' && draftOn.marks) onInfo('Марки ориентировочные: профили и сечения не рассчитаны.'); return draftOn[k]; }
   function toggleWalls() { opaque = !opaque; applyOpaque(); return !opaque; }
   function toggleGates() {
     gatesOpen = !gatesOpen; const to = gatesOpen ? 1 : 0;
@@ -366,6 +375,6 @@ export function create(box) {
   cv.addEventListener('webglcontextrestored', () => { const k = makeSky(renderer, sunDir); scene.background = k.background; scene.environment = k.env; ask(); });
   cv.addEventListener('blur', () => { keys.clear(); hold.x = hold.z = hold.l = 0; });
 
-  return { set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
+  return { toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
     onCrane(f) { onCrane = f; }, onInfo(f) { onInfo = f; }, onEdit(f) { onEditState = f; }, state: () => ({ cs: st.cs, model, cutOn, editOn }) };
 }

@@ -305,7 +305,8 @@ function init3d(){
       ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(ev => b.addEventListener(ev, off));
       b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) c.craneHold(cmd, true); } }); b.addEventListener('keyup', off); });
     $('v3bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-      if (a === 'out') c.outside(); else if (a === 'in') c.enter(); else if (a === 'top' || a === 'gate' || a === 'side') c.view(a);
+      if (a === 'out') c.outside(); else if (a === 'in') c.enter(); else if (a === 'top' || a === 'gate' || a === 'side' || a === 'front' || a === 'end' || a === 'plan') c.view(a);
+      else if (a === 'frame' || a === 'axes' || a === 'marks') b.classList.toggle('on', c.toggleDraft(a));
       else if (a === 'cut') { const o = c.toggleCut(); b.classList.toggle('on', o); b.textContent = o ? 'Убрать разрез' : 'Фундамент в разрезе'; }
       else if (a === 'edit') { const o = c.edit(!b.classList.contains('on')); b.classList.toggle('on', o); b.textContent = o ? 'Готово' : 'Расставить ворота и двери'; $('v3reset').hidden = !o; if (o && !c.state().model.items.length) setNote('На модели пока нет ворот и дверей: добавьте их в полях слева.'); }
       else if (a === 'reset') c.resetLayout();
