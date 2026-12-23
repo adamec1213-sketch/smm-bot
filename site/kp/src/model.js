@@ -192,6 +192,7 @@ export function buildModel(s, st) {
   // --- раскладка ворот и дверей (можно переставлять мышью) ---
   const LAY = st.layout;
   const okPos = (it, wi, c) => {
+    if (it.kind === 'vit' && (wi === 'E' || wi === 'W')) return false;
     const w = WT[wi], hw = it.w / 2, lim = w.u1 - t - 0.45;
     if (c - hw < -lim || c + hw > lim) return false;
     const a = c - hw - 0.15, b = c + hw + 0.15;
@@ -201,13 +202,14 @@ export function buildModel(s, st) {
     return true;
   };
   const nearest = (it, wi, c0) => { const kmax = Math.ceil(2 * WT[wi].u1 / 0.1); for (let k = 0; k <= kmax; k++) for (const sg of (k ? [1, -1] : [1])) { const c = c0 + sg * k * 0.1; if (okPos(it, wi, c)) return c; } return null; };
-  const gl = LAY.filter(i => i.kind === 'gate'), dl = LAY.filter(i => i.kind === 'door');
+  const gl = LAY.filter(i => i.kind === 'gate'), dl = LAY.filter(i => i.kind === 'door'), vl = LAY.filter(i => i.kind === 'vit');
   const trim = (list, n) => { while (list.length > n) { const it = list.pop(); LAY.splice(LAY.indexOf(it), 1); if (it.manual && st.parked.length < 40) st.parked.push(it); } };
-  trim(gl, gN); trim(dl, s.doors);
+  trim(gl, gN); trim(dl, s.doors); trim(vl, s.vits || 0);
   const mk = kind => { const i = st.parked.findIndex(q => q.kind === kind); if (i >= 0) return st.parked.splice(i, 1)[0]; return { id: ++st.uid, kind, wall: kind === 'gate' ? 'E' : 'S', c: 0, manual: false }; };
+  while (vl.length < (s.vits || 0)) { const it = mk('vit'); LAY.push(it); vl.push(it); }
   while (gl.length < gN) { const it = mk('gate'); LAY.push(it); gl.push(it); }
   while (dl.length < s.doors) { const it = mk('door'); LAY.push(it); dl.push(it); }
-  LAY.forEach(it => { it.w = it.kind === 'gate' ? gw : 0.9; it.h = it.kind === 'gate' ? gh : dh; it.placed = false; });
+  LAY.forEach(it => { it.w = it.kind === 'gate' ? gw : it.kind === 'vit' ? 3 : 0.9; it.h = it.kind === 'gate' ? gh : it.kind === 'vit' ? Math.max(1.2, Math.min(3.2, H - 0.8)) : dh; it.placed = false; });
   LAY.filter(i => i.manual).forEach(it => {   // желаемое место (dwall, dc) не теряется, даже если размеры временно меняются
     const wi = it.dwall || it.wall, lim = WT[wi].u1, c0 = clamp(it.dc != null ? it.dc : it.c, -lim, lim);
     if (okPos(it, wi, c0)) { it.wall = wi; it.c = c0; it.placed = true; }
@@ -220,6 +222,10 @@ export function buildModel(s, st) {
   dl.filter(i => !i.placed).forEach(it => {
     const k = dl.indexOf(it), c0 = -L / 2 + 1.85 + (ext && !s.extSide ? eL + 0.6 : 0) + k * 1.8;
     for (const wi of ['S', 'N', 'E', 'W']) { const c = nearest(it, wi, wi === 'S' || wi === 'N' ? c0 : 0); if (c != null) { it.wall = wi; it.c = c; it.placed = true; break; } }
+  });
+  vl.filter(i => !i.placed).forEach(it => {
+    const k = vl.indexOf(it), c0 = L / 2 - 3 - (ext && s.extSide ? eL + 0.6 : 0) - k * 3.5;
+    for (const wi of ['S', 'N']) { const c = nearest(it, wi, c0); if (c != null) { it.wall = wi; it.c = c; it.placed = true; break; } }
   });
   const probe = (id, wi, c) => { const it = LAY.find(i => i.id === id); if (!it) return null; const n = nearest(it, wi, c);
     if (okPos(it, wi, c)) return { ok: true, c }; return n != null && Math.abs(n - c) < 3 ? { ok: true, c: n } : { ok: false, c }; };
@@ -303,7 +309,7 @@ export function buildModel(s, st) {
   // окна и проёмы-рамы
   const wallObjs = wi => ops[wi].forEach(o => {
     const sd = WT[wi].out, zc = sd * axw(wi), cx = (o.a + o.b) / 2, w = o.b - o.a, h = o.y1 - o.y0, cy = (o.y0 + o.y1) / 2;
-    if (o.kind === 'win') {
+    if (o.kind === 'win' || o.kind === 'vit') {
       box('windows', 'glass', cx, cy, zc, w - .12, h - .12, 0.02);
       box('windows', 'frame', cx, o.y0 + .03, zc, w, .07, t * .9); box('windows', 'frame', cx, o.y1 - .03, zc, w, .07, t * .9);
       box('windows', 'frame', o.a + .03, cy, zc, .07, h, t * .9); box('windows', 'frame', o.b - .03, cy, zc, .07, h, t * .9);
@@ -429,9 +435,52 @@ export function buildModel(s, st) {
     box('truss', 'steelL', (xa2 + xb2) / 2, (yt + 0.3) / 2, sd * zi, len, 0.05, 0.05, 0, 0, an); box('truss', 'steelL', (xa2 + xb2) / 2, (yt + 0.3) / 2, sd * zi, len, 0.05, 0.05, 0, 0, -an); }));
 
   // --- светильники под фермами ---
-  { const rows = W > 16 ? 3 : W > 9 ? 2 : 1, zs = rows === 1 ? [0] : rows === 2 ? [-W * 0.25, W * 0.25] : [-W * 0.3, 0, W * 0.3];
+  if (s.lights !== false) { const rows = W > 16 ? 3 : W > 9 ? 2 : 1, zs = rows === 1 ? [0] : rows === 2 ? [-W * 0.25, W * 0.25] : [-W * 0.3, 0, W * 0.3];
     for (let i = 0; i < nF; i++) { const x = (fx[i] + fx[i + 1]) / 2; zs.forEach(z => { const y = Math.max(2.6, Math.min(prof(z) - 0.75, H - 0.9));
       cyl('lights', 'dark', x, y, z, 0.3, 0.22, 0, 0, 0, 0.2); cyl('lights', 'lamp', x, y - 0.13, z, 0.26, 0.04); cyl('lights', 'dark', x, (y + prof(z) - 0.1) / 2 + 0.05, z, 0.012, Math.max(0.1, prof(z) - 0.1 - y)); }); } }
+
+  // --- антресоль, балкон, перегородки, лифт (только вид) ---
+  if (s.mez) {
+    const x0 = -L / 2 + t + 0.25, z0 = -W / 2 + t + 0.25, ml = Math.max(3, Math.min(s.mezL || 12, L - 2 * t - 0.5)), mwFull = !s.mezW || s.mezW >= W - 1, mw = mwFull ? W - 2 * t - 0.5 : Math.max(3, Math.min(s.mezW, W - 2 * t - 0.5)),
+      mh = Math.max(2.5, Math.min(s.mezH || 3, H - 1.8)), cx = x0 + ml / 2, cz = z0 + mw / 2;
+    box('props', 'concrete', cx, mh, cz, ml, 0.2, mw);
+    const nb = Math.max(2, Math.ceil(mw / 3) + 1); for (let i = 0; i < nb; i++) box('props', 'steelL', cx, mh - 0.27, z0 + mw * i / (nb - 1), ml, 0.34, 0.16);
+    const nc = Math.max(2, Math.ceil(ml / 6) + 1), nr = Math.max(2, Math.ceil(mw / 6) + 1);
+    for (let i = 0; i < nc; i++) for (let j = 0; j < nr; j++) if (i === nc - 1 || j === nr - 1 || !mwFull) box('props', 'steelL', x0 + ml * i / (nc - 1), (mh - 0.4) / 2, z0 + mw * j / (nr - 1), 0.22, mh - 0.4, 0.22);
+    [[ml, 0.05, cx, z0 + mw], [0.05, mw, x0 + ml, cz]].forEach(([sx, sz, px, pz]) => { box('props', 'yellow', px, mh + 1.05, pz, Math.max(sx, 0.05), 0.05, Math.max(sz, 0.05)); box('props', 'yellow', px, mh + 0.6, pz, Math.max(sx, 0.05), 0.04, Math.max(sz, 0.05)); });
+    for (let i = 0; i <= Math.ceil(ml / 1.5); i++) box('props', 'yellow', x0 + ml * i / Math.ceil(ml / 1.5), mh + 0.62, z0 + mw, 0.05, 1.05, 0.05);
+    for (let i = 0; i <= Math.ceil(mw / 1.5); i++) box('props', 'yellow', x0 + ml, mh + 0.62, z0 + mw * i / Math.ceil(mw / 1.5), 0.05, 1.05, 0.05);
+    const ns = Math.round(mh / 0.18), sl = ns * 0.27;
+    if (x0 + ml + sl + 0.4 < L / 2 - t) { const sz = z0 + 1.2; for (let i = 0; i < ns; i++) box('props', 'steelL', x0 + ml + 0.3 + (ns - 1 - i) * 0.27 + 0.13, (i + 0.5) * mh / ns, sz, 0.27, 0.04, 1.0);
+      [-0.5, 0.5].forEach(d => box('props', 'steelL', x0 + ml + 0.3 + sl / 2, mh / 2 - 0.1, sz + d, Math.hypot(sl, mh), 0.1, 0.05, 0, 0, Math.atan2(mh, -sl))); }
+  }
+  if (s.bal) {
+    const wi = ({ S: 'S', N: 'N', E: 'E', W: 'W' })[s.balWall] || 'S', w = WT[wi], bl = Math.max(2, Math.min(s.balL || 6, 2 * w.u1 - 2)), bp = Math.max(1.2, Math.min(s.balP || 2, 6)), bh = Math.max(2.5, Math.min(s.balH || 3.5, H - 0.8)), bu = clamp(s.balU || 0, -w.u1 + bl / 2 + 0.5, w.u1 - bl / 2 - 0.5);
+    const px = v => w.ax === 'x' ? 0 : w.fix + w.out * v, pz = v => w.ax === 'x' ? w.fix + w.out * v : 0, B = (mat, u, v, y, du, dv, dy, rx, rz) => w.ax === 'x' ? box('props', mat, u, y, pz(v), du, dy, dv, rx, 0, rz) : box('props', mat, px(v), y, u, dv, dy, du, rx, 0, rz);
+    B('concrete', bu, bp / 2 + t / 2, bh, bl, bp, 0.16, 0, 0);
+    for (let i = 0; i < 3; i++) B('steelL', bu - bl / 2 + 0.3 + (bl - 0.6) * i / 2, bp / 2 + t / 2, bh - 0.26, 0.14, bp, 0.3);
+    B('steelL', bu, bp + t / 2, bh - 0.26, bl, 0.14, 0.3);
+    const an = Math.atan2(0.75, bp * 0.9);
+    for (let i = 0; i < 3; i++) { const u = bu - bl / 2 + 0.3 + (bl - 0.6) * i / 2, len = Math.hypot(bp * 0.9, 0.75);
+      if (w.ax === 'x') box('props', 'steelL', u, bh - 0.62, w.fix + w.out * (t / 2 + bp * 0.45), 0.12, 0.12, len, -w.out * an, 0, 0); else box('props', 'steelL', w.fix + w.out * (t / 2 + bp * 0.45), bh - 0.62, u, len, 0.12, 0.12, 0, 0, w.out * an); }
+    B('yellow', bu, bp + t / 2, bh + 1.05, bl, 0.05, 0.05); B('yellow', bu, bp + t / 2, bh + 0.55, bl, 0.05, 0.04);
+    B('yellow', bu - bl / 2, bp / 2 + t / 2, bh + 1.05, 0.05, bp, 0.05); B('yellow', bu + bl / 2, bp / 2 + t / 2, bh + 1.05, 0.05, bp, 0.05);
+    for (let i = 0; i <= Math.ceil(bl / 1.3); i++) B('yellow', bu - bl / 2 + bl * i / Math.ceil(bl / 1.3), bp + t / 2, bh + 0.58, 0.05, 0.05, 1.05);
+    [-1, 1].forEach(sd => B('yellow', bu + sd * bl / 2, bp + t / 2, bh + 0.58, 0.05, 0.05, 1.05));
+  }
+  if (s.parts > 0) { const ph = Math.max(2.5, Math.min(4, H - 0.9));
+    for (let k = 1; k <= s.parts; k++) { const x = fx[Math.max(1, Math.min(fx.length - 2, Math.round(k * (fx.length - 1) / (s.parts + 1))))] + 0.5 * 0 + 0.6;
+      const za = -zi + 0.2, zb = zi - 0.2, gp = 0.5;
+      box('props', 'white', x, ph / 2, (za - gp) / 2, 0.1, ph, -gp - za); box('props', 'white', x, ph / 2, (zb + gp) / 2, 0.1, ph, zb - gp); box('props', 'white', x, ph - 0.35, 0, 0.1, 0.7, 2 * gp + 0.0);
+      box('props', 'door', x, 1.05, 0, 0.05, 2.1, 1.0); } }
+  if (s.lift) {
+    const wi = 'N', w = WT[wi], lx = clamp(L / 2 - 4, -L / 2 + 2, L / 2 - 2), lz = w.fix - 1.2 - t / 2, sh = H + 0.9, gl2 = s.lift === 1;
+    if (gl2) { [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => box('props', 'steelL', lx + a * 1.0, sh / 2, lz + b * 1.0, 0.16, sh, 0.16));
+      [[0, -1, 2, 0.03], [0, 1, 2, 0.03], [-1, 0, 0.03, 2], [1, 0, 0.03, 2]].forEach(([a, b, sx, sz]) => { if (b === 1 && 0) return; box('props', 'glass', lx + a * 1.0, sh / 2, lz + b * 1.0, sx, sh - 0.2, sz); });
+      for (let y = 1; y < sh; y += 1.5) [[0, -1, 2, 0.1], [0, 1, 2, 0.1], [-1, 0, 0.1, 2], [1, 0, 0.1, 2]].forEach(([a, b, sx, sz]) => box('props', 'steelL', lx + a * 1.0, y, lz + b * 1.0, sx, 0.06, sz)); }
+    else box('props', 'trim', lx, sh / 2, lz, 2.1, sh, 2.1);
+    box('props', 'trim', lx, sh + 0.08, lz, 2.3, 0.16, 2.3); box('props', 'steelL', lx, 1.1, lz, 1.2, 2.0, 1.2); box('props', 'dark', lx, 1.0, w.fix - 0.1 - t / 2, 1.1, 2.1, 0.05);
+  }
 
   // --- фундамент ---
   if (s.fundName === 'монолит') {

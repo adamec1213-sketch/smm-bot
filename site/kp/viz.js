@@ -16,6 +16,7 @@ const hex2rgb = h => { h = String(h || '#9aa0a6').replace('#', ''); return [0,2,
 const shade = (rgb, f) => 'rgb(' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',') + ')';
 const fmt = v => Number(Number(v).toFixed(1)).toLocaleString('ru-RU');
 
+const ralRgb = id => { const v = $(id).value; if (!v) return null; const c = (typeof PANEL_OPTS !== 'undefined' ? PANEL_OPTS.colors : []).find(c => String(c[0]) === String(v)); return c ? hex2rgb(c[2]) : null; };
 function readState(){
   const col = (typeof PANEL_OPTS !== 'undefined' ? PANEL_OPTS.colors : []).find(c => String(c[0]) === String($('a_ral').value));
   const floor = radio('a_floor'), fund = radio('a_fund');
@@ -34,7 +35,11 @@ function readState(){
     wL: $('a_truss').value === 'reshetchatye' ? 1 : 0,
     ext: $('a_ext').checked ? 1 : 0, extL: numv('a_ext_len', 12, 3, 100), extD: numv('a_ext_dep', 6, 2, 15), extH: numv('a_ext_h', 4, 2.5, 12),
     extSide: radio('a_ext_side') === 'right' ? 1 : 0,
-    gates: Math.round(numv('a_gates', 1, 0, 30)), doors: Math.round(numv('a_doors', 1, 0, 30)), win: numv('a_win', 0, 0, 2000)
+    gates: Math.round(numv('a_gates', 1, 0, 30)), doors: Math.round(numv('a_doors', 1, 0, 30)), win: numv('a_win', 0, 0, 2000),
+    vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
+    mez: $('v_mez').checked, mezL: numv('v_mez_len', 12, 3, 100), mezW: numv('v_mez_wid', 0, 0, 36), mezH: numv('v_mez_h', 3, 2.5, 10),
+    bal: $('v_bal').checked, balWall: $('v_bal_wall').value, balL: numv('v_bal_len', 6, 2, 60), balP: numv('v_bal_pr', 2, 1.2, 6), balH: numv('v_bal_h', 3.5, 2.5, 12), balU: numv('v_bal_u', 0, -150, 150),
+    parts: Math.round(numv('v_part', 0, 0, 4)), lift: +$('v_lift').value || 0
   };
 }
 const nums = ['wG','wM','wA','wL','ext','extL','extD','extH','extSide','L','W','H','slabT','slab','pag','piles','mono','pilesN','win'];
@@ -315,6 +320,7 @@ function init3d(){
       else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
       else if (a === 'crane') c.demoCrane();
       else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
+    if (typeof PANEL_OPTS !== 'undefined') ['v_roof', 'v_trim'].forEach(id => { const el = $(id); PANEL_OPTS.colors.forEach(c => { const o = document.createElement('option'); o.value = c[0]; o.textContent = 'RAL ' + c[0] + ' — ' + c[1]; el.appendChild(o); }); });
     const stopAll = () => c.craneHold('', false); window.addEventListener('blur', stopAll); document.addEventListener('visibilitychange', stopAll);
     $('v3full').addEventListener('click', () => setFull(true));
     $('v3x').addEventListener('click', () => setFull(false));

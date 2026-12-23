@@ -696,6 +696,35 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
     </div>
   </section>
 
+  <section class="card" id="v3extra">
+    <h2>Дополнительно для 3D-просмотра</h2>
+    <div class="hint" style="margin-bottom:12px">Эти поля меняют только картинку справа. На цену и заявку они не влияют.</div>
+    <div class="grid3">
+      <div><label class="f">Цвет кровли</label><select id="v_roof"><option value="">как у стен</option></select></div>
+      <div><label class="f">Цвет доборов</label><select id="v_trim"><option value="">графит (стандарт)</option></select></div>
+      <div><label class="f">Витражи, шт.</label><input type="number" id="v_vit" value="0" min="0" max="10" inputmode="numeric"></div>
+    </div>
+    <label class="check" style="margin-top:14px"><input type="checkbox" id="v_light" checked><span>Линейные светильники под фермами</span></label>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="v_mez"><span>Антресоль (второй уровень внутри)</span></label>
+    <div class="grid3" style="margin-top:8px">
+      <div><label class="f">Длина антресоли, м</label><input type="number" id="v_mez_len" value="12" min="3" max="100" inputmode="decimal"></div>
+      <div><label class="f">Ширина, м (0 = на всю)</label><input type="number" id="v_mez_wid" value="0" min="0" max="36" inputmode="decimal"></div>
+      <div><label class="f">Отметка пола, м</label><input type="number" id="v_mez_h" value="3" min="2.5" max="10" inputmode="decimal"></div>
+    </div>
+    <label class="check" style="margin-top:14px"><input type="checkbox" id="v_bal"><span>Балкон (консольная площадка снаружи)</span></label>
+    <div class="grid3" style="margin-top:8px">
+      <div><label class="f">Стена</label><select id="v_bal_wall"><option value="S">Передняя длинная</option><option value="N">Задняя длинная</option><option value="E">Торец у ворот</option><option value="W">Дальний торец</option></select></div>
+      <div><label class="f">Длина, м</label><input type="number" id="v_bal_len" value="6" min="2" max="60" inputmode="decimal"></div>
+      <div><label class="f">Вылет, м</label><input type="number" id="v_bal_pr" value="2" min="1.2" max="6" inputmode="decimal"></div>
+      <div><label class="f">Отметка пола, м</label><input type="number" id="v_bal_h" value="3.5" min="2.5" max="12" inputmode="decimal"></div>
+      <div><label class="f">Сдвиг вдоль стены, м</label><input type="number" id="v_bal_u" value="0" min="-150" max="150" inputmode="decimal"></div>
+    </div>
+    <div class="grid3" style="margin-top:14px">
+      <div><label class="f">Перегородки внутри, шт.</label><select id="v_part"><option value="0">нет</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      <div><label class="f">Лифт</label><select id="v_lift"><option value="0">нет</option><option value="1">снаружи, стеклянная шахта</option><option value="2">снаружи, глухая шахта</option></select></div>
+    </div>
+  </section>
+
   </div>
 
   <!-- ===== ПАНЕЛИ ===== -->
@@ -1690,6 +1719,7 @@ const hex2rgb = h => { h = String(h || '#9aa0a6').replace('#', ''); return [0,2,
 const shade = (rgb, f) => 'rgb(' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',') + ')';
 const fmt = v => Number(Number(v).toFixed(1)).toLocaleString('ru-RU');
 
+const ralRgb = id => { const v = $(id).value; if (!v) return null; const c = (typeof PANEL_OPTS !== 'undefined' ? PANEL_OPTS.colors : []).find(c => String(c[0]) === String(v)); return c ? hex2rgb(c[2]) : null; };
 function readState(){
   const col = (typeof PANEL_OPTS !== 'undefined' ? PANEL_OPTS.colors : []).find(c => String(c[0]) === String($('a_ral').value));
   const floor = radio('a_floor'), fund = radio('a_fund');
@@ -1708,7 +1738,11 @@ function readState(){
     wL: $('a_truss').value === 'reshetchatye' ? 1 : 0,
     ext: $('a_ext').checked ? 1 : 0, extL: numv('a_ext_len', 12, 3, 100), extD: numv('a_ext_dep', 6, 2, 15), extH: numv('a_ext_h', 4, 2.5, 12),
     extSide: radio('a_ext_side') === 'right' ? 1 : 0,
-    gates: Math.round(numv('a_gates', 1, 0, 30)), doors: Math.round(numv('a_doors', 1, 0, 30)), win: numv('a_win', 0, 0, 2000)
+    gates: Math.round(numv('a_gates', 1, 0, 30)), doors: Math.round(numv('a_doors', 1, 0, 30)), win: numv('a_win', 0, 0, 2000),
+    vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
+    mez: $('v_mez').checked, mezL: numv('v_mez_len', 12, 3, 100), mezW: numv('v_mez_wid', 0, 0, 36), mezH: numv('v_mez_h', 3, 2.5, 10),
+    bal: $('v_bal').checked, balWall: $('v_bal_wall').value, balL: numv('v_bal_len', 6, 2, 60), balP: numv('v_bal_pr', 2, 1.2, 6), balH: numv('v_bal_h', 3.5, 2.5, 12), balU: numv('v_bal_u', 0, -150, 150),
+    parts: Math.round(numv('v_part', 0, 0, 4)), lift: +$('v_lift').value || 0
   };
 }
 const nums = ['wG','wM','wA','wL','ext','extL','extD','extH','extSide','L','W','H','slabT','slab','pag','piles','mono','pilesN','win'];
@@ -1989,6 +2023,7 @@ function init3d(){
       else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
       else if (a === 'crane') c.demoCrane();
       else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
+    if (typeof PANEL_OPTS !== 'undefined') ['v_roof', 'v_trim'].forEach(id => { const el = $(id); PANEL_OPTS.colors.forEach(c => { const o = document.createElement('option'); o.value = c[0]; o.textContent = 'RAL ' + c[0] + ' — ' + c[1]; el.appendChild(o); }); });
     const stopAll = () => c.craneHold('', false); window.addEventListener('blur', stopAll); document.addEventListener('visibilitychange', stopAll);
     $('v3full').addEventListener('click', () => setFull(true));
     $('v3x').addEventListener('click', () => setFull(false));

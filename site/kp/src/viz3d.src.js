@@ -151,10 +151,11 @@ export function create(box) {
     if (a.truss !== b.truss) o.push('truss', 'roof');
     if (a.ext !== b.ext || a.extL !== b.extL || a.extD !== b.extD || a.extH !== b.extH || a.extSide !== b.extSide) o.push('ext');
     if (a.crane !== b.crane || a.craneT !== b.craneT) o.push('crane');
-    if (a.use !== b.use) o.push('props');
+    if (a.use !== b.use || ['mez', 'mezL', 'mezW', 'mezH', 'bal', 'balWall', 'balL', 'balP', 'balH', 'balU', 'parts', 'lift', 'lights'].some(k => a[k] !== b[k])) o.push('props', 'lights');
+    if (a.vits !== b.vits) o.push('windows');
     return o;
   }
-  const colorChanged = (a, b) => a.wallThk !== b.wallThk || a.roofThk !== b.roofThk || a.core !== b.core || String(a.rgb) !== String(b.rgb);
+  const colorChanged = (a, b) => a.wallThk !== b.wallThk || a.roofThk !== b.roofThk || a.core !== b.core || String(a.rgb) !== String(b.rgb) || String(a.roofRgb) !== String(b.roofRgb) || String(a.trimRgb) !== String(b.trimRgb);
   function pulse(cats) {
     const mats = [];
     topItems(model).forEach(o => { if (!cats.includes(o.userData.cat)) return;
@@ -342,7 +343,7 @@ export function create(box) {
     return best;
   }
   const lay = id => st.layout.find(i => i.id === id);
-  function info(it) { return it ? (it.kind === 'gate' ? 'Ворота' : 'Дверь') + ' ' + (+it.w.toFixed(1)) + ' м. Тяните мышью по стене или на другую стену.' : ''; }
+  function info(it) { return it ? (it.kind === 'gate' ? 'Ворота' : it.kind === 'vit' ? 'Витраж' : 'Дверь') + ' ' + (+it.w.toFixed(1)) + ' м. Тяните мышью по стене или на другую стену.' : ''; }
   cv.addEventListener('pointerdown', e => {
     cv.focus({ preventScroll: true });
     if (!editOn || !model) return;

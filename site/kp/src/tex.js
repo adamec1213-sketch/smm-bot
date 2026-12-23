@@ -114,16 +114,16 @@ export function worldUV(geo, sx, sy, mode, swap) {
 const CORE_COL = { 'минвата': 0xd8c26a, 'пенопласт': 0xf1f1ec };
 export function matFor(key, s) {
   const rgb = (s.rgb || [150, 156, 160]).map(v => Math.round(v));
-  const metal = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+  const metal = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], hx = a => (Math.round(a[0]) << 16) | (Math.round(a[1]) << 8) | Math.round(a[2]);
   const D = {
     metal:   { color: metal, roughness: .5, metalness: .12, envMapIntensity: .9 },
-    roof:    { color: new Color(metal).multiplyScalar(.88).getHex(), roughness: .42, metalness: .22, envMapIntensity: 1 },
+    roof:    { color: s.roofRgb ? hx(s.roofRgb) : new Color(metal).multiplyScalar(.88).getHex(), roughness: .42, metalness: .22, envMapIntensity: 1 },
     inner:   { color: 0xf3f0e8, roughness: .85, metalness: 0 },
     coreM:   { color: CORE_COL['минвата'], roughness: 1, metalness: 0 },
     coreP:   { color: CORE_COL['пенопласт'], roughness: 1, metalness: 0 },
     steel:   { color: 0x353b43, roughness: .5, metalness: .55, envMapIntensity: .8 },
     steelL:  { color: 0x8c9298, roughness: .4, metalness: .7, envMapIntensity: 1 },
-    trim:    { color: 0x3b3f45, roughness: .5, metalness: .4 },
+    trim:    { color: s.trimRgb ? hx(s.trimRgb) : 0x3b3f45, roughness: .5, metalness: .4 },
     concrete:{ color: 0xcfc9bd, roughness: .95, metalness: 0 },
     concreteD:{ color: 0xa39c8d, roughness: .95, metalness: 0 },
     soil:    { color: 0xb4a78e, roughness: 1, metalness: 0 },

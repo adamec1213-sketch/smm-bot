@@ -114,6 +114,35 @@
     </div>
   </section>
 
+  <section class="card" id="v3extra">
+    <h2>Дополнительно для 3D-просмотра</h2>
+    <div class="hint" style="margin-bottom:12px">Эти поля меняют только картинку справа. На цену и заявку они не влияют.</div>
+    <div class="grid3">
+      <div><label class="f">Цвет кровли</label><select id="v_roof"><option value="">как у стен</option></select></div>
+      <div><label class="f">Цвет доборов</label><select id="v_trim"><option value="">графит (стандарт)</option></select></div>
+      <div><label class="f">Витражи, шт.</label><input type="number" id="v_vit" value="0" min="0" max="10" inputmode="numeric"></div>
+    </div>
+    <label class="check" style="margin-top:14px"><input type="checkbox" id="v_light" checked><span>Линейные светильники под фермами</span></label>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="v_mez"><span>Антресоль (второй уровень внутри)</span></label>
+    <div class="grid3" style="margin-top:8px">
+      <div><label class="f">Длина антресоли, м</label><input type="number" id="v_mez_len" value="12" min="3" max="100" inputmode="decimal"></div>
+      <div><label class="f">Ширина, м (0 = на всю)</label><input type="number" id="v_mez_wid" value="0" min="0" max="36" inputmode="decimal"></div>
+      <div><label class="f">Отметка пола, м</label><input type="number" id="v_mez_h" value="3" min="2.5" max="10" inputmode="decimal"></div>
+    </div>
+    <label class="check" style="margin-top:14px"><input type="checkbox" id="v_bal"><span>Балкон (консольная площадка снаружи)</span></label>
+    <div class="grid3" style="margin-top:8px">
+      <div><label class="f">Стена</label><select id="v_bal_wall"><option value="S">Передняя длинная</option><option value="N">Задняя длинная</option><option value="E">Торец у ворот</option><option value="W">Дальний торец</option></select></div>
+      <div><label class="f">Длина, м</label><input type="number" id="v_bal_len" value="6" min="2" max="60" inputmode="decimal"></div>
+      <div><label class="f">Вылет, м</label><input type="number" id="v_bal_pr" value="2" min="1.2" max="6" inputmode="decimal"></div>
+      <div><label class="f">Отметка пола, м</label><input type="number" id="v_bal_h" value="3.5" min="2.5" max="12" inputmode="decimal"></div>
+      <div><label class="f">Сдвиг вдоль стены, м</label><input type="number" id="v_bal_u" value="0" min="-150" max="150" inputmode="decimal"></div>
+    </div>
+    <div class="grid3" style="margin-top:14px">
+      <div><label class="f">Перегородки внутри, шт.</label><select id="v_part"><option value="0">нет</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      <div><label class="f">Лифт</label><select id="v_lift"><option value="0">нет</option><option value="1">снаружи, стеклянная шахта</option><option value="2">снаружи, глухая шахта</option></select></div>
+    </div>
+  </section>
+
   </div>
 
   <!-- ===== ПАНЕЛИ ===== -->
