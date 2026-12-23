@@ -24,9 +24,9 @@ export function wallTable(L, W) {
   };
 }
 // габаритный ящик проёма в мире (для рамки редактирования)
-export function itemBox(WT, wi, c, w, h, t) {
-  const k = WT[wi], d = t + 0.5;
-  return k.ax === 'x' ? { x: c, y: h / 2, z: k.out * (Math.abs(k.fix) - t / 2 + 0.0), sx: w, sy: h, sz: d } : { x: k.out * (Math.abs(k.fix) - t / 2), y: h / 2, z: c, sx: d, sy: h, sz: w };
+export function itemBox(WT, wi, c, w, h, t, y0) {
+  const k = WT[wi], d = t + 0.5; y0 = y0 || 0;
+  return k.ax === 'x' ? { x: c, y: y0 + h / 2, z: k.out * (Math.abs(k.fix) - t / 2 + 0.0), sx: w, sy: h, sz: d } : { x: k.out * (Math.abs(k.fix) - t / 2), y: y0 + h / 2, z: c, sx: d, sy: h, sz: w };
 }
 
 // ---------- кран ----------
@@ -43,7 +43,7 @@ function buildCrane(s, c, st) {
     else { bx(par, m, tw, h - 2 * tf, len, x, y, z); bx(par, m, bw, tf, len, x, y + h / 2 - tf / 2, z); bx(par, m, bw, tf, len, x, y - h / 2 + tf / 2, z); }
   };
   const bridge = s.crane === 'bridge', tn = s.craneT || 3.2;
-  const xa = -L / 2 + t + 1.5, xb = L / 2 - t - 1.5;
+  const xb = L / 2 - t - 1.5, xa = Math.min(xb - 1, c.xmin != null ? Math.max(-L / 2 + t + 1.5, c.xmin + 0.3) : -L / 2 + t + 1.5);
   const zr = bridge ? W / 2 - t - 0.35 : Math.max(1, W / 2 - t - 1.1);
   const gh2 = (bridge ? 0.65 : 0.26) + tn * (bridge ? 0.03 : 0.016);
   const Hlow = Math.min(prof(zr), prof(-zr));
@@ -190,10 +190,10 @@ export function buildModel(s, st) {
   }
 
   // --- раскладка ворот и дверей (можно переставлять мышью) ---
-  const LAY = st.layout, liftX = clamp(L / 2 - 4, -L / 2 + 2, L / 2 - 2), notes = [];
+  const LAY = st.layout, liftWi = s.liftWall === 'S' ? 'S' : 'N', liftS = clamp(s.liftS || 2.1, 1.6, 3), liftX = clamp(s.liftU || 0, -L / 2 + liftS, L / 2 - liftS), liftBad = !!(s.lift && liftWi === 'S' && ext && ex1 + 0.2 > liftX - liftS / 2 && ex0 - 0.2 < liftX + liftS / 2), notes = [];
   const okPos = (it, wi, c) => {
-    if (it.kind === 'vit' && (wi === 'E' || wi === 'W')) return false;
-    if (s.lift && wi === 'N' && c + it.w / 2 > liftX - 1.4 && c - it.w / 2 < liftX + 1.4) return false;
+    if ((it.kind === 'vit' || it.kind === 'win1') && (wi === 'E' || wi === 'W')) return false;
+    if (s.lift && !liftBad && wi === liftWi && c + it.w / 2 > liftX - liftS / 2 - 0.3 && c - it.w / 2 < liftX + liftS / 2 + 0.3) return false;
     const w = WT[wi], hw = it.w / 2, lim = w.u1 - t - 0.45;
     if (c - hw < -lim || c + hw > lim) return false;
     const a = c - hw - 0.15, b = c + hw + 0.15;
@@ -203,14 +203,15 @@ export function buildModel(s, st) {
     return true;
   };
   const nearest = (it, wi, c0) => { const kmax = Math.ceil(2 * WT[wi].u1 / 0.1); for (let k = 0; k <= kmax; k++) for (const sg of (k ? [1, -1] : [1])) { const c = c0 + sg * k * 0.1; if (okPos(it, wi, c)) return c; } return null; };
-  const gl = LAY.filter(i => i.kind === 'gate'), dl = LAY.filter(i => i.kind === 'door'), vl = LAY.filter(i => i.kind === 'vit');
+  const gl = LAY.filter(i => i.kind === 'gate'), dl = LAY.filter(i => i.kind === 'door'), vl = LAY.filter(i => i.kind === 'vit'), wl = LAY.filter(i => i.kind === 'win1');
   const trim = (list, n) => { while (list.length > n) { const it = list.pop(); LAY.splice(LAY.indexOf(it), 1); if (it.manual && st.parked.length < 40) st.parked.push(it); } };
-  trim(gl, gN); trim(dl, s.doors); trim(vl, s.vits || 0);
+  trim(gl, gN); trim(dl, s.doors); trim(vl, s.vits || 0); trim(wl, s.win1 || 0);
   const mk = kind => { const i = st.parked.findIndex(q => q.kind === kind); if (i >= 0) return st.parked.splice(i, 1)[0]; return { id: ++st.uid, kind, wall: kind === 'gate' ? 'E' : 'S', c: 0, manual: false }; };
+  while (wl.length < (s.win1 || 0)) { const it = mk('win1'); LAY.push(it); wl.push(it); }
   while (vl.length < (s.vits || 0)) { const it = mk('vit'); LAY.push(it); vl.push(it); }
   while (gl.length < gN) { const it = mk('gate'); LAY.push(it); gl.push(it); }
   while (dl.length < s.doors) { const it = mk('door'); LAY.push(it); dl.push(it); }
-  LAY.forEach(it => { it.w = it.kind === 'gate' ? gw : it.kind === 'vit' ? 3 : 0.9; it.h = it.kind === 'gate' ? gh : it.kind === 'vit' ? Math.max(1.2, Math.min(3.2, H - 0.8)) : dh; it.placed = false; });
+  LAY.forEach(it => { it.w = it.kind === 'gate' ? gw : it.kind === 'vit' ? 3 : it.kind === 'win1' ? clamp(s.win1W || 1.5, 0.6, 4) : 0.9; it.h = it.kind === 'gate' ? gh : it.kind === 'vit' ? Math.max(1.2, Math.min(3.2, H - 0.8)) : it.kind === 'win1' ? Math.max(0.5, Math.min(1.4, H - 2.4)) : dh; it.y0 = it.kind === 'win1' ? Math.min(1.2, Math.max(0.8, H - 2.0 - it.h)) : 0; it.placed = false; });
   LAY.filter(i => i.manual).forEach(it => {   // желаемое место (dwall, dc) не теряется, даже если размеры временно меняются
     const wi = it.dwall || it.wall, lim = WT[wi].u1, c0 = clamp(it.dc != null ? it.dc : it.c, -lim, lim);
     if (okPos(it, wi, c0)) { it.wall = wi; it.c = c0; it.placed = true; }
@@ -224,6 +225,10 @@ export function buildModel(s, st) {
     const k = dl.indexOf(it), c0 = -L / 2 + 1.85 + (ext && !s.extSide ? eL + 0.6 : 0) + k * 1.8;
     for (const wi of ['S', 'N', 'E', 'W']) { const c = nearest(it, wi, wi === 'S' || wi === 'N' ? c0 : 0); if (c != null) { it.wall = wi; it.c = c; it.placed = true; break; } }
   });
+  wl.filter(i => !i.placed).forEach(it => {
+    const k = wl.indexOf(it), c0 = -L / 2 + 4 + k * 3.2;
+    for (const wi of ['S', 'N']) { const c = nearest(it, wi, c0); if (c != null) { it.wall = wi; it.c = c; it.placed = true; break; } }
+  });
   vl.filter(i => !i.placed).forEach(it => {
     const k = vl.indexOf(it), c0 = L / 2 - 3 - (ext && s.extSide ? eL + 0.6 : 0) - k * 3.5;
     for (const wi of ['S', 'N']) { const c = nearest(it, wi, c0); if (c != null) { it.wall = wi; it.c = c; it.placed = true; break; } }
@@ -231,7 +236,7 @@ export function buildModel(s, st) {
   const probe = (id, wi, c) => { const it = LAY.find(i => i.id === id); if (!it) return null; const n = nearest(it, wi, c);
     if (okPos(it, wi, c)) return { ok: true, c }; return n != null && Math.abs(n - c) < 3 ? { ok: true, c: n } : { ok: false, c }; };
   const items = LAY.filter(i => i.placed);
-  items.forEach(it => ops[it.wall].push({ a: it.c - it.w / 2, b: it.c + it.w / 2, y0: 0, y1: it.h, kind: it.kind, it }));
+  items.forEach(it => ops[it.wall].push({ a: it.c - it.w / 2, b: it.c + it.w / 2, y0: it.y0 || 0, y1: (it.y0 || 0) + it.h, kind: it.kind === 'win1' ? 'win' : it.kind, it }));
   Object.keys(ops).forEach(k => ops[k].sort((p, q) => p.a - q.a));
 
   // окна: лента вдоль длинных стен, площадь определяет размер и число
@@ -243,8 +248,8 @@ export function buildModel(s, st) {
     const wh = Math.max(0.5, Math.min(H - wz0 - 0.35, H * 0.45, pa / ww));
     const place1 = (wi, n) => { const list = ops[wi]; for (let i = 0; i < n; i++) { const cx = -L / 2 + L * (i + 1) / (n + 1), a = cx - ww / 2, b = cx + ww / 2;
       if (wi === 'S' && hitExt(a, b)) continue;
-      if (wi === 'N' && s.lift && b > liftX - 1.4 && a < liftX + 1.4) continue;
-      if (list.some(o => o.y0 === 0 && !(b < o.a - 0.2 || a > o.b + 0.2))) continue;
+      if (wi === liftWi && s.lift && !liftBad && b > liftX - liftS / 2 - 0.3 && a < liftX + liftS / 2 + 0.3) continue;
+      if (list.some(o => (o.y0 === 0 || o.it) && !(b < o.a - 0.2 || a > o.b + 0.2))) continue;
       list.push({ a, b, y0: wz0, y1: wz0 + wh, kind: 'win' }); } list.sort((p, q) => p.a - q.a); };
     place1('S', nf); place1('N', nb);
   }
@@ -459,7 +464,7 @@ export function buildModel(s, st) {
   if (s.bal) {
     const wi = ({ S: 'S', N: 'N', E: 'E', W: 'W' })[s.balWall] || 'S', w = WT[wi], bl = Math.max(2, Math.min(s.balL || 6, 2 * w.u1 - 2)), bp = Math.max(1.2, Math.min(s.balP || 2, 6)), bh = Math.max(2.5, Math.min(s.balH || 3.5, H - 0.8)), bu = clamp(s.balU || 0, -w.u1 + bl / 2 + 0.5, w.u1 - bl / 2 - 0.5);
     const px = v => w.ax === 'x' ? 0 : w.fix + w.out * v, pz = v => w.ax === 'x' ? w.fix + w.out * v : 0, B = (mat, u, v, y, du, dv, dy, rx, rz) => w.ax === 'x' ? box('props', mat, u, y, pz(v), du, dy, dv, rx, 0, rz) : box('props', mat, px(v), y, u, dv, dy, du, rx, 0, rz);
-    const blocked = ops[wi].some(o => o.y1 > bh - 0.5 && o.y0 < bh + 1.2 && o.b > bu - bl / 2 - 0.2 && o.a < bu + bl / 2 + 0.2) || (wi === 'S' && ext && ex1 > bu - bl / 2 && ex0 < bu + bl / 2) || (wi === 'N' && s.lift && liftX + 1.4 > bu - bl / 2 && liftX - 1.4 < bu + bl / 2);
+    const blocked = ops[wi].some(o => o.y1 > bh - 0.5 && o.y0 < bh + 1.2 && o.b > bu - bl / 2 - 0.2 && o.a < bu + bl / 2 + 0.2) || (wi === 'S' && ext && ex1 > bu - bl / 2 && ex0 < bu + bl / 2) || (wi === liftWi && s.lift && !liftBad && liftX + liftS / 2 + 0.3 > bu - bl / 2 && liftX - liftS / 2 - 0.3 < bu + bl / 2);
     if (blocked) notes.push('Балкон не поставлен: на этом месте ворота, дверь, пристройка или лифт. Сдвиньте балкон или выберите другую стену.'); else {
     B('concrete', bu, bp / 2 + t / 2, bh, bl, bp, 0.16, 0, 0);
     for (let i = 0; i < 3; i++) B('steelL', bu - bl / 2 + 0.3 + (bl - 0.6) * i / 2, bp / 2 + t / 2, bh - 0.26, 0.14, bp, 0.3);
@@ -472,18 +477,21 @@ export function buildModel(s, st) {
     for (let i = 0; i <= Math.ceil(bl / 1.3); i++) B('yellow', bu - bl / 2 + bl * i / Math.ceil(bl / 1.3), bp + t / 2, bh + 0.58, 0.05, 0.05, 1.05);
     [-1, 1].forEach(sd => B('yellow', bu + sd * bl / 2, bp + t / 2, bh + 0.58, 0.05, 0.05, 1.05));
   }}
-  if (s.parts > 0 && fx.length >= 3) { const ph = Math.max(2.5, Math.min(4, H - 0.9)), used = new Set();
+  if (s.parts > 0 && fx.length >= 3) { const ph = Math.max(2.5, Math.min(4, H - 0.9, s.crane && s.crane !== 'none' ? H - (s.crane === 'bridge' ? 3.4 : 1.8) : 9)), used = new Set();
     for (let k = 1; k <= s.parts; k++) { const ii = Math.max(1, Math.min(fx.length - 2, Math.round(k * (fx.length - 1) / (s.parts + 1)))); if (used.has(ii)) continue; used.add(ii); const x = fx[ii];
       const za = -zi + 0.2, zb = zi - 0.2, gp = 0.5;
       box('props', 'white', x, ph / 2, (za - gp) / 2, 0.1, ph, -gp - za); box('props', 'white', x, ph / 2, (zb + gp) / 2, 0.1, ph, zb - gp); box('props', 'white', x, (ph + 2.1) / 2, 0, 0.1, ph - 2.1, 2 * gp);
       box('props', 'door', x, 1.05, 0, 0.05, 2.1, 1.0); } }
   if (s.lift) {
-    const wi = 'N', w = WT[wi], lx = liftX, lz = w.fix - 1.2 - t / 2, sh = H + 0.9, gl2 = s.lift === 1;
-    if (gl2) { [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => box('props', 'steelL', lx + a * 1.0, sh / 2, lz + b * 1.0, 0.16, sh, 0.16));
-      [[0, -1, 2, 0.03], [0, 1, 2, 0.03], [-1, 0, 0.03, 2], [1, 0, 0.03, 2]].forEach(([a, b, sx, sz]) => { if (b === 1 && 0) return; box('props', 'glass', lx + a * 1.0, sh / 2, lz + b * 1.0, sx, sh - 0.2, sz); });
-      for (let y = 1; y < sh; y += 1.5) [[0, -1, 2, 0.1], [0, 1, 2, 0.1], [-1, 0, 0.1, 2], [1, 0, 0.1, 2]].forEach(([a, b, sx, sz]) => box('props', 'steelL', lx + a * 1.0, y, lz + b * 1.0, sx, 0.06, sz)); }
-    else box('props', 'trim', lx, sh / 2, lz, 2.1, sh, 2.1);
-    box('props', 'trim', lx, sh + 0.08, lz, 2.3, 0.16, 2.3); box('props', 'steelL', lx, 1.1, lz, 1.2, 2.0, 1.2); box('props', 'dark', lx, 1.0, w.fix - 0.1 - t / 2, 1.1, 2.1, 0.05);
+    const w = WT[liftWi], lx = liftX, hs = liftS / 2, lz = w.fix + w.out * (hs + 0.1 + t / 2), sh = H + 0.9, gl2 = s.lift === 1;
+    if (liftBad) notes.push('Лифт не поставлен: на этом месте пристройка. Сдвиньте лифт или выберите другую стену.');
+    else {
+      if (gl2) { [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => box('props', 'steelL', lx + a * hs, sh / 2, lz + b * hs, 0.16, sh, 0.16));
+        [[0, -1, liftS, 0.03], [0, 1, liftS, 0.03], [-1, 0, 0.03, liftS], [1, 0, 0.03, liftS]].forEach(([a, b, sx, sz]) => box('props', 'glass', lx + a * hs, sh / 2, lz + b * hs, sx, sh - 0.2, sz));
+        for (let y = 1; y < sh; y += 1.5) [[0, -1, liftS, 0.1], [0, 1, liftS, 0.1], [-1, 0, 0.1, liftS], [1, 0, 0.1, liftS]].forEach(([a, b, sx, sz]) => box('props', 'steelL', lx + a * hs, y, lz + b * hs, sx, 0.06, sz)); }
+      else box('props', 'trim', lx, sh / 2, lz, liftS, sh, liftS);
+      box('props', 'trim', lx, sh + 0.08, lz, liftS + 0.2, 0.16, liftS + 0.2); box('props', 'steelL', lx, 1.1, lz, liftS * 0.55, 2.0, liftS * 0.55); box('props', 'dark', lx, 1.0, w.fix + w.out * (t / 2 + 0.05), 1.1, 2.1, 0.05);
+    }
   }
 
   // --- фундамент ---
@@ -594,7 +602,7 @@ export function buildModel(s, st) {
   // --- кран-балка / мостовой кран ---
   let craneObj = null;
   if (s.crane === 'beam' || s.crane === 'bridge') {
-    craneObj = buildCrane(s, { L, W, t, prof, fx }, st);
+    craneObj = buildCrane(s, { L, W, t, prof, fx, xmin: s.mez ? ix0 : null }, st);
     if (st.cs.cfz == null || st.cs.cfx == null) { st.cs.cfx = 0.18; st.cs.cfz = aisleZ ? clamp(aisleZ / Math.max(0.5, craneObj.userData.api.zmax), -0.9, 0.9) : 0; }
     if (!craneObj.userData.api.canLoad) st.cs.load = false;
     craneObj.userData.api.update(st.cs); extras.add(craneObj);

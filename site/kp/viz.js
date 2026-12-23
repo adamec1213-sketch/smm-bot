@@ -39,7 +39,7 @@ function readState(){
     vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
     mez: $('v_mez').checked, mezL: numv('v_mez_len', 12, 3, 100), mezW: numv('v_mez_wid', 0, 0, 36), mezH: numv('v_mez_h', 3, 2.5, 10),
     bal: $('v_bal').checked, balWall: $('v_bal_wall').value, balL: numv('v_bal_len', 6, 2, 60), balP: numv('v_bal_pr', 2, 1.2, 6), balH: numv('v_bal_h', 3.5, 2.5, 12), balU: numv('v_bal_u', 0, -150, 150),
-    parts: Math.round(numv('v_part', 0, 0, 4)), lift: +$('v_lift').value || 0
+    parts: Math.round(numv('v_part', 0, 0, 4)), lift: +$('v_lift').value || 0, liftWall: $('v_lift_wall').value, liftU: numv('v_lift_u', 0, -150, 150), liftS: numv('v_lift_s', 2.1, 1.6, 3), win1: Math.round(numv('v_win1', 0, 0, 30)), win1W: numv('v_win1w', 1.5, 0.6, 4)
   };
 }
 const nums = ['wG','wM','wA','wL','ext','extL','extD','extH','extSide','L','W','H','slabT','slab','pag','piles','mono','pilesN','win'];
@@ -321,6 +321,18 @@ function init3d(){
       else if (a === 'crane') c.demoCrane();
       else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
     if (typeof PANEL_OPTS !== 'undefined') ['v_roof', 'v_trim'].forEach(id => { const el = $(id); PANEL_OPTS.colors.forEach(c => { const o = document.createElement('option'); o.value = c[0]; o.textContent = 'RAL ' + c[0] + ' — ' + c[1]; el.appendChild(o); }); });
+    // Место под результат расчёта (его считает Google Таблица владельца). Формат данных:
+    // RSKCalcResult({ metalT: 18.4, panelsM2: 1240, concreteM3: 62, priceRub: 4120000, priceVisible: false })
+    // Цена показывается только при priceVisible: true (после ввода контактов). Без данных блок скрыт.
+    window.RSKCalcResult = d => {
+      const el = $('v3calc'); if (!el) return;
+      if (!d) { el.hidden = true; el.textContent = ''; return; }
+      const f = (n, u) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' ' + u;
+      const cell = (k, val) => { const c = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = val; c.append(a, b); return c; };
+      el.textContent = '';
+      el.append(cell('Металл', f(d.metalT, 'т')), cell('Панели', f(d.panelsM2, 'м²')), cell('Бетон', f(d.concreteM3, 'м³')), cell('Цена', d.priceVisible ? f(d.priceRub, '₽') : 'после ввода контактов'));
+      el.hidden = false;
+    };
     const stopAll = () => c.craneHold('', false); window.addEventListener('blur', stopAll); document.addEventListener('visibilitychange', stopAll);
     $('v3full').addEventListener('click', () => setFull(true));
     $('v3x').addEventListener('click', () => setFull(false));

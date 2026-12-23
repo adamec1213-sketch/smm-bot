@@ -28,6 +28,7 @@
         <button type="button" data-a="grab" id="v3grab">Взять / поставить груз</button><button type="button" data-a="crane" id="v3crane">Показать работу</button></div>
     </div>
     <div class="v3note" id="v3note" hidden></div>
+    <div class="v3calc" id="v3calc" hidden></div>
     <ul class="viz-caps" id="viz_caps"></ul>
     <div class="hint">Схема примерная: меняется вместе с полями слева. Точный расчёт — в коммерческом предложении.</div>
   </aside>
@@ -140,6 +141,13 @@
     <div class="grid3" style="margin-top:14px">
       <div><label class="f">Перегородки внутри, шт.</label><select id="v_part"><option value="0">нет</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
       <div><label class="f">Лифт</label><select id="v_lift"><option value="0">нет</option><option value="1">снаружи, стеклянная шахта</option><option value="2">снаружи, глухая шахта</option></select></div>
+      <div><label class="f">Стена лифта</label><select id="v_lift_wall"><option value="N">Задняя длинная</option><option value="S">Передняя длинная</option></select></div>
+      <div><label class="f">Положение, м (0 = центр)</label><input type="number" id="v_lift_u" value="0" min="-150" max="150" inputmode="decimal"></div>
+      <div><label class="f">Размер шахты, м</label><input type="number" id="v_lift_s" value="2.1" min="1.6" max="3" step="0.1" inputmode="decimal"></div>
+    </div>
+    <div class="grid3" style="margin-top:14px">
+      <div><label class="f">Окна по одному, шт.</label><input type="number" id="v_win1" value="0" min="0" max="30" inputmode="numeric"></div>
+      <div><label class="f">Ширина окна, м</label><input type="number" id="v_win1w" value="1.5" min="0.6" max="4" step="0.1" inputmode="decimal"></div>
     </div>
   </section>
 

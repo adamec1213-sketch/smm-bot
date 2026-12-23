@@ -151,8 +151,8 @@ export function create(box) {
     if (a.truss !== b.truss) o.push('truss', 'roof');
     if (a.ext !== b.ext || a.extL !== b.extL || a.extD !== b.extD || a.extH !== b.extH || a.extSide !== b.extSide) o.push('ext');
     if (a.crane !== b.crane || a.craneT !== b.craneT) o.push('crane');
-    if (a.use !== b.use || ['mez', 'mezL', 'mezW', 'mezH', 'bal', 'balWall', 'balL', 'balP', 'balH', 'balU', 'parts', 'lift', 'lights'].some(k => a[k] !== b[k])) o.push('props', 'lights');
-    if (a.vits !== b.vits) o.push('windows');
+    if (a.use !== b.use || ['mez', 'mezL', 'mezW', 'mezH', 'bal', 'balWall', 'balL', 'balP', 'balH', 'balU', 'parts', 'lift', 'liftWall', 'liftU', 'liftS', 'lights'].some(k => a[k] !== b[k])) o.push('props', 'lights');
+    if (a.vits !== b.vits || a.win1 !== b.win1 || a.win1W !== b.win1W) o.push('windows');
     return o;
   }
   const colorChanged = (a, b) => a.wallThk !== b.wallThk || a.roofThk !== b.roofThk || a.core !== b.core || String(a.rgb) !== String(b.rgb) || String(a.roofRgb) !== String(b.roofRgb) || String(a.trimRgb) !== String(b.trimRgb);
@@ -323,7 +323,7 @@ export function create(box) {
     clearGroup(editLayer); editLayer.visible = editOn;
     if (!editOn || !model) return;
     model.items.forEach(it => {
-      const b = itemBox(model.WT, it.wall, it.c, it.w, it.h, model.t), on = it.id === sel, hv = it.id === hoverId;
+      const b = itemBox(model.WT, it.wall, it.c, it.w, it.h, model.t, it.y0), on = it.id === sel, hv = it.id === hoverId;
       const g = new Group(), m = new Mesh(unit, new MeshBasicMaterial({ color: 0xe8b04a, transparent: true, opacity: on ? 0.42 : hv ? 0.3 : 0.16, depthTest: false })); m.renderOrder = 990;
       const e = new LineSegments(unitE, on ? lineSel : lineMat); e.renderOrder = 991; g.add(m, e); placeBox(g, b); editLayer.add(g);
     });
@@ -332,7 +332,7 @@ export function create(box) {
   const rayOf = e => { const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray; };
   function itemAt(rc) {
     let best = null, bt = 1e9;
-    model.items.forEach(it => { const b = itemBox(model.WT, it.wall, it.c, it.w, it.h, model.t); bb.min.set(b.x - b.sx / 2, 0, b.z - b.sz / 2); bb.max.set(b.x + b.sx / 2, b.sy, b.z + b.sz / 2);
+    model.items.forEach(it => { const b = itemBox(model.WT, it.wall, it.c, it.w, it.h, model.t, it.y0); bb.min.set(b.x - b.sx / 2, b.y - b.sy / 2, b.z - b.sz / 2); bb.max.set(b.x + b.sx / 2, b.y + b.sy / 2, b.z + b.sz / 2);
       const h = rc.ray.intersectBox(bb, tv); if (h) { const d = h.distanceTo(rc.ray.origin); if (d < bt) { bt = d; best = it; } } });
     return best;
   }
@@ -346,7 +346,7 @@ export function create(box) {
     return best;
   }
   const lay = id => st.layout.find(i => i.id === id);
-  function info(it) { return it ? (it.kind === 'gate' ? 'Ворота' : it.kind === 'vit' ? 'Витраж' : 'Дверь') + ' ' + (+it.w.toFixed(1)) + ' м. Тяните мышью по стене или на другую стену.' : ''; }
+  function info(it) { return it ? (it.kind === 'gate' ? 'Ворота' : it.kind === 'vit' ? 'Витраж' : it.kind === 'win1' ? 'Окно' : 'Дверь') + ' ' + (+it.w.toFixed(1)) + ' м. Тяните мышью по стене или на другую стену.' : ''; }
   cv.addEventListener('pointerdown', e => {
     cv.focus({ preventScroll: true });
     if (!editOn || !model) return;
@@ -366,7 +366,7 @@ export function create(box) {
     const c0 = w.u + (w.wall === drag.wall ? drag.off : 0), r = model.probe(drag.id, w.wall, c0);
     drag.tgt = r ? { wall: w.wall, c: r.c, ok: r.ok } : null;
     if (ghost) { editLayer.remove(ghost); clearGroup(ghost); } cv.style.cursor = 'grabbing';
-    if (drag.tgt) { ghost = ghostBox(drag.tgt.ok); placeBox(ghost, itemBox(model.WT, drag.tgt.wall, drag.tgt.c, it.w, it.h, model.t)); editLayer.add(ghost); }
+    if (drag.tgt) { ghost = ghostBox(drag.tgt.ok); placeBox(ghost, itemBox(model.WT, drag.tgt.wall, drag.tgt.c, it.w, it.h, model.t, it.y0)); editLayer.add(ghost); }
     if (onInfo) onInfo(drag.tgt && !drag.tgt.ok ? 'Сюда нельзя: мешают другой проём, колонна, пристройка или край стены.' : info(it));
     ask();
   });
@@ -374,7 +374,7 @@ export function create(box) {
     if (!drag) return; const d = drag; drag = null; controls.enabled = true; cv.style.cursor = '';
     try { cv.releasePointerCapture(e.pointerId); } catch (x) {}
     if (ghost) { editLayer.remove(ghost); clearGroup(ghost); ghost = null; }
-    if (e.type !== 'pointercancel' && d.moved && d.tgt && d.tgt.ok) { const it = lay(d.id); if (it && (it.wall !== d.tgt.wall || Math.abs(it.c - d.tgt.c) > 0.02)) { it.wall = d.tgt.wall; it.c = d.tgt.c; it.dwall = d.tgt.wall; it.dc = d.tgt.c; it.manual = true; set(cur, { quiet: true }); if (onInfo) onInfo('Готово: ' + (it.kind === 'gate' ? 'ворота' : 'дверь') + ' переставлены.'); return; } }
+    if (e.type !== 'pointercancel' && d.moved && d.tgt && d.tgt.ok) { const it = lay(d.id); if (it && (it.wall !== d.tgt.wall || Math.abs(it.c - d.tgt.c) > 0.02)) { it.wall = d.tgt.wall; it.c = d.tgt.c; it.dwall = d.tgt.wall; it.dc = d.tgt.c; it.manual = true; set(cur, { quiet: true }); if (onInfo) onInfo('Готово: ' + (it.kind === 'gate' ? 'ворота' : it.kind === 'vit' ? 'витраж' : it.kind === 'win1' ? 'окно' : 'дверь') + ' переставлено.'); return; } }
     refreshEdit();
   };
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
