@@ -131,7 +131,7 @@ export function create(box) {
   function setBounds(s) {
     const f = model.foot, fk = [s.L, s.W, s.ext ? model.eD : 0, cutOn].concat([f.x0, f.x1, f.z0, f.z1]).join();
     if (fk !== groundKey) { groundKey = fk; rebuildGround(f); }
-    controls.maxDistance = Math.max(s.L, s.W * 1.3, s.H * 2) * 3.5 + 30; scene.fog.density = Math.min(0.0016, 0.6 / controls.maxDistance);
+    controls.maxDistance = Math.max(s.L, s.W * 1.3, s.H * 2) * 3.5 + 30; scene.fog.density = studio ? 0 : Math.min(0.0016, 0.6 / controls.maxDistance);
     const d = Math.max(s.L, s.W) * 0.8 + 10;
     const sd = studio ? studioDir : sunDir; sun.position.set(sd.x * d * 1.6, sd.y * d * 1.6, sd.z * d * 1.6); sun.target.position.set(0, 0, 0);
     const c = sun.shadow.camera; c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.near = 1; c.far = d * 5; c.updateProjectionMatrix();

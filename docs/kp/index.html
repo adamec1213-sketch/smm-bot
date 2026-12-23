@@ -811,11 +811,8 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
     <div><label class="f">Тип ворот</label><select id="a_gtype"><option value="sectional">Секционные (уходят вверх под потолок)</option><option value="swing">Распашные</option><option value="slide">Откатные</option><option value="roll">Рулонные</option></select></div>
   </div>
   </div>
-  </section>
 
 
-
-  </div>
 
   <!-- ===== ПАНЕЛИ ===== -->
   <section class="card hidden" data-pane="panel">
@@ -1966,7 +1963,6 @@ hints();
   var LET = 'АБВГДЕЖИКЛМНПРСТУ';
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
   var fmt = function (x, d) { return (x == null || !isFinite(x)) ? '—' : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: d == null ? 1 : d }); };
-  var PRJ = 'proekt konstruktora';
   var BYC = 'по проекту конструктора';
 
   /* ---------- примитивы ---------- */
@@ -2062,7 +2058,7 @@ hints();
     g.az.forEach(function (z, j) { b += Rc(X(z) - cw / 2, Y(g.H), cw, g.H * fb.k, { fill: '#2b3037', w: 0.2 }) + Rc(X(z) - 2.5 * cw, Y(0), 5 * cw, 0.5 * fb.k * 0.4, { fill: GRY, w: 0.2 }); });
     for (var i = 0; i < g.n; i++) { var za = g.az[i], zb = g.az[i + 1], pts; if (g.roof === 'gable') pts = [[X(za), Y(g.H)], [X((za + zb) / 2), Y(g.H + g.rise)], [X(zb), Y(g.H)]]; else if (g.roof === 'mono') pts = [[X(za), Y(g.H)], [X(zb), Y(g.H + g.rise)]]; else pts = [[X(za), Y(g.H)], [X(zb), Y(g.H)]]; b += Pl(pts, { c: '#2b3037', w: Math.max(0.8, 0.28 * fb.k)}); }
     if (s.crane !== 'none') { var cy = g.H - 1.6; b += Ln(X(0) + cw, Y(cy), X(g.W) - cw, Y(cy), BORD, 0.8) + T(X(g.W / 2), Y(cy) - 2, 'кран ' + fmt(s.craneT) + ' т, подкрановая балка — ' + BYC, { a: 'middle', sz: 2.8, fill: BORD }); }
-    if (s.mez) { var mh = s.mezH; b += Ln(X(0), Y(mh), X(Math.min(g.W, s.mezW || g.W)), Y(mh), GOLD, 1.2) + T(X(1), Y(mh) - 1.5, 'антресоль +' + fmt(mh) + ' м', { sz: 2.8, fill: GOLD }); }
+    if (s.mez) { var mh = Math.min(s.mezH, g.H - 1.8); b += Ln(X(0), Y(mh), X(Math.min(g.W, s.mezW || g.W)), Y(mh), GOLD, 1.2) + T(X(1), Y(mh) - 1.5, 'антресоль +' + fmt(mh) + ' м', { sz: 2.8, fill: GOLD }); }
     b += dimH(X(0), X(g.W), Y(0), fmt(g.W) + ' м', 12) + dimV(Y(0), Y(g.H), X(0), 'H=' + fmt(g.H) + ' м', -10) + dimV(Y(0), Y(g.ridgeH), X(g.W), 'коньок +' + fmt(g.ridgeH, 2) + ' м', 12);
     g.az.forEach(function (z, j) { b += bubble(X(z), Y(0) + 24, LET[j] || String(j + 1)); b += T(X(z) + 1.8, Y(g.H / 2), j === 0 || j === g.n ? 'К1' : 'К2', { sz: 2.8, fill: BORD, b: 1 }); });
     b += T(X(g.sp / 2), Y(g.H + g.rise) - 3, 'Р1', { sz: 2.8, fill: BORD, b: 1, a: 'middle' });
@@ -2138,6 +2134,7 @@ hints();
     add('С1', 'Связи', BYC, null, null, m('braces'));
     add('Пр1', 'Обрамление проёмов', BYC, null, null, m('opening_frames'));
     if (D.s.crane !== 'none') add('КБ1', 'Подкрановые балки', BYC, null, null, m('crane'));
+    var rawT = g.raw && g.raw.metalT != null ? g.raw.metalT * 1000 : null; if (rawT != null && rawT - tot > 1) add('Доп.', 'Антресоль, этажи, пристройка, балкон', BYC, null, null, rawT - tot);
     return { rows: rows, total: tot, nCol: nCol, nRaf: nRaf, lCol: lCol, lRaf: lRaf };
   }
 
@@ -2149,7 +2146,7 @@ hints();
     // план
     var fb = fitBox(g.L, g.W, x0 + 18, y0 + 30, BW - 36, BH - 54), X = function (m) { return fb.ox + m * fb.k; }, Z = function (m) { return fb.oy + (g.W - m) * fb.k; };
     var b = T(14, 30, 'План на отм. 0,000', { sz: 5, b: 1 }) + Rc(X(0), Z(g.W), g.L * fb.k, g.W * fb.k, { w: 0.8 }) + Rc(X(th), Z(g.W - th), (g.L - 2 * th) * fb.k, (g.W - 2 * th) * fb.k, { w: 0.3, c: GRY });
-    var place = function (it) { var w = it.w, c = it.c, cxm, czm, horiz; if (it.wall === 'S') { cxm = g.L / 2 + c; czm = 0; horiz = true; } else if (it.wall === 'N') { cxm = g.L / 2 + c; czm = g.W; horiz = true; } else if (it.wall === 'E') { cxm = g.L; czm = g.W / 2 + c; horiz = false; } else { cxm = 0; czm = g.W / 2 + c; horiz = false; } return { cx: cxm, cz: czm, h: horiz, w: w }; };
+    var place = function (it) { var w = it.w, c = it.c, cxm, czm, horiz; if (it.wall === 'S') { cxm = g.L / 2 + c; czm = 0; horiz = true; } else if (it.wall === 'N') { cxm = g.L / 2 + c; czm = g.W; horiz = true; } else if (it.wall === 'E') { cxm = g.L; czm = g.W / 2 - c; horiz = false; } else { cxm = 0; czm = g.W / 2 - c; horiz = false; } return { cx: cxm, cz: czm, h: horiz, w: w }; };
     items.forEach(function (it) { var p = place(it), col = it.kind === 'gate' ? BORD : it.kind === 'door' ? GOLD : '#3b7fb0';
       if (p.h) b += Rc(X(p.cx - p.w / 2), Z(p.cz) - 1.2, p.w * fb.k, 2.4, { fill: '#fff', c: col, w: 0.8 }) + T(X(p.cx), Z(p.cz) + (it.wall === 'S' ? 7 : -4), nums[it.id], { a: 'middle', sz: 3, fill: col, b: 1 });
       else b += Rc(X(p.cx) - 1.2, Z(p.cz + p.w / 2), 2.4, p.w * fb.k, { fill: '#fff', c: col, w: 0.8 }) + T(X(p.cx) + (it.wall === 'E' ? 5 : -5), Z(p.cz) + 1, nums[it.id], { a: 'middle', sz: 3, fill: col, b: 1 }); });
@@ -2164,10 +2161,10 @@ hints();
       var side = tag === 'front'; var top = side ? (g.roof === 'mono' ? [[0, g.H], [len, g.H + g.sp * g.n * g.t * 0 + g.rise * g.n]] : [[0, g.H], [len, g.H]]) : null;
       if (side) o += Pl([[XX(0), YY(0)], [XX(0), YY(g.H)], [XX(len), YY(g.H)], [XX(len), YY(0)]], { w: 0.8 }); else { var pp = [[XX(0), YY(0)], [XX(0), YY(g.H)]]; for (var k = 0; k < g.n; k++) { var za = g.az[k], zb = g.az[k + 1]; if (g.roof === 'gable') pp.push([XX((za + zb) / 2), YY(g.H + g.rise)], [XX(zb), YY(g.H)]); else if (g.roof === 'mono') pp.push([XX(zb), YY(g.H + g.rise)], [XX(zb), YY(g.H)]); else pp.push([XX(zb), YY(g.H)]); } pp.push([XX(len), YY(0)], [XX(0), YY(0)]); o += Pl(pp, { w: 0.8 }); }
       o += Ln(XX(-2), YY(0), XX(len + 2), YY(0), '#211F24', 0.7) + T(XX(len) + 3, YY(0) + 1, '±0,000', { sz: 2.6 }) + T(XX(len) + 3, YY(g.H) + 1, '+' + fmt(g.H, 2), { sz: 2.6 });
-      items.filter(function (it) { return it.wall === wallName; }).forEach(function (it) { var cc = (len / 2) + it.c, col = it.kind === 'gate' ? BORD : it.kind === 'door' ? GOLD : '#3b7fb0'; o += Rc(XX(cc - it.w / 2), YY((it.y0 || 0) + it.h), it.w * kk, it.h * kk, { c: col, w: 0.7, fill: it.kind === 'gate' || it.kind === 'door' ? 'none' : '#dbeaf4' }) + T(XX(cc), YY((it.y0 || 0) + it.h) - 1.5, nums[it.id], { a: 'middle', sz: 2.8, fill: col, b: 1 }); });
+      items.filter(function (it) { return it.wall === wallName; }).forEach(function (it) { var cc = (len / 2) + ((wallName === 'E' || wallName === 'N') ? -it.c : it.c), col = it.kind === 'gate' ? BORD : it.kind === 'door' ? GOLD : '#3b7fb0'; o += Rc(XX(cc - it.w / 2), YY((it.y0 || 0) + it.h), it.w * kk, it.h * kk, { c: col, w: 0.7, fill: it.kind === 'gate' || it.kind === 'door' ? 'none' : '#dbeaf4' }) + T(XX(cc), YY((it.y0 || 0) + it.h) - 1.5, nums[it.id], { a: 'middle', sz: 2.8, fill: col, b: 1 }); });
       return o + dimH(XX(0), XX(len), YY(0), fmt(len) + ' м', 9);
     };
-    b = T(14, 30, 'Фасады', { sz: 5, b: 1 }) + wallEl('Фасад по оси А (юг)', g.L, 'S', 24, 50, 180, 90, 'front') + wallEl('Фасад по оси Г (север)', g.L, 'N', 224, 50, 180, 90, 'front') + wallEl('Торцевой фасад (восток)', g.W, 'E', 24, 160, 180, 80, 'end') + wallEl('Торцевой фасад (запад)', g.W, 'W', 224, 160, 180, 80, 'end');
+    b = T(14, 30, 'Фасады', { sz: 5, b: 1 }) + wallEl('Фасад по оси А (юг)', g.L, 'S', 24, 50, 180, 90, 'front') + wallEl('Фасад по оси ' + (LET[g.n] || 'В') + ' (север)', g.L, 'N', 224, 50, 180, 90, 'front') + wallEl('Торцевой фасад (восток)', g.W, 'E', 24, 160, 180, 80, 'end') + wallEl('Торцевой фасад (запад)', g.W, 'W', 224, 160, 180, 80, 'end');
     sh.push(['Фасады', b]);
     // кровля
     fb = fitBox(g.L, g.W, x0 + 18, y0 + 30, BW - 36, BH - 54); X = function (m) { return fb.ox + m * fb.k; }; Z = function (m) { return fb.oy + (g.W - m) * fb.k; };
@@ -2178,9 +2175,9 @@ hints();
     // ведомость
     var r = g.raw || {}, e = r.envelope || {};
     var cats = [['Ворота', 'gate', 'В'], ['Двери', 'door', 'Д'], ['Окна', 'win1', 'О'], ['Витражи', 'vit', 'Вт']], rowsV = [];
-    items.forEach(function (it) { rowsV.push([nums[it.id], it.kind === 'gate' ? 'Ворота' : it.kind === 'door' ? 'Дверь' : it.kind === 'vit' ? 'Витраж' : 'Окно', fmt(it.w, 2) + ' × ' + fmt(it.h, 2) + ' м', ({ S: 'ось А', N: 'ось Г', E: 'торец 1', W: 'торец 2' })[it.wall] || it.wall, (it.y0 ? 'низ +' + fmt(it.y0, 2) + ' м' : '—')]); });
-    b = T(14, 30, 'Ведомость проёмов и отделки', { sz: 5, b: 1 }) + table(14, 36, [['Марка', 24], ['Тип', 40], ['Размер', 50], ['Стена', 36], ['Примечание', 40]], rowsV.length ? rowsV : [['—', 'проёмов нет', '', '', '']], { rh: 7, sz: 3 });
-    var y2 = 36 + 7 * (Math.max(rowsV.length, 1) + 1) + 10;
+    items.forEach(function (it) { rowsV.push([nums[it.id], it.kind === 'gate' ? 'Ворота' : it.kind === 'door' ? 'Дверь' : it.kind === 'vit' ? 'Витраж' : 'Окно', fmt(it.w, 2) + ' × ' + fmt(it.h, 2) + ' м', ({ S: 'ось А', N: 'ось ' + (LET[g.n] || 'В'), E: 'торец 1', W: 'торец 2' })[it.wall] || it.wall, (it.y0 ? 'низ +' + fmt(it.y0, 2) + ' м' : '—')]); });
+    b = T(14, 30, 'Ведомость проёмов и отделки', { sz: 5, b: 1 }) + table(14, 36, [['Марка', 24], ['Тип', 40], ['Размер', 50], ['Стена', 36], ['Примечание', 40]], (rowsV.length > 24 ? rowsV.slice(0, 24).concat([['…', 'ещё ' + (rowsV.length - 24) + ' поз.', '', '', 'см. 3D-модель']]) : rowsV).length ? (rowsV.length > 24 ? rowsV.slice(0, 24).concat([['…', 'ещё ' + (rowsV.length - 24) + ' поз.', '', '', 'см. 3D-модель']]) : rowsV) : [['—', 'проёмов нет', '', '', '']], { rh: 7, sz: 3 });
+    var y2 = 36 + 7 * (Math.max(Math.min(rowsV.length, 25), 1) + 1) + 10;
     b += T(14, y2, 'Ограждающие конструкции', { sz: 4, b: 1 }) + table(14, y2 + 4, [['Элемент', 90], ['Значение', 100]], [['Стеновые панели', s.wallThk + ' мм, ' + s.core + ', цвет ' + (s.ralName || '—')], ['Кровельные панели', s.roofThk + ' мм, ' + s.core], ['Площадь стен (нетто)', e.wallNetM2 != null ? fmt(e.wallNetM2, 0) + ' м²' : '—'], ['Площадь кровли', e.roofM2 != null ? fmt(e.roofM2, 0) + ' м²' : '—'], ['Оконные, дверные, ворота', (items.length) + ' шт.'], ['Утепление, пароизоляция, примыкания', BYC]], { rh: 7, sz: 3 });
     sh.push(['Ведомость', b]);
     return sh;
@@ -2197,21 +2194,21 @@ hints();
     if (s.piles) { g.ax.forEach(function (m) { g.az.forEach(function (z) { b += Ci(X(m), Z(z), Math.max(1.6, 0.14 * fb.k), { fill: '#7b7f84' }); }); }); b += T(X(g.L / 2), Z(g.W / 2), 'Винтовые сваи: количество и глубина — ' + BYC, { a: 'middle', sz: 3.4, fill: BORD }); }
     else { g.ax.forEach(function (m) { g.az.forEach(function (z) { b += Rc(X(m) - fs / 2, Z(z) - fs / 2, fs, fs, { fill: '#d9d3c6', w: 0.4 }) + Rc(X(m) - 1.1, Z(z) - 1.1, 2.2, 2.2, { fill: '#2b3037', w: 0.1 }); }); }); g.ax.forEach(function (m, i) { if (i === 0) b += T(X(m) + fs / 2 + 1, Z(0) - 3, 'Ф1', { sz: 3, fill: BORD, b: 1 }); }); }
     if (f.plinth > 0) b += Rc(X(0) - 1, Z(g.W) - 1, g.L * fb.k + 2, g.W * fb.k + 2, { c: '#211F24', w: 0.9 }) + T(X(g.L) - 2, Z(g.W) - 4, 'цоколь h=' + fmt(f.plinth, 2) + ' м', { a: 'end', sz: 2.8 });
-    b += dimH(X(0), X(g.L), Z(0), fmt(g.L) + ' м', 14) + dimV(Z(g.W), Z(0), X(0), fmt(g.W) + ' м', -22) + T(14, 244, s.piles ? 'Сваи — ' + BYC + '.' : 'Фундаменты стаканного типа под колонны (размеры ориентировочные: 1,0 × 1,0 м), арматура — ' + BYC + '.', { sz: 3 });
+    b += dimH(X(0), X(g.L), Z(0), fmt(g.L) + ' м', 14) + dimV(Z(g.W), Z(0), X(0), fmt(g.W) + ' м', -22) + T(14, 244, s.piles ? 'Сваи — ' + BYC + '.' : 'Фундаменты под колонны: тип и размеры — ' + ((r.foundations && r.foundations.type) ? r.foundations.type + ', уточняет конструктор; арматура — ' : 'уточняет конструктор; арматура — ') + BYC + '.', { sz: 3 });
     sh.push(['План фундаментов', b]);
     // разрез по полу/цоколю
     b = T(14, 30, 'Разрез: цоколь, плита пола, фундамент', { sz: 5, b: 1 });
-    var ox = 90, oy = 60, k = 40, slab = (s.slab ? s.slabT : 0) / 1000, ph = f.plinth || 0.3, fd = Math.max(1, f.frost);
-    var Y = function (m) { return oy + (1.2 - m) * k; }, XX = function (m) { return ox + m * k; };
+    var ox = 90, oy = 60, k = 40, slab = (s.slab ? s.slabT : 0) / 1000, ph = f.plinth, fd = f.frost, fdv = Math.max(0.6, f.frost);
+    var Y = function (m) { return oy + (1.2 - m) * (k * 0.8); }, XX = function (m) { return ox + m * k; };
     b += Rc(XX(0), Y(0.0), 4 * k, fd * k * 0.0, {});
     b += Ln(XX(-1.5), Y(0), XX(5.5), Y(0), '#211F24', 0.8) + T(XX(5.6), Y(0) + 1, '±0,000', { sz: 3 });
-    b += Rc(XX(0.0), Y(0), 0.6 * k, 0.9 * k, { fill: '#d9d3c6' }) + Rc(XX(-0.2), Y(-0.9), 1.0 * k, 0.5 * k, { fill: '#d9d3c6' });
-    b += Rc(XX(0.6), Y(ph) , 0.0001, 0, {});
-    if (slab > 0) b += Rc(XX(0.6), Y(0), 4 * k, slab * k * 2, { fill: '#e2dccf' }) + T(XX(2.6), Y(0) + slab * k * 4 + 5, 'плита пола, ' + fmt(slab * 1000, 0) + ' мм', { a: 'middle', sz: 3.2 });
+    if (!s.piles) b += Rc(XX(0.0), Y(0), 0.6 * k, 0.9 * k * 0.8, { fill: '#d9d3c6' }) + Rc(XX(-0.2), Y(-0.9), 1.0 * k, 0.5 * k * 0.8, { fill: '#d9d3c6' }); else b += T(XX(0), Y(-0.5), 'винтовые сваи — ' + BYC, { sz: 3, fill: BORD });
+    if (ph > 0) b += Rc(XX(0.0), Y(ph), 0.6 * k, ph * k * 0.8, { fill: '#cfc8b8' });
+        if (slab > 0) b += Rc(XX(0.6), Y(0), 4 * k, slab * k * 2, { fill: '#e2dccf' }) + T(XX(2.6), Y(0) + slab * k * 4 + 5, 'плита пола, ' + fmt(slab * 1000, 0) + ' мм (толщина вне масштаба)', { a: 'middle', sz: 3.2 });
     else b += T(XX(2.6), Y(0) + 9, 'пол — ' + s.floorName, { a: 'middle', sz: 3.2 });
-    b += Ln(XX(-1.5), Y(-fd), XX(5.5), Y(-fd), BORD, 0.4, '3 1.5') + T(XX(5.6), Y(-fd) + 1, 'глубина промерзания ' + fmt(fd, 2) + ' м', { sz: 2.8, fill: BORD });
-    b += T(XX(0.3), Y(ph) - 3, ph > 0 ? 'цоколь ' + fmt(ph, 2) + ' м × ' + fmt(f.plinthW * 1000, 0) + ' мм' : 'без цоколя', { sz: 3 }) + T(XX(0.3), Y(-0.9) + 17, 'фундамент под колонну', { sz: 3 });
-    b += para(14, 150, ['Основание, подготовка (щебень, песок), гидроизоляция, деформационные швы —', BYC + '.', 'Класс бетона и арматура — ' + BYC + '.'], { sz: 3.2 });
+    b += Ln(XX(-1.5), Y(-fdv), XX(5.5), Y(-fdv), BORD, 0.4, '3 1.5') + T(XX(5.6), Y(-fdv) + 1, 'глубина промерзания ' + fmt(fd, 2) + ' м', { sz: 2.8, fill: BORD });
+    b += T(XX(0.3), Y(Math.max(ph, 0)) - 3, ph > 0 ? 'цоколь ' + fmt(ph, 2) + ' м × ' + fmt(f.plinthW * 1000, 0) + ' мм' : 'без цоколя', { sz: 3 }) + T(XX(0.3), Y(-0.9) + 17, 'фундамент под колонну', { sz: 3 });
+    b += para(14, 205, ['Основание, подготовка (щебень, песок), гидроизоляция, деформационные швы —', BYC + '.', 'Класс бетона и арматура — ' + BYC + '.'], { sz: 3.2 });
     sh.push(['Разрез', b]);
     // спецификация
     b = T(14, 30, 'Ведомость объёмов бетона (предварительная)', { sz: 5, b: 1 }) + table(14, 36, [['Позиция', 100], ['Объём / масса', 80], ['Примечание', 90]], [
@@ -2222,16 +2219,16 @@ hints();
 
   /* ---------- антресоль ---------- */
   function mezSheets(D, ctx) {
-    var g = geom(D), s = D.s, f = D.f, sh = [], x0 = 14, y0 = 24, BW = 392, BH = 215, ml = s.mezL, mw = s.mezW || s.W;
+    var g = geom(D), s = D.s, f = D.f, sh = [], x0 = 14, y0 = 24, BW = 392, BH = 215, ml = Math.min(s.mezL, s.L), mw = Math.min(s.mezW || s.W, s.W);
     var fb = fitBox(ml, mw, x0 + 18, y0 + 30, BW - 36, BH - 54), X = function (m) { return fb.ox + m * fb.k; }, Z = function (m) { return fb.oy + (mw - m) * fb.k; };
-    var nx = Math.max(1, Math.round(ml / 6)), nz = Math.max(1, Math.round(mw / 6)), b = T(14, 30, 'Антресоль: план на отм. +' + fmt(s.mezH) + ' м', { sz: 5, b: 1 }) + Rc(X(0), Z(mw), ml * fb.k, mw * fb.k, { w: 0.8 });
+    var nx = Math.max(1, Math.round(ml / 6)), nz = Math.max(1, Math.round(mw / 6)), b = T(14, 30, 'Антресоль: план на отм. +' + fmt(Math.min(s.mezH, s.H - 1.8)) + ' м', { sz: 5, b: 1 }) + Rc(X(0), Z(mw), ml * fb.k, mw * fb.k, { w: 0.8 });
     for (var i = 0; i <= nx; i++) b += Ln(X(ml * i / nx), Z(mw), X(ml * i / nx), Z(0), GOLD, 0.5) + bubble(X(ml * i / nx), Z(mw) - 8, String(i + 1));
     for (var j = 0; j <= nz; j++) b += Ln(X(0), Z(mw * j / nz), X(ml), Z(mw * j / nz), '#2b3037', 0.7) + bubble(X(0) - 8, Z(mw * j / nz), LET[j] || String(j + 1));
     for (i = 0; i <= nx; i++) for (j = 0; j <= nz; j++) b += Rc(X(ml * i / nx) - 1.4, Z(mw * j / nz) - 1.4, 2.8, 2.8, { fill: '#211F24' });
     b += dimH(X(0), X(ml), Z(0), fmt(ml) + ' м', 10) + dimV(Z(mw), Z(0), X(0), fmt(mw) + ' м', -14) + T(14, 244, 'Нагрузка на перекрытие ' + fmt(f.mezLoad, 0) + ' кг/м². Шаг колонн ≈ 6 м; балки, настил, лестница — ' + BYC + '.', { sz: 3 });
     sh.push(['План антресоли', b]);
     var ar = ml * mw, raw = D.calc && D.calc.result;
-    b = T(14, 30, 'Антресоль: данные', { sz: 5, b: 1 }) + table(14, 36, [['Параметр', 100], ['Значение', 100]], [['Длина × ширина', fmt(ml) + ' × ' + fmt(mw) + ' м'], ['Отметка перекрытия', '+' + fmt(s.mezH) + ' м'], ['Площадь', fmt(ar, 0) + ' м²'], ['Нормативная нагрузка', fmt(f.mezLoad, 0) + ' кг/м²'], ['Колонн (ориентировочно)', String((nx + 1) * (nz + 1)) + ' шт.'], ['Балки, настил, лестница', BYC]], { rh: 8, sz: 3.2 });
+    b = T(14, 30, 'Антресоль: данные', { sz: 5, b: 1 }) + table(14, 36, [['Параметр', 100], ['Значение', 100]], [['Длина × ширина', fmt(ml) + ' × ' + fmt(mw) + ' м'], ['Отметка перекрытия', '+' + fmt(Math.min(s.mezH, s.H - 1.8)) + ' м'], ['Площадь', fmt(ar, 0) + ' м²'], ['Нормативная нагрузка', fmt(f.mezLoad, 0) + ' кг/м²'], ['Колонн (ориентировочно)', String((nx + 1) * (nz + 1)) + ' шт.'], ['Балки, настил, лестница', BYC]], { rh: 8, sz: 3.2 });
     sh.push(['Данные', b]);
     return sh;
   }

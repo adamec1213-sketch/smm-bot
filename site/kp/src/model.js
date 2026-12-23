@@ -432,7 +432,7 @@ export function buildModel(s, st) {
       if (k % 2 === 0) pbox(0, my, mzz, 0.1, 0.38, 0.03, -ang); }   // рёбра жёсткости
   }
   const frameGeo = mergeGeometries(parts);
-  fx.forEach(x => [-1, 1].forEach(sd => { box('found', 'concrete', x, 0.17, sd * zi, 0.6, 0.34, 0.6); box('truss', 'steelL', x, 0.36, sd * zi, 0.46, 0.04, 0.4); }));   // подколонники и опорные плиты
+  fx.forEach(x => [-1, 1].forEach(sd => { if (!s.piles) box('found', 'concrete', x, 0.17, sd * zi, 0.6, 0.34, 0.6); box('truss', 'steelL', x, 0.36, sd * zi, 0.46, 0.04, 0.4); }));   // подколонники и опорные плиты
   const frameMat = matFor('steel', s);
   const inst = new InstancedMesh(frameGeo, frameMat, fx.length); inst.castShadow = true; inst.receiveShadow = true;
   const o3 = new Object3D(); fx.forEach((x, i) => { o3.position.set(x, 0, 0); o3.updateMatrix(); inst.setMatrixAt(i, o3.matrix); });
