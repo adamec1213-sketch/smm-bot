@@ -69,7 +69,7 @@ export function create(box) {
 
   let model = null, cur = null, dirty = true, opaque = true, gatesOpen = false, anim = null, env = null, raf = 0;
   let onCrane = null, onInfo = null, onEditState = null;
-  const st = { gatesOpen: false, layout: [], uid: 0, cs: { fx: 0.35, fz: 0, len: 3, load: false, cfx: null, cfz: null } };
+  const st = { gatesOpen: false, layout: [], parked: [], uid: 0, cs: { fx: 0.35, fz: 0, len: 3, load: false, cfx: null, cfz: null } };
   // непрерывные действия: ходьба по клавишам и ручное управление краном
   const keys = new Set(), hold = { x: 0, z: 0, l: 0 }, vel = { x: 0, z: 0, l: 0 };
   let last = 0, busy = false, editOn = false, sel = null, drag = null, hoverId = null;
@@ -120,7 +120,7 @@ export function create(box) {
   function setBounds(s) {
     const f = model.foot, fk = [s.L, s.W, s.ext ? model.eD : 0, cutOn].concat([f.x0, f.x1, f.z0, f.z1]).join();
     if (fk !== groundKey) { groundKey = fk; rebuildGround(f); }
-    controls.maxDistance = Math.max(s.L, s.W * 1.3, s.H * 2) * 3.5 + 30;
+    controls.maxDistance = Math.max(s.L, s.W * 1.3, s.H * 2) * 3.5 + 30; scene.fog.density = Math.min(0.0016, 0.6 / controls.maxDistance);
     const d = Math.max(s.L, s.W) * 0.8 + 10;
     sun.position.set(sunDir.x * d * 1.6, sunDir.y * d * 1.6, sunDir.z * d * 1.6); sun.target.position.set(0, 0, 0);
     const c = sun.shadow.camera; c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.near = 1; c.far = d * 5; c.updateProjectionMatrix();
@@ -232,15 +232,15 @@ export function create(box) {
   const outside = () => view('out');
   let locked = null;
   function setCompact(on) {   // мини-окно на телефоне: только вращение вбок, страница прокручивается
-    if (on) { const p = controls.getPolarAngle(); locked = [controls.minPolarAngle, controls.maxPolarAngle]; controls.minPolarAngle = controls.maxPolarAngle = p; controls.enableZoom = false; controls.enablePan = false; controls.rotateSpeed = 0.6; }
+    if (on) { const p = 1.19; locked = [controls.minPolarAngle, controls.maxPolarAngle]; controls.minPolarAngle = controls.maxPolarAngle = p; controls.enableZoom = false; controls.enablePan = false; controls.rotateSpeed = 0.6; }
     else if (locked) { controls.minPolarAngle = locked[0]; controls.maxPolarAngle = locked[1]; locked = null; controls.enableZoom = true; controls.enablePan = true; controls.rotateSpeed = 1; }
     ask();
   }
   function toggleWalls() { opaque = !opaque; applyOpaque(); return !opaque; }
   function toggleGates() {
     gatesOpen = !gatesOpen; const to = gatesOpen ? 1 : 0;
-    if (model) { const from = model.leaves.map(l => l.userData.p || 0);
-      run(900, v => { model.leaves.forEach((l, i) => { l.userData.p = lerp(from[i], to, v); l.userData.apply(l.userData.p); }); ask(); }); }
+    if (model) { const ls = model.leaves, from = ls.map(l => l.userData.p || 0);
+      run(900, v => { if (model.leaves !== ls) return; ls.forEach((l, i) => { l.userData.p = lerp(from[i], to, v); l.userData.apply(l.userData.p); }); ask(); }, () => { st.gatesOpen = gatesOpen; if (model.leaves !== ls) model.leaves.forEach(l => { l.userData.p = to; l.userData.apply(to); }); ask(); }); }
     return gatesOpen;
   }
 
@@ -251,7 +251,7 @@ export function create(box) {
   function moveTo(fxT, fzT, lenT, ms, done) {
     const cs = st.cs, a = apiOf(); if (!a) return done && done();
     const f0 = cs.fx, z0 = cs.fz, l0 = cs.len; busy = true;
-    runE(ms, ease2, v => { cs.fx = lerp(f0, fxT, v); cs.fz = lerp(z0, fzT, v); cs.len = lerp(l0, lenT, v); a.update(cs); ask(); }, () => { busy = false; done && done(); });
+    runE(ms, ease2, v => { cs.fx = lerp(f0, fxT, v); cs.fz = lerp(z0, fzT, v); cs.len = lerp(l0, lenT, v); const a2 = apiOf(); if (a2) a2.update(cs); ask(); }, () => { busy = false; done && done(); });
   }
   function craneGrab(done) {
     const a = apiOf(), cs = st.cs; if (!a || busy) return;
@@ -259,10 +259,10 @@ export function create(box) {
     const carry = Math.max(0.45, a.lenLoad - 0.7);
     if (!cs.load) {
       if (onInfo) onInfo('Кран едет к грузу…');
-      moveTo(cs.cfx, cs.cfz, Math.min(cs.len, a.lenLoad - 0.3), 1500, () => moveTo(cs.cfx, cs.cfz, a.lenLoad, 1000, () => { cs.load = true; a.update(cs); ask(); if (onInfo) onInfo('Груз взят. Везите кнопками или стрелками.'); moveTo(cs.fx, cs.fz, carry, 800, () => { done && done(); }); }));
+      moveTo(cs.cfx, cs.cfz, Math.min(cs.len, a.lenLoad - 0.3), 1500, () => moveTo(cs.cfx, cs.cfz, a.lenLoad, 1000, () => { cs.load = true; (apiOf() || a).update(cs); ask(); if (onInfo) onInfo('Груз взят. Везите кнопками или стрелками.'); moveTo(cs.fx, cs.fz, carry, 800, () => { done && done(); }); }));
     } else {
       if (onInfo) onInfo('Опускаю груз…');
-      moveTo(cs.fx, cs.fz, a.lenLoad, 1200, () => { cs.load = false; cs.cfx = cs.fx; cs.cfz = cs.fz; a.update(cs); ask(); if (onInfo) onInfo('Груз поставлен на пол.'); moveTo(cs.fx, cs.fz, Math.max(0.6, a.lenLoad - 1.2), 800, () => { done && done(); }); });
+      moveTo(cs.fx, cs.fz, a.lenLoad, 1200, () => { cs.load = false; cs.cfx = cs.fx; cs.cfz = cs.fz; (apiOf() || a).update(cs); ask(); if (onInfo) onInfo('Груз поставлен на пол.'); moveTo(cs.fx, cs.fz, Math.max(0.6, a.lenLoad - 1.2), 800, () => { done && done(); }); });
     }
   }
   function demoCrane() {
@@ -318,7 +318,8 @@ export function create(box) {
     if (!editOn || !model) return;
     const rc = rayOf(e), it = itemAt(rc);
     if (!it) { sel = null; refreshEdit(); if (onInfo) onInfo(''); return; }
-    const w0 = wallAt(rc); sel = it.id; drag = { id: it.id, wall: it.wall, off: w0 && w0.wall === it.wall ? it.c - w0.u : 0, tgt: null };
+    const w0 = wallAt(rc); if (!w0 || w0.wall !== it.wall) { sel = null; refreshEdit(); return; }
+    sel = it.id; drag = { id: it.id, wall: it.wall, off: it.c - w0.u, tgt: null, sx: e.clientX, sy: e.clientY, moved: false };
     controls.enabled = false; try { cv.setPointerCapture(e.pointerId); } catch (x) {}
     if (onInfo) onInfo(info(it)); refreshEdit(); e.preventDefault();
   }, true);
@@ -326,6 +327,7 @@ export function create(box) {
     if (!editOn || !model) return;
     const rc = rayOf(e);
     if (!drag) { const it = itemAt(rc), id = it ? it.id : null; if (id !== hoverId) { hoverId = id; cv.style.cursor = id ? 'grab' : ''; refreshEdit(); } return; }
+    if (!drag.moved) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return; drag.moved = true; }
     const w = wallAt(rc); if (!w) return; const it = lay(drag.id); if (!it) return;
     const c0 = w.u + (w.wall === drag.wall ? drag.off : 0), r = model.probe(drag.id, w.wall, c0);
     drag.tgt = r ? { wall: w.wall, c: r.c, ok: r.ok } : null;
@@ -338,7 +340,7 @@ export function create(box) {
     if (!drag) return; const d = drag; drag = null; controls.enabled = true; cv.style.cursor = '';
     try { cv.releasePointerCapture(e.pointerId); } catch (x) {}
     if (ghost) { editLayer.remove(ghost); clearGroup(ghost); ghost = null; }
-    if (e.type !== 'pointercancel' && d.tgt && d.tgt.ok) { const it = lay(d.id); if (it && (it.wall !== d.tgt.wall || Math.abs(it.c - d.tgt.c) > 0.02)) { it.wall = d.tgt.wall; it.c = d.tgt.c; it.manual = true; set(cur, { quiet: true }); if (onInfo) onInfo('Готово: ' + (it.kind === 'gate' ? 'ворота' : 'дверь') + ' переставлены.'); return; } }
+    if (e.type !== 'pointercancel' && d.moved && d.tgt && d.tgt.ok) { const it = lay(d.id); if (it && (it.wall !== d.tgt.wall || Math.abs(it.c - d.tgt.c) > 0.02)) { it.wall = d.tgt.wall; it.c = d.tgt.c; it.dwall = d.tgt.wall; it.dc = d.tgt.c; it.manual = true; set(cur, { quiet: true }); if (onInfo) onInfo('Готово: ' + (it.kind === 'gate' ? 'ворота' : 'дверь') + ' переставлены.'); return; } }
     refreshEdit();
   };
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
@@ -346,20 +348,22 @@ export function create(box) {
   function resetLayout() { st.layout.forEach(i => { i.manual = false; }); if (cur) set(cur, { quiet: true }); if (onInfo) onInfo('Ворота и двери расставлены как раньше.'); }
 
   // клавиатура: ходьба (WASD), кран (стрелки, Q/E, пробел) — когда окно модели в фокусе
-  const kn = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+  const KEYS = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ShiftLeft: 'Shift', ShiftRight: 'Shift' };
   cv.addEventListener('keydown', e => {
-    const k = kn(e), api = apiOf(); let used = true;
-    if (k === 'w' || k === 'a' || k === 's' || k === 'd' || k === 'Shift') keys.add(k);
-    else if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') { if (api) { craneHold({ ArrowLeft: 'x-', ArrowRight: 'x+', ArrowUp: 'z-', ArrowDown: 'z+' }[k], true); } else keys.add(k); }
-    else if (k === 'q' && api) craneHold('up', true); else if (k === 'e' && api) craneHold('down', true);
-    else if (k === ' ' && api) { if (!e.repeat) craneGrab(); } else used = false;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.code, api = apiOf(); let used = true;
+    if (KEYS[k]) keys.add(KEYS[k]);
+    else if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') { if (api) craneHold({ ArrowLeft: 'x-', ArrowRight: 'x+', ArrowUp: 'z-', ArrowDown: 'z+' }[k], true); else keys.add(k); }
+    else if (k === 'KeyQ' && api) craneHold('up', true); else if (k === 'KeyE' && api) craneHold('down', true);
+    else if (k === 'Space' && api) { if (!e.repeat) craneGrab(); } else used = false;
     if (used) { e.preventDefault(); ask(); }
   });
   cv.addEventListener('keyup', e => {
-    const k = kn(e); keys.delete(k); keys.delete('Shift') && 0;
-    if (k === 'ArrowLeft' || k === 'ArrowRight') { hold.x = 0; } else if (k === 'ArrowUp' || k === 'ArrowDown') { hold.z = 0; } else if (k === 'q' || k === 'e') hold.l = 0;
+    const k = e.code; if (KEYS[k]) keys.delete(KEYS[k]); keys.delete(k);
+    if (k === 'ArrowLeft' || k === 'ArrowRight') hold.x = 0; else if (k === 'ArrowUp' || k === 'ArrowDown') hold.z = 0; else if (k === 'KeyQ' || k === 'KeyE') hold.l = 0;
     ask();
   });
+  cv.addEventListener('webglcontextrestored', () => { const k = makeSky(renderer, sunDir); scene.background = k.background; scene.environment = k.env; ask(); });
   cv.addEventListener('blur', () => { keys.clear(); hold.x = hold.z = hold.l = 0; });
 
   return { set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,

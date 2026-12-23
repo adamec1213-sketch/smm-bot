@@ -295,13 +295,14 @@ function init3d(){
     const compact = () => mqc.matches && !box.classList.contains('full');
     const setFull = (on, fromPop) => { box.classList.toggle('full', on); document.documentElement.classList.toggle('viz-lock', on);
       try { if (on) history.pushState({ v3: 1 }, ''); else if (!fromPop && history.state && history.state.v3) history.back(); } catch (e) {}
+      if (!on) { const eb = $('v3edit'); if (eb && eb.classList.contains('on')) { c.edit(false); eb.classList.remove('on'); eb.textContent = 'Расставить ворота и двери'; $('v3reset').hidden = true; } }
       c.setCompact(compact()); setTimeout(() => { c.resize(); c.outside(); }, 60); };
     window.addEventListener('popstate', () => { if (box.classList.contains('full')) setFull(false, true); });
     (mqc.addEventListener ? mqc.addEventListener('change', () => c.setCompact(compact())) : 0); c.setCompact(compact());
     if (reduce) $('v3crane').remove();
     document.querySelectorAll('#v3bar .hold').forEach(b => { const cmd = b.dataset.h, off = () => c.craneHold(cmd, false);
       b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} c.craneHold(cmd, true); });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, off));
+      ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(ev => b.addEventListener(ev, off));
       b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) c.craneHold(cmd, true); } }); b.addEventListener('keyup', off); });
     $('v3bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
       if (a === 'out') c.outside(); else if (a === 'in') c.enter(); else if (a === 'top' || a === 'gate' || a === 'side') c.view(a);
@@ -312,6 +313,7 @@ function init3d(){
       else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
       else if (a === 'crane') c.demoCrane();
       else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
+    const stopAll = () => c.craneHold('', false); window.addEventListener('blur', stopAll); document.addEventListener('visibilitychange', stopAll);
     $('v3full').addEventListener('click', () => setFull(true));
     $('v3x').addEventListener('click', () => setFull(false));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('full')) setFull(false); });

@@ -200,16 +200,18 @@ export function buildModel(s, st) {
     if (w.ax === 'x') for (const x of fx) if (x > a - 0.1 && x < b + 0.1) return false;
     return true;
   };
-  const nearest = (it, wi, c0) => { for (let k = 0; k <= 420; k++) for (const sg of (k ? [1, -1] : [1])) { const c = c0 + sg * k * 0.1; if (okPos(it, wi, c)) return c; } return null; };
+  const nearest = (it, wi, c0) => { const kmax = Math.ceil(2 * WT[wi].u1 / 0.1); for (let k = 0; k <= kmax; k++) for (const sg of (k ? [1, -1] : [1])) { const c = c0 + sg * k * 0.1; if (okPos(it, wi, c)) return c; } return null; };
   const gl = LAY.filter(i => i.kind === 'gate'), dl = LAY.filter(i => i.kind === 'door');
-  const trim = (list, n) => { while (list.length > n) { const it = list.pop(); LAY.splice(LAY.indexOf(it), 1); } };
+  const trim = (list, n) => { while (list.length > n) { const it = list.pop(); LAY.splice(LAY.indexOf(it), 1); if (it.manual && st.parked.length < 40) st.parked.push(it); } };
   trim(gl, gN); trim(dl, s.doors);
-  while (gl.length < gN) { const it = { id: ++st.uid, kind: 'gate', wall: 'E', c: 0, manual: false }; LAY.push(it); gl.push(it); }
-  while (dl.length < s.doors) { const it = { id: ++st.uid, kind: 'door', wall: 'S', c: 0, manual: false }; LAY.push(it); dl.push(it); }
+  const mk = kind => { const i = st.parked.findIndex(q => q.kind === kind); if (i >= 0) return st.parked.splice(i, 1)[0]; return { id: ++st.uid, kind, wall: kind === 'gate' ? 'E' : 'S', c: 0, manual: false }; };
+  while (gl.length < gN) { const it = mk('gate'); LAY.push(it); gl.push(it); }
+  while (dl.length < s.doors) { const it = mk('door'); LAY.push(it); dl.push(it); }
   LAY.forEach(it => { it.w = it.kind === 'gate' ? gw : 0.9; it.h = it.kind === 'gate' ? gh : dh; it.placed = false; });
-  LAY.filter(i => i.manual).forEach(it => {
-    if (okPos(it, it.wall, it.c)) it.placed = true;
-    else { const c = nearest(it, it.wall, it.c); if (c != null) { it.c = c; it.placed = true; } else it.manual = false; }
+  LAY.filter(i => i.manual).forEach(it => {   // желаемое место (dwall, dc) не теряется, даже если размеры временно меняются
+    const wi = it.dwall || it.wall, lim = WT[wi].u1, c0 = clamp(it.dc != null ? it.dc : it.c, -lim, lim);
+    if (okPos(it, wi, c0)) { it.wall = wi; it.c = c0; it.placed = true; }
+    else { const c = nearest(it, wi, c0); if (c != null) { it.wall = wi; it.c = c; it.placed = true; } }
   });
   gl.filter(i => !i.placed).forEach(it => {
     const k = gl.indexOf(it), c0 = -W / 2 + W * (k + 1) / (gl.length + 1);
@@ -334,7 +336,7 @@ export function buildModel(s, st) {
         g.position.set(xl + t / 2 + 0.07, 0, lz); slabs(g, G + 0.3, GH, 0, 0);
         const myR = lz + G / 2;
         let room = WT[wi].u1 - t - 0.3 - myR;
-        ops[wi].forEach(o => { if (o.it === it || o.y0 !== 0) return; const la = sg > 0 ? o.a : -o.b; if (la > myR - 0.01) room = Math.min(room, la - myR - 0.1); });
+        ops[wi].concat(wi === 'S' && ext ? [{ a: ex0 - 0.1, b: ex1 + 0.1, y0: 0 }] : []).forEach(o => { if (o.it === it || o.y0 !== 0) return; const la = sg > 0 ? o.a : -o.b; if (la > myR - 0.01) room = Math.min(room, la - myR - 0.1); });
         const trv = Math.max(0.3, Math.min(G + 0.25, room));
         g.userData.apply = p => { g.position.z = lz + p * trv; };
         fbox(f, sm, 0.06, 0.08, G + 0.3 + trv, xl + t / 2 + 0.1, GH + 0.12, lz + trv / 2);
@@ -485,10 +487,10 @@ export function buildModel(s, st) {
   let aisleZ = 0;
   const ix0 = -L / 2 + t + 0.6, ix1 = L / 2 - t - 0.6, iw = W / 2 - t - 0.6;
   const usable = Math.max(1, ix1 - ix0);
-  if (s.use === 'Склад') {
+  if (s.use === 'Склад' && usable > 12) {
     const rows = Math.max(1, Math.min(5, Math.floor((W - 4) / 5.5))), lv = Math.max(1, Math.min(4, Math.floor((H - 1) / 1.8)));
     if (rows === 1) aisleZ = Math.min(iw - 1, 3); else if (rows % 2) aisleZ = (-iw + 1.2 + (-iw + 1.2 + (2 * iw - 2.4) / (rows - 1))) / 2;
-    const x0 = ix0 + 1, x1 = Math.min(ix1 - 6, ix1), bays = Math.max(1, Math.min(40, Math.floor((x1 - x0) / 2.7)));
+    const x0 = ix0 + 1, x1 = Math.min(ix1 - 6, ix1), bays0 = Math.floor((x1 - x0) / 2.7), bays = Math.max(1, Math.min(40, Math.floor((x1 - x0) / 2.7)));
     const bl = Math.min(2.7, (x1 - x0) / bays);
     for (let r = 0; r < rows; r++) {
       const zc = rows === 1 ? 0 : -iw + 1.2 + (2 * iw - 2.4) * r / (rows - 1), rh = lv * 1.7 + 0.3;
@@ -541,6 +543,7 @@ export function buildModel(s, st) {
   if (s.crane === 'beam' || s.crane === 'bridge') {
     craneObj = buildCrane(s, { L, W, t, prof, fx }, st);
     if (st.cs.cfz == null || st.cs.cfx == null) { st.cs.cfx = 0.18; st.cs.cfz = aisleZ ? clamp(aisleZ / Math.max(0.5, craneObj.userData.api.zmax), -0.9, 0.9) : 0; }
+    if (!craneObj.userData.api.canLoad) st.cs.load = false;
     craneObj.userData.api.update(st.cs); extras.add(craneObj);
   }
 
