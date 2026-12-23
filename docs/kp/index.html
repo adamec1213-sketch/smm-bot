@@ -602,8 +602,8 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
     </div>
     <div class="v3bar" id="v3bar" hidden>
       <div class="v3row"><span class="v3lbl">Вид</span><button type="button" data-a="out">Снаружи</button><button type="button" data-a="in">Зайти внутрь</button><button type="button" data-a="top">Сверху</button><button type="button" data-a="gate">У ворот</button><button type="button" data-a="side">Вдоль стены</button><button type="button" data-a="front">Фасад</button><button type="button" data-a="end">Торец</button><button type="button" data-a="plan">План</button></div>
-      <div class="v3row"><span class="v3lbl">Модель</span><button type="button" data-a="walls">Прозрачные стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="cut">Фундамент в разрезе</button></div>
-      <div class="v3row"><span class="v3lbl">Чертёж</span><button type="button" data-a="frame">Только каркас</button><button type="button" data-a="axes">Оси</button><button type="button" data-a="marks">Марки</button></div>
+      <div class="v3row"><span class="v3lbl">Модель</span><button type="button" data-a="walls">Прозрачные стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="cut">Фундамент в разрезе</button><button type="button" data-a="pdir">Панели: вертикально</button></div>
+      <div class="v3row"><span class="v3lbl">Чертёж</span><button type="button" data-a="frame">Только каркас</button><button type="button" data-a="axes">Оси</button><button type="button" data-a="nodes">Узлы</button><button type="button" data-a="marks">Марки</button></div>
       <div class="v3row" id="v3rowe"><span class="v3lbl">Проёмы</span><button type="button" data-a="edit" id="v3edit">Расставить ворота и двери</button><button type="button" data-a="reset" id="v3reset" hidden>Расставить заново</button></div>
       <div class="v3row" id="v3rowc" hidden><span class="v3lbl">Кран</span>
         <button type="button" class="hold" data-h="x-">Вдоль ◀</button><button type="button" class="hold" data-h="x+">Вдоль ▶</button><button type="button" class="hold" data-h="z-">Поперёк ◀</button><button type="button" class="hold" data-h="z+">Поперёк ▶</button><button type="button" class="hold" data-h="up">Крюк ▲</button><button type="button" class="hold" data-h="down">Крюк ▼</button>
@@ -1980,11 +1980,12 @@ function init3d(){
       b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) c.craneHold(cmd, true); } }); b.addEventListener('keyup', off); });
     $('v3bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
       if (a === 'out') c.outside(); else if (a === 'in') c.enter(); else if (a === 'top' || a === 'gate' || a === 'side' || a === 'front' || a === 'end' || a === 'plan') c.view(a);
-      else if (a === 'frame' || a === 'axes' || a === 'marks') b.classList.toggle('on', c.toggleDraft(a));
+      else if (a === 'frame' || a === 'axes' || a === 'marks' || a === 'nodes') b.classList.toggle('on', c.toggleDraft(a));
       else if (a === 'cut') { const o = c.toggleCut(); b.classList.toggle('on', o); b.textContent = o ? 'Убрать разрез' : 'Фундамент в разрезе'; }
       else if (a === 'edit') { const o = c.edit(!b.classList.contains('on')); b.classList.toggle('on', o); b.textContent = o ? 'Готово' : 'Расставить ворота и двери'; $('v3reset').hidden = !o; if (o && !c.state().model.items.length) setNote('На модели пока нет ворот и дверей: добавьте их в полях слева.'); }
       else if (a === 'reset') c.resetLayout();
       else if (a === 'grab') c.craneGrab();
+      else if (a === 'pdir') { const o = c.setPanelDir(!b.classList.contains('on')); b.classList.toggle('on', o); b.textContent = o ? 'Панели: горизонтально' : 'Панели: вертикально'; }
       else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
       else if (a === 'crane') c.demoCrane();
       else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });

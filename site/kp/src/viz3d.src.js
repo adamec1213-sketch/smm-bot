@@ -3,7 +3,7 @@
 // Только показ: цен и расчёта здесь нет. Входные данные — объект состояния из viz.js (readState).
 import {
   Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, Color, Raycaster, Box3, Vector2, Vector3,
-  BoxGeometry, PlaneGeometry, Shape, Path, ShapeGeometry, DoubleSide, EdgesGeometry, LineSegments, LineBasicMaterial,
+  BoxGeometry, SphereGeometry, PlaneGeometry, Shape, Path, ShapeGeometry, DoubleSide, EdgesGeometry, LineSegments, LineBasicMaterial,
   MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, FogExp2,
   PCFShadowMap, SRGBColorSpace, ACESFilmicToneMapping
 } from 'three';
@@ -68,7 +68,7 @@ export function create(box) {
   controls.enableDamping = true; controls.dampingFactor = .12; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 0.4; controls.zoomSpeed = 1.1;
   controls.screenSpacePanning = true;
 
-  let draftOn = { axes: false, marks: false, frame: false }, draft = null;
+  let draftOn = { axes: false, marks: false, frame: false, nodes: false }, draft = null;
   let model = null, cur = null, dirty = true, opaque = true, gatesOpen = false, anim = null, env = null, raf = 0;
   let onCrane = null, onInfo = null, onEditState = null;
   const st = { gatesOpen: false, layout: [], parked: [], uid: 0, cs: { fx: 0.35, fz: 0, len: 3, load: false, cfx: null, cfz: null } };
@@ -165,7 +165,7 @@ export function create(box) {
   function applyOpaque() {
     if (!model) return;
     if (draft) { scene.remove(draft); draft.traverse(o => { if (o.userData && o.userData.dispose) o.userData.dispose(); if (o.geometry) o.geometry.dispose(); }); }
-    draft = makeDraft(model, cur); draft.userData.axes.visible = draftOn.axes; draft.userData.marks.visible = draftOn.marks; scene.add(draft);
+    draft = makeDraft(model, cur); draft.userData.axes.visible = draftOn.axes; draft.userData.marks.visible = draftOn.marks; draft.userData.nodes.visible = draftOn.nodes; scene.add(draft);
     model.group.traverse(o => { if (o.userData && ['walls', 'roof', 'ext', 'windows', 'doors', 'gates', 'gatePart'].includes(o.userData.cat)) o.visible = !draftOn.frame; });
     model.group.traverse(o => { if (o.isMesh && ['walls', 'roof', 'ext'].includes(o.userData.cat)) { const m = o.material; m.transparent = !opaque; m.opacity = opaque ? 1 : 0.13; m.depthWrite = opaque; o.castShadow = opaque; } });
     ask();
@@ -245,6 +245,27 @@ export function create(box) {
     ask();
   }
   function toggleDraft(k) { draftOn[k] = !draftOn[k]; if (k === 'frame' && draftOn[k]) { opaque = true; } applyOpaque(); if (onInfo && k === 'marks' && draftOn.marks) onInfo('Марки ориентировочные: профили и сечения не рассчитаны.'); return draftOn[k]; }
+  function setPanelDir(h) { st.panelH = !!h; if (cur) set(cur, { quiet: true }); return st.panelH; }
+  // клик по элементу: что это (названия ориентировочные)
+  const pick = new Raycaster(), mark = new Mesh(new SphereGeometry(0.2, 16, 12), new MeshBasicMaterial({ color: 0xa0742c, depthTest: false, transparent: true, opacity: 0.9 })); mark.renderOrder = 30; mark.visible = false; scene.add(mark);
+  let pd = null, markT = 0;
+  cv.addEventListener('pointerdown', e => { pd = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointerup', e => {
+    if (!pd || editOn || !model || Math.hypot(e.clientX - pd[0], e.clientY - pd[1]) > 5) return; pd = null;
+    const r = cv.getBoundingClientRect(); pick.setFromCamera(new Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    const hits = pick.intersectObject(model.group, true).filter(h => h.object.visible && h.object.isMesh && h.object.userData.cat && !['gatePart'].includes(h.object.userData.cat) || (h.object.isInstancedMesh));
+    const h = hits.find(q => !(q.object.material && q.object.material.opacity < 0.5 && q.object.material.transparent)); if (!h) return;
+    const c = h.object.userData.cat, p = h.point, s = cur, fx = model.fx; let k = 0, bd = 1e9; fx.forEach((x, i) => { if (Math.abs(x - p.x) < bd) { bd = Math.abs(x - p.x); k = i; } });
+    let t = '';
+    if (c === 'truss') {
+      if (!h.object.isInstancedMesh) t = Math.abs(p.z) > model.zi - 0.3 && p.y < 1.2 ? 'Связь по колоннам (С1)' : 'Прогон кровли (П1)';
+      else if (Math.abs(p.z) > model.zi - 0.35 && p.y < model.prof(p.z) - 0.4) t = 'Колонна К' + (k + 1) + (p.z < 0 ? 'А' : 'Б') + ' — стальной двутавр';
+      else t = (s.truss === 'reshetchatye' ? 'Ферма решётчатая Ф' : 'Балка (ригель) Б') + (k + 1) + ', шаг рам ' + (fx.length > 1 ? (+(fx[1] - fx[0]).toFixed(1)) : '—') + ' м';
+      t += '. Профиль ориентировочный.';
+    } else t = ({ walls: 'Стеновая сэндвич-панель ' + (s.wallThk || '') + ' мм, ' + (s.ralName || ''), ext: 'Пристройка: стеновая панель', roof: 'Кровельная сэндвич-панель ' + (s.roofThk || '') + ' мм', windows: 'Окно', doors: 'Входная дверь', gates: 'Ворота', found: 'Фундамент: ' + (s.fundName || ''), floor: 'Пол: ' + (s.floorName || ''), crane: 'Кран', lights: 'Светильник', props: 'Оборудование на складе' })[c] || '';
+    if (!t) return;
+    mark.position.copy(p); mark.visible = true; clearTimeout(markT); markT = setTimeout(() => { mark.visible = false; ask(); }, 1600); if (onInfo) onInfo(t); ask();
+  });
   function toggleWalls() { opaque = !opaque; applyOpaque(); return !opaque; }
   function toggleGates() {
     gatesOpen = !gatesOpen; const to = gatesOpen ? 1 : 0;
@@ -375,6 +396,6 @@ export function create(box) {
   cv.addEventListener('webglcontextrestored', () => { const k = makeSky(renderer, sunDir); scene.background = k.background; scene.environment = k.env; ask(); });
   cv.addEventListener('blur', () => { keys.clear(); hold.x = hold.z = hold.l = 0; });
 
-  return { toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
+  return { setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
     onCrane(f) { onCrane = f; }, onInfo(f) { onInfo = f; }, onEdit(f) { onEditState = f; }, state: () => ({ cs: st.cs, model, cutOn, editOn }) };
 }

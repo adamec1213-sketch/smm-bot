@@ -572,13 +572,13 @@ export function buildModel(s, st) {
     const geo = mergeGeometries(list);
     buckets[k].forEach(g => g.dispose());
     const m = matFor(mat, s), ti = texInfo(cat, mat);
-    if (ti) { worldUV(geo, ti.sx, ti.sy, ti.mode); m.map = texture(ti.t); if (ti.bump && !LOW) { m.bumpMap = texture(ti.t); m.bumpScale = ti.bump; } }
+    if (ti) { worldUV(geo, ti.sx, ti.sy, ti.mode, st.panelH && (cat === 'walls' || cat === 'ext') && (mat === 'metal' || mat === 'inner')); m.map = texture(ti.t); if (ti.bump && !LOW) { m.bumpMap = texture(ti.t); m.bumpScale = ti.bump; } }
     const mesh = new Mesh(geo, m); mesh.castShadow = mat !== 'glass' && mat !== 'lamp'; mesh.receiveShadow = mat !== 'lamp'; mesh.userData.cat = cat;
     group.add(mesh);
   });
   group.add(extras);
   const outItems = items.map(it => ({ id: it.id, kind: it.kind, wall: it.wall, c: it.c, w: it.w, h: it.h }));
-  return { group, leaves, crane: craneObj, aisleZ, items: outItems, probe, WT, t, ext, ex0, ex1, eD, fx, ops, L, W, H,
+  return { prof, zi, group, leaves, crane: craneObj, aisleZ, items: outItems, probe, WT, t, ext, ex0, ex1, eD, fx, ops, L, W, H,
     foot: { x0: -L / 2 - 1, x1: L / 2 + 5.6, z0: -W / 2 - 1, z1: W / 2 + 1 + (ext ? eD : 0) } };
 }
 const WALLS_ORDER = ['S', 'N', 'E', 'W'];

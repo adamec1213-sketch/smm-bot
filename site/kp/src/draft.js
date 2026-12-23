@@ -1,5 +1,5 @@
 // Чертёжные слои поверх модели: оси и марки (только показ, без расчёта).
-import { Group, Sprite, SpriteMaterial, CanvasTexture, SRGBColorSpace, BufferGeometry, Float32BufferAttribute, LineSegments, LineBasicMaterial } from 'three';
+import { SphereGeometry, CylinderGeometry, MeshBasicMaterial, InstancedMesh, Object3D, Group, Sprite, SpriteMaterial, CanvasTexture, SRGBColorSpace, BufferGeometry, Float32BufferAttribute, LineSegments, LineBasicMaterial } from 'three';
 
 const label = (txt, col, bg, size) => {
   const c = document.createElement('canvas'), g = c.getContext('2d'), f = 'bold 54px Montserrat, Arial, sans-serif';
@@ -30,8 +30,18 @@ export function makeDraft(m, s) {
     const f = label((s.truss === 'reshetchatye' ? 'Ф' : 'Б') + (i + 1), '#802028', '#f6f3ee', sz * 0.8); f.position.set(x, H + 1.1, 0); marks.add(f); });
   const pr = label('П1', '#802028', '#f6f3ee', sz * 0.8); pr.position.set(0, H + 0.9, zi * 0.5); marks.add(pr);
   if (fx.length >= 3) { const v = label('С1', '#802028', '#f6f3ee', sz * 0.8); v.position.set((fx[0] + fx[1]) / 2, H * 0.5, zi + 0.3); marks.add(v); }
-  axes.visible = marks.visible = false;
-  const g = new Group(); g.add(axes, marks); g.userData = { axes, marks };
+  // узлы: опорные плиты с болтами, узлы колонна–ферма, коньковые узлы
+  const nodes = new Group(), pts = [], bolts = [], pf = m.prof || (() => H);
+  fx.forEach(x => { [-1, 1].forEach(sd => { const z = sd * zi; pts.push([x, 0.35, z, 1]); pts.push([x, pf(z) - 0.3, z - sd * 0.1, 1]);
+    [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => bolts.push([x + a * 0.19, 0.06, z + b * 0.17])); });
+    pts.push([x, pf(0) - 0.1, 0, 1.15]); });
+  const sm = new MeshBasicMaterial({ color: 0xa0742c, depthTest: false, transparent: true, opacity: 0.95 }), bm = new MeshBasicMaterial({ color: 0x211f24, depthTest: false });
+  const sph = new InstancedMesh(new SphereGeometry(Math.max(0.17, Math.max(L, W) / 120), 14, 10), sm, pts.length), bol = new InstancedMesh(new CylinderGeometry(0.03, 0.03, 0.09, 8), bm, bolts.length), o = new Object3D();
+  pts.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.scale.setScalar(q[3]); o.updateMatrix(); sph.setMatrixAt(i, o.matrix); });
+  bolts.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.scale.setScalar(1); o.updateMatrix(); bol.setMatrixAt(i, o.matrix); });
+  sph.renderOrder = bol.renderOrder = 16; nodes.add(sph, bol);
+  axes.visible = marks.visible = nodes.visible = false;
+  const g = new Group(); g.add(axes, marks, nodes); g.userData = { axes, marks, nodes };
   g.traverse(o => { if (o.isSprite && !o.userData.dispose) o.userData.dispose = () => {}; });
   return g;
 }

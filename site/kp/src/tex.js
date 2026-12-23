@@ -98,12 +98,13 @@ export function texInfo(cat, mat) {
   if (mat === 'soil') return { t: 'gravel', sx: 3, sy: 3 };
   return null;
 }
-export function worldUV(geo, sx, sy, mode) {
+export function worldUV(geo, sx, sy, mode, swap) {
   const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
     let u, v;
     if (mode === 'roof' || (ay >= ax && ay >= az)) { u = x / sx; v = z / sy; } else if (ax >= az) { u = z / sx; v = y / sy; } else { u = x / sx; v = y / sy; }
+    if (swap && !(mode === 'roof' || (ay >= ax && ay >= az))) { const q = u; u = v; v = q; }
     uv[2 * i] = u; uv[2 * i + 1] = v;
   }
   geo.setAttribute('uv', new BufferAttribute(uv, 2));
