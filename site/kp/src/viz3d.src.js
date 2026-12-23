@@ -160,7 +160,7 @@ export function create(box) {
     if (a.truss !== b.truss || a.frame !== b.frame || a.roofK !== b.roofK || a.tn !== b.tn || a.nsp !== b.nsp) o.push('truss', 'roof');
     if (a.ext !== b.ext || a.extL !== b.extL || a.extD !== b.extD || a.extH !== b.extH || a.extSide !== b.extSide) o.push('ext');
     if (a.crane !== b.crane || a.craneT !== b.craneT) o.push('crane');
-    if (a.use !== b.use || ['mez', 'mezL', 'mezW', 'mezH', 'bal', 'balWall', 'balL', 'balP', 'balH', 'balU', 'parts', 'lift', 'liftWall', 'liftU', 'liftS', 'lights'].some(k => a[k] !== b[k])) o.push('props', 'lights');
+    if (a.use !== b.use || ['mez', 'mezL', 'mezW', 'mezH', 'bal', 'balWall', 'balL', 'balP', 'balH', 'balU', 'parts', 'partH', 'lightStep', 'lightHang', 'lift', 'liftWall', 'liftU', 'liftS', 'lights'].some(k => a[k] !== b[k])) o.push('props', 'lights');
     if (a.vits !== b.vits || a.win1 !== b.win1 || a.win1W !== b.win1W) o.push('windows');
     return o;
   }
@@ -411,6 +411,6 @@ export function create(box) {
   cv.addEventListener('blur', () => { keys.clear(); hold.x = hold.z = hold.l = 0; });
 
   function snapshot() { try { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; } }
-  return { geometry() { return model ? { items: model.items, fx: model.fx, L: model.L, W: model.W, H: model.H } : null; }, toggleStudio, snapshot, setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
+  return { geometry() { if (!model) return null; const wins = []; ['S', 'N', 'E', 'W'].forEach(wi => (model.ops[wi] || []).forEach(o => { if (o.kind === 'win') wins.push({ id: 'w' + wi + wins.length, kind: 'win1', wall: wi, c: (o.a + o.b) / 2, w: o.b - o.a, h: o.y1 - o.y0, y0: o.y0 }); })); return { wins: wins, items: model.items, fx: model.fx, L: model.L, W: model.W, H: model.H }; }, toggleStudio, snapshot, setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
     onCrane(f) { onCrane = f; }, onInfo(f) { onInfo = f; }, onEdit(f) { onEditState = f; }, state: () => ({ cs: st.cs, model, cutOn, editOn }) };
 }

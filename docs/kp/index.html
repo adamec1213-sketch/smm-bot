@@ -759,12 +759,14 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
     <h2>6А. Внутренние перегородки</h2>
     <div class="grid3">
       <div><label class="f">Количество перегородок</label><select id="v_part"><option value="0">нет</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+      <div><label class="f">Высота перегородок, м (0 — до потолка)</label><input type="number" id="v_part_h" value="0" min="0" max="30" step="0.1"></div>
     </div>
   </section>
 
   <section class="card">
     <h2>6Б. Освещение</h2>
 <label class="check" style="margin-top:14px"><input type="checkbox" id="v_light" checked><span>Линейные светильники под фермами</span></label>
+    <div class="grid3" style="margin-top:10px"><div><label class="f">Шаг светильников вдоль здания, м (0 — по шагу рам)</label><input type="number" id="v_light_step" value="0" min="0" max="18" step="0.5"></div><div><label class="f">Подвес от кровли, м</label><input type="number" id="v_light_hang" value="0.65" min="0.2" max="3" step="0.05"></div></div>
   </section>
 
   <section class="card">
@@ -799,6 +801,9 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
     </div>
     <div class="grid3" style="margin-top:16px">
       <div><label class="f">Нагрузка на плиту пола, т/м²</label><input type="number" id="v_slabLoad" value="1.0" min="0.2" max="15" step="0.1" inputmode="decimal"></div>
+      <div><label class="f">Песчаная подушка, мм</label><input type="number" id="v_sand" value="120" min="0" max="1000" step="10"><div class="hint">Расчёт пока не учитывает</div></div>
+      <div><label class="f">Щебёночная подготовка, мм</label><input type="number" id="v_gravel" value="180" min="0" max="1000" step="10"><div class="hint">Расчёт пока не учитывает</div></div>
+      <div><label class="f">Утеплитель XPS под плитой, мм</label><input type="number" id="v_xps" value="50" min="0" max="300" step="10"><div class="hint">Расчёт пока не учитывает</div></div>
     </div>
     <div style="margin-top:16px"><div><label class="f">Фундамент</label><div class="seg"><label><input type="radio" name="a_fund" value="монолит" checked><span>Монолитный</span></label><label><input type="radio" name="a_fund" value="винтовые сваи"><span>Винтовые сваи</span></label></div></div></div>
     <div class="grid" style="margin-top:16px">
@@ -2009,7 +2014,7 @@ hints();
     g.ax = []; for (var i = 0; i <= g.nF; i++) g.ax.push(i * g.fs);
     g.az = []; for (var j = 0; j <= g.n; j++) g.az.push(j * g.sp);
     g.cols = (g.n + 1) * (g.nF + 1);
-    g.items = (D.geo && D.geo.items) || [];
+    g.items = ((D.geo && D.geo.items) || []).concat((D.geo && D.geo.wins) || []);
     g.raw = D.calc && D.calc.result;
     return g;
   }
@@ -2177,7 +2182,6 @@ hints();
     var r = g.raw || {}, e = r.envelope || {};
     var cats = [['Ворота', 'gate', 'В'], ['Двери', 'door', 'Д'], ['Окна', 'win1', 'О'], ['Витражи', 'vit', 'Вт']], rowsV = [];
     items.forEach(function (it) { rowsV.push([nums[it.id], it.kind === 'gate' ? 'Ворота' : it.kind === 'door' ? 'Дверь' : it.kind === 'vit' ? 'Витраж' : 'Окно', fmt(it.w, 2) + ' × ' + fmt(it.h, 2) + ' м', ({ S: 'ось А', N: 'ось ' + (LET[g.n] || 'В'), E: 'торец 1', W: 'торец 2' })[it.wall] || it.wall, (it.y0 ? 'низ +' + fmt(it.y0, 2) + ' м' : '—')]); });
-    if (s.win > 0) rowsV.push(['О*', 'Окна (по площади)', fmt(s.win, 0) + ' м² всего', 'по стенам', 'расстановка — ' + BYC]);
     b = T(14, 30, 'Ведомость проёмов и отделки', { sz: 5, b: 1 }) + table(14, 36, [['Марка', 24], ['Тип', 40], ['Размер', 50], ['Стена', 36], ['Примечание', 40]], (rowsV.length > 24 ? rowsV.slice(0, 24).concat([['…', 'ещё ' + (rowsV.length - 24) + ' поз.', '', '', 'см. 3D-модель']]) : rowsV).length ? (rowsV.length > 24 ? rowsV.slice(0, 24).concat([['…', 'ещё ' + (rowsV.length - 24) + ' поз.', '', '', 'см. 3D-модель']]) : rowsV) : [['—', 'проёмов нет', '', '', '']], { rh: 7, sz: 3 });
     var y2 = 36 + 7 * (Math.max(Math.min(rowsV.length, 25), 1) + 1) + 10;
     b += T(14, y2, 'Ограждающие конструкции', { sz: 4, b: 1 }) + table(14, y2 + 4, [['Элемент', 90], ['Значение', 100]], [['Стеновые панели', s.wallThk + ' мм, ' + s.core + ', цвет ' + (s.ralName || '—')], ['Кровельные панели', s.roofThk + ' мм, ' + s.core], ['Площадь стен (нетто)', e.wallNetM2 != null ? fmt(e.wallNetM2, 0) + ' м²' : '—'], ['Площадь кровли', e.roofM2 != null ? fmt(e.roofM2, 0) + ' м²' : '—'], ['Оконные, дверные, ворота', (items.length) + ' шт.'], ['Утепление, пароизоляция, примыкания', BYC]], { rh: 7, sz: 3 });
@@ -2333,7 +2337,7 @@ function readState(){
     frame: numv('v_frame', 6, 3, 18), vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
     mez: $('v_mez').checked, mezL: numv('v_mez_len', 12, 3, 100), mezW: numv('v_mez_wid', 0, 0, 36), mezH: numv('v_mez_h', 3, 2.5, 10),
     bal: $('v_bal').checked, balWall: $('v_bal_wall').value, balL: numv('v_bal_len', 6, 2, 60), balP: numv('v_bal_pr', 2, 1.2, 6), balH: numv('v_bal_h', 3.5, 2.5, 12), balU: numv('v_bal_u', 0, -150, 150),
-    parts: Math.round(numv('v_part', 0, 0, 4)), lift: $('v_liftOn').checked ? (+$('v_lift').value || 1) : 0, liftWall: $('v_lift_wall').value, liftU: numv('v_lift_u', 0, -150, 150), liftS: numv('v_lift_s', 2.1, 1.6, 3), win1: Math.round(numv('v_win1', 0, 0, 30)), win1W: numv('v_win1w', 1.5, 0.6, 4)
+    parts: Math.round(numv('v_part', 0, 0, 4)), partH: numv('v_part_h', 0, 0, 30), lightStep: numv('v_light_step', 0, 0, 18), lightHang: numv('v_light_hang', 0.65, 0.2, 3), lift: $('v_liftOn').checked ? (+$('v_lift').value || 1) : 0, liftWall: $('v_lift_wall').value, liftU: numv('v_lift_u', 0, -150, 150), liftS: numv('v_lift_s', 2.1, 1.6, 3), win1: Math.round(numv('v_win1', 0, 0, 30)), win1W: numv('v_win1w', 1.5, 0.6, 4)
   };
 }
 const nums = ['wG','wM','wA','wL','ext','extL','extD','extH','extSide','L','W','H','slabT','slab','pag','piles','mono','pilesN','win'];

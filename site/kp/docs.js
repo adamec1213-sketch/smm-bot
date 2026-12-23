@@ -53,7 +53,7 @@
     g.ax = []; for (var i = 0; i <= g.nF; i++) g.ax.push(i * g.fs);
     g.az = []; for (var j = 0; j <= g.n; j++) g.az.push(j * g.sp);
     g.cols = (g.n + 1) * (g.nF + 1);
-    g.items = (D.geo && D.geo.items) || [];
+    g.items = ((D.geo && D.geo.items) || []).concat((D.geo && D.geo.wins) || []);
     g.raw = D.calc && D.calc.result;
     return g;
   }
@@ -221,7 +221,6 @@
     var r = g.raw || {}, e = r.envelope || {};
     var cats = [['Ворота', 'gate', 'В'], ['Двери', 'door', 'Д'], ['Окна', 'win1', 'О'], ['Витражи', 'vit', 'Вт']], rowsV = [];
     items.forEach(function (it) { rowsV.push([nums[it.id], it.kind === 'gate' ? 'Ворота' : it.kind === 'door' ? 'Дверь' : it.kind === 'vit' ? 'Витраж' : 'Окно', fmt(it.w, 2) + ' × ' + fmt(it.h, 2) + ' м', ({ S: 'ось А', N: 'ось ' + (LET[g.n] || 'В'), E: 'торец 1', W: 'торец 2' })[it.wall] || it.wall, (it.y0 ? 'низ +' + fmt(it.y0, 2) + ' м' : '—')]); });
-    if (s.win > 0) rowsV.push(['О*', 'Окна (по площади)', fmt(s.win, 0) + ' м² всего', 'по стенам', 'расстановка — ' + BYC]);
     b = T(14, 30, 'Ведомость проёмов и отделки', { sz: 5, b: 1 }) + table(14, 36, [['Марка', 24], ['Тип', 40], ['Размер', 50], ['Стена', 36], ['Примечание', 40]], (rowsV.length > 24 ? rowsV.slice(0, 24).concat([['…', 'ещё ' + (rowsV.length - 24) + ' поз.', '', '', 'см. 3D-модель']]) : rowsV).length ? (rowsV.length > 24 ? rowsV.slice(0, 24).concat([['…', 'ещё ' + (rowsV.length - 24) + ' поз.', '', '', 'см. 3D-модель']]) : rowsV) : [['—', 'проёмов нет', '', '', '']], { rh: 7, sz: 3 });
     var y2 = 36 + 7 * (Math.max(Math.min(rowsV.length, 25), 1) + 1) + 10;
     b += T(14, y2, 'Ограждающие конструкции', { sz: 4, b: 1 }) + table(14, y2 + 4, [['Элемент', 90], ['Значение', 100]], [['Стеновые панели', s.wallThk + ' мм, ' + s.core + ', цвет ' + (s.ralName || '—')], ['Кровельные панели', s.roofThk + ' мм, ' + s.core], ['Площадь стен (нетто)', e.wallNetM2 != null ? fmt(e.wallNetM2, 0) + ' м²' : '—'], ['Площадь кровли', e.roofM2 != null ? fmt(e.roofM2, 0) + ' м²' : '—'], ['Оконные, дверные, ворота', (items.length) + ' шт.'], ['Утепление, пароизоляция, примыкания', BYC]], { rh: 7, sz: 3 });

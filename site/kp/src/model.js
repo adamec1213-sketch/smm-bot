@@ -455,8 +455,10 @@ export function buildModel(s, st) {
 
   // --- светильники под фермами ---
   if (s.lights !== false) { const rows = W > 16 ? 3 : W > 9 ? 2 : 1, zs = rows === 1 ? [0] : rows === 2 ? [-W * 0.25, W * 0.25] : [-W * 0.3, 0, W * 0.3];
-    for (let i = 0; i < nF; i++) { const x = (fx[i] + fx[i + 1]) / 2; zs.forEach(z => { const y = Math.max(2.6, Math.min(prof(z) - 0.75, H - 0.9));
-      cyl('lights', 'dark', x, y, z, 0.3, 0.22, 0, 0, 0, 0.2); cyl('lights', 'lamp', x, y - 0.13, z, 0.26, 0.04); cyl('lights', 'dark', x, (y + prof(z) - 0.1) / 2 + 0.05, z, 0.012, Math.max(0.1, prof(z) - 0.1 - y)); }); } }
+    const lstep = s.lightStep >= 3 ? s.lightStep : 0, lxs = []; if (lstep) { for (let x = -L / 2 + lstep / 2; x < L / 2; x += lstep) lxs.push(x); } else for (let i = 0; i < nF; i++) lxs.push((fx[i] + fx[i + 1]) / 2);
+    const hang = clamp(s.lightHang || 0.65, 0.2, 3);
+    lxs.forEach(x => { zs.forEach(z => { const y = Math.max(2.6, Math.min(prof(z) - 0.1 - hang, H - 0.9));
+      cyl('lights', 'dark', x, y, z, 0.3, 0.22, 0, 0, 0, 0.2); cyl('lights', 'lamp', x, y - 0.13, z, 0.26, 0.04); cyl('lights', 'dark', x, (y + prof(z) - 0.1) / 2 + 0.05, z, 0.012, Math.max(0.1, prof(z) - 0.1 - y)); }); }); }
 
   // --- антресоль, балкон, перегородки, лифт (только вид) ---
   if (s.mez) {
@@ -492,7 +494,7 @@ export function buildModel(s, st) {
   const mezEnd = s.mez ? -L / 2 + t + 0.25 + Math.max(3, Math.min(s.mezL || 12, L - 2 * t - 0.5)) + 5 : -1e9, hasCr = s.crane === 'beam' || s.crane === 'bridge';
   const phCap = Math.min(4, H - 0.9, hasCr ? H - (s.crane === 'bridge' ? 3.4 : 1.8) : 9);
   if (s.parts > 0 && phCap < 2.2) notes.push('Перегородки не показаны: под краном не хватает высоты.');
-  if (s.parts > 0 && fx.length >= 3 && phCap >= 2.2) { const ph = phCap, used = new Set();
+  if (s.parts > 0 && fx.length >= 3 && phCap >= 2.2) { const ph = s.partH > 2.2 ? Math.min(phCap, s.partH) : phCap, used = new Set();
     for (let k = 1; k <= s.parts; k++) { const ii = Math.max(1, Math.min(fx.length - 2, Math.round(k * (fx.length - 1) / (s.parts + 1)))); if (used.has(ii) || fx[ii] < mezEnd) continue; used.add(ii); const x = fx[ii];
       const za = -zi + 0.2, zb = zi - 0.2, gp = 0.5;
       box('props', 'white', x, ph / 2, (za - gp) / 2, 0.1, ph, -gp - za); box('props', 'white', x, ph / 2, (zb + gp) / 2, 0.1, ph, zb - gp); box('props', 'white', x, (ph + 2.1) / 2, 0, 0.1, ph - 2.1, 2 * gp);
@@ -515,6 +517,7 @@ export function buildModel(s, st) {
     const gaps = (u0, u1, wops) => { const cuts = []; let c = u0; wops.filter(o => o.y0 === 0).sort((p, q) => p.a - q.a).forEach(o => { if (o.a > c) cuts.push([c, o.a]); c = Math.max(c, o.b); }); if (c < u1) cuts.push([c, u1]); return cuts; };
     ['S', 'N', 'E', 'W'].forEach(wi => { const w = WT[wi]; gaps(-w.u1, w.u1, ops[wi]).forEach(([a, b]) => wb('found', 'concreteD', wi, Math.abs(w.fix) - pw / 2 + 0.06, (ph - pd) / 2, (a + b) / 2, pw, ph + pd, b - a)); });
     fx.forEach(x => [-1, 1].forEach(sd => box('found', 'concrete', x, -0.35, sd * zi, 0.9, 0.7, 0.9)));
+    if (nsp > 1 && s.crane === 'none') fx.forEach(x => { for (let k = 1; k < nsp; k++) box('found', 'concrete', x, -0.35, -W / 2 + W * k / nsp, 0.9, 0.7, 0.9); });
   } else {
     const k = Math.max(1, Math.round(s.pilesN)), gap = 0.42;
     fx.forEach(x => [-1, 1].forEach(sd => {
