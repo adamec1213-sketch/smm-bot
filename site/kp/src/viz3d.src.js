@@ -401,6 +401,7 @@ export function create(box) {
   cv.addEventListener('webglcontextrestored', () => { const k = makeSky(renderer, sunDir); scene.background = k.background; scene.environment = k.env; ask(); });
   cv.addEventListener('blur', () => { keys.clear(); hold.x = hold.z = hold.l = 0; });
 
-  return { setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
+  function snapshot() { try { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; } }
+  return { snapshot, setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
     onCrane(f) { onCrane = f; }, onInfo(f) { onInfo = f; }, onEdit(f) { onEditState = f; }, state: () => ({ cs: st.cs, model, cutOn, editOn }) };
 }

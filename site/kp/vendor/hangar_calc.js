@@ -2,7 +2,7 @@
    Использование:  const r = RSKHangar.calc(params, {rates:{...}, vatPercent:null});  RSKCalcResult(r.result);
    Ставки в этот файл не вшиты: передаются снаружи (rates). Пустая ставка (null) = «цена уточняется». */
 (function (root) {
-  var E = 20600, G = 0.30, KOEF = 1.37;
+  var E = 20600, G = 0.30, KOEF = 1.0;
   var SOIL_R = {rock:800,gravel:500,sand_coarse:400,sand_medium:300,sand_fine:250,sand_silty:150,sandy_loam:220,loam:200,clay:250,fill:120,peat:0};
   var P = [];
   (function () {
@@ -40,22 +40,59 @@
     var c = pickColumn(N, Mc, Ic, hc, ry), ic = c[0], b2 = c[1];
     var nf = Math.ceil(length / step) + 1;
     var purW = (1.2 * g + 1.4 * s0) * 1.5 * step * step / 8 * 100 / (ry * .95);
-    var pm = interp(purW, [0,60,120,200,400,800], [5,8,11,15,24,40]);
+    var pm = interp(purW, [0,30,52,88,130,200,350,600], [5,6,8,11,14,20,30,45]);
     var mPurl = pm * length * (span * 1.02 / 1.5 + 1);
     var mCb = crane > 0 ? 2 * length * (25 + 6 * crane) * (step / 6) : 0;
-    var mBr = 0.35 * length * span + 4.0 * (2 * (span + length) * hc) / 6;
-    return {colN:N, rafEach:P[ir].m * span * 1.02, colEach:P[ic].m * hc, other:mPurl + mCb + mBr, frames:nf, colH:P[ic].h, rafH:P[ir].h,
+    var mBr = 0;
+    return {colN:N, rafEach:P[ir].m * span * 1.02, colEach:P[ic].m * hc, mPurl:mPurl, mCb:mCb, other:mPurl + mCb + mBr, frames:nf, colH:P[ic].h, rafH:P[ir].h,
             uplift:Math.max(1.4 * wind * step * span * 0.3 - 0.9 * g * span * step / 2, 0), bad:b1 || b2};
   }
-  function foundations(p, Ncol, kOut, kIn) {
+
+  var PT = [0,30,52,88,130,200,350,600], PM = [5,6,8,11,14,20,30,45];
+  function envelope(B, L, hc, rise, n, step, snow, wind, ry, roof) {
+    var g = G + (roof === 2 ? 0.05 : 0), s0 = 0.7 * snow * (roof === 2 ? 1.15 : 1), wq = 1.4 * wind * 0.8;
+    var Mg = wq * 1.5 * step * step / 8 * 100, mg = interp(Mg / (ry * .95), PT, PM);
+    var rows = Math.ceil(hc / 1.5), girt = mg * rows * 2 * (L + B);
+    var nposts = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mp = wq * 6 * (hc + rise) * (hc + rise) / 8 * 100, ip = pickRafter(Mp, 0, ry)[0];
+    var posts = nposts * P[ip].m * (hc + rise / 2);
+    var q = (1.2 * g + 1.4 * s0) * 0.75, Me = q * step * step / 8 * 100, ie = pickRafter(Me, 0, ry)[0];
+    var edge = (2 + (n - 1)) * L * P[ie].m;
+    var blocks = Math.ceil(L / 60), F = wq * B * (hc + rise / 2) / 2;
+    var Ad = F / Math.cos(Math.atan(B / step)) / (ry * .9), mdiag = Math.max(15, 0.785 * Ad);
+    var roofBr = blocks * 2 * 2 * mdiag * Math.sqrt(B * B + step * step);
+    var Fw = F / 2, Aw = Fw / Math.cos(Math.atan(hc / step)) / (ry * .9), mw = Math.max(15, 0.785 * Aw);
+    var wallBr = blocks * 2 * 2 * mw * Math.sqrt(step * step + hc * hc);
+    return {girt:girt, posts:posts, edge:edge, brace:roofBr + wallBr};
+  }
+  function openingFrames(ng, gw, gh, nd, dw, dh, nw, ww, wh, wind, ry) {
+    var wq = 1.4 * wind * 0.8, tot = 0;
+    [[ng, gw, gh], [nd, dw, dh], [nw, ww, wh]].forEach(function (a) { var n = a[0], w = a[1], h = a[2]; if (n <= 0) return;
+      var ip = pickRafter(wq * (w / 2 + 1.5) * h * h / 8 * 100, 0, ry)[0], ih = pickRafter(wq * 1.5 * w * w / 8 * 100, 0, ry)[0];
+      tot += n * (2 * P[ip].m * h + P[ih].m * w); });
+    return tot;
+  }
+  function foundations(p, Ncol, kOut, kIn, colHmm, upliftCol, Mbase, nPosts) {
     var R = num(p.soil_R); if (R <= 0) R = SOIL_R[String(p.soil || '')] !== undefined ? SOIL_R[String(p.soil)] : 150;
     var weak = R < 100 || (String(p.groundwater || '') === 'lt1' && R < 250) || String(p.heave || '') === 'excessive';
-    var vol = 0, piles = 0;
-    [[Ncol, kOut], [Ncol * 2, kIn]].forEach(function (a) { var N = a[0], k = a[1]; if (k <= 0) return;
-      var side, t;
-      if (weak) { var np = Math.max(2, Math.ceil(1.2 * N / 250)); side = Math.max(1.2, Math.sqrt(np) * 0.9 + 0.4); t = 0.6; piles += np * k; }
-      else { var A = 1.15 * N / R; side = Math.max(1.0, Math.ceil(Math.sqrt(A) * 10) / 10); t = side < 2 ? 0.5 : side < 3 ? 0.6 : 0.8; }
-      vol += k * side * side * t; });
+    var vol = 0, piles = 0, base = Math.max(1.2, num(p.frost_depth)), ped = Math.max(0.9, colHmm / 1000 + 0.4);
+    function one(N, M, upl) {
+      var side, t, k, npile;
+      if (weak) {
+        for (k = 2; k < 12; k++) { npile = k * k; var ymax = (k - 1) * 0.9 / 2, sy = 0; for (var i = 0; i < k; i++) sy += Math.pow(i - (k - 1) / 2, 2); sy *= k * 0.81;
+          if (N / npile + M * ymax / sy <= 150) break; }
+        if (k >= 12) { k = 11; npile = 121; }
+        side = (k - 1) * 0.9 + 0.6; t = 0.6; piles += npile;
+      } else {
+        side = 8.0;
+        for (var q = 0; q <= 70; q++) { var sd = 1.0 + 0.1 * q, A = sd * sd, W = sd * sd * sd / 6;
+          if (1.1 * N / A <= R && 1.1 * N / A + M / W <= 1.2 * R) { side = sd; break; } }
+        t = side < 2 ? 0.5 : side < 3 ? 0.6 : 0.8;
+      }
+      var ph = Math.max(0, base - 0.15 - t), v = side * side * t + ped * ped * ph;
+      return Math.max(v, upl / (0.9 * 24));
+    }
+    vol += kOut * one(Ncol, Mbase, upliftCol) + kIn * one(Ncol * 2, 0, 0);
+    if (nPosts > 0) vol += nPosts * (1.0 * 1.0 * 0.5 + 0.9 * 0.9 * Math.max(0, base - 0.65));
     return {found_m3:vol, piles:piles, rebar_kg:vol * 90, R:R, piled:weak};
   }
   function sz(s, d) { var m = String(s).toLowerCase().replace('х', 'x').split('x'); var a = parseFloat(m[0]), b = parseFloat(m[1]); return (isNaN(a) || isNaN(b)) ? d : a * b; }
@@ -67,15 +104,23 @@
     if (roof === 'gable') { roofArea = L * B / c; gable = 2 * 0.5 * B * (B / 2 * t); }
     else if (roof === 'mono') { roofArea = L * B / c; gable = 2 * 0.5 * B * (B * t); }
     else { roofArea = L * B; gable = 0; }
-    var gross = 2 * (L + B) * h + gable;
+    var gross = 2 * (L + B) * h + gable + (roof === 'mono' ? L * (B * t) : 0);
     var ng = Math.trunc(num(p.gates)), nd = Math.trunc(num(p.doors)), nw = Math.trunc(num(p.windows));
     var openA = ng * sz(p.gate_size, 12) + nd * sz(p.door_size, 1.8) + nw * sz(p.window_size, 3.6);
     var plH = p.plinth ? num(p.plinth_h) : 0, net = gross - openA - plH * 2 * (L + B);
     var rf = {gable:0, mono:1, flat:2}[roof], cs = num(p.cross_step), n = cs > 0 ? Math.max(1, Math.round(B / cs)) : 1;
-    var s = steel(B / n, L, h, snow / 0.7, wind, crane, step, rf, ry);
+    var hm = h + (roof === 'mono' ? B * t / 2 : 0);
+    var s = steel(B / n, L, hm, snow / 0.7, wind, crane, step, roof === 'mono' ? 0 : rf, ry);
     var frame = n * s.rafEach + (2 + 1.5 * (n - 1)) * s.colEach;
-    var massT = KOEF * (s.frames * frame + n * s.other) / 1000;
-    var fnd = foundations(p, s.colN, 2 * s.frames, (n - 1) * s.frames);
+    var hc = h, rise = roof === 'gable' ? B / 2 * t : (roof === 'mono' ? B * t : 0);
+    var e = envelope(B, L, hc, rise, n, step, snow / 0.7, wind, ry, rf);
+    function wh(str, d1, d2) { var m = String(str).toLowerCase().replace('х', 'x').split('x'), a = parseFloat(m[0]), b = parseFloat(m[1]); return (isNaN(a) || isNaN(b)) ? [d1, d2] : [a, b]; }
+    var gs = wh(p.gate_size, 4, 4), ds = wh(p.door_size, 0.9, 2.0), ws = wh(p.window_size, 2.4, 1.5);
+    var mOpen = openingFrames(ng, gs[0], gs[1], nd, ds[0], ds[1], nw, ws[0], ws[1], wind, ry);
+    var parts = {frames: s.frames * frame, purlins: n * s.mPurl, crane: n * s.mCb, girts: e.girt, end_posts: e.posts, edge_beams: e.edge, braces: e.brace, opening_frames: mOpen};
+    var massT = (parts.frames + parts.purlins + parts.crane + parts.girts + parts.end_posts + parts.edge_beams + parts.braces + parts.opening_frames) / 1000;
+    var npost = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mb = 1.4 * wind * 0.8 * step * hm * hm / 2;
+    var fnd = foundations(p, s.colN, 2 * s.frames, (n - 1) * s.frames, s.colH, s.uplift, Mb, npost);
     var floors = Math.trunc(num(p.floors, 1)), q = num(p.floor_load, 4), extra = 0;
     if (floors > 1) extra += (floors - 1) * (B * L * (8 + 2 * q) + s.frames * (n + 1) * s.colEach / 2);
     if (p.annex) extra += num(p.annex_area) * (30 + 6 * num(p.annex_load, 2));
@@ -86,7 +131,7 @@
     if (p.slab_mode === 'manual') th = num(p.slab_th, 200);
     else { var ql = num(p.slab_load, 1.5) * 10 + 25 * 0.2; th = Math.min(400, Math.max(120, Math.round((100 + 4 * ql) / 10) * 10)); }
     var slab = area * th / 1000, plinth = p.plinth ? 2 * (L + B) * plH * num(p.plinth_w, 0.3) : 0;
-    var res = {spans:n, mass_t:massT, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
+    var res = {n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
       slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:fnd.found_m3, piles:fnd.piles, found_rebar_kg:fnd.rebar_kg, soil_R:fnd.R, piled:fnd.piled,
       column_h:s.colH, rafter_h:s.rafH, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / (area * floors), out_of_table:s.bad};
     return {raw: res, result: toResult(res, opts)};
@@ -96,7 +141,7 @@
       ['Металлоконструкции','metal_per_ton',r.mass_t,'т'], ['Стеновые панели','wall_panel_per_m2',r.wall_net,'м²'],
       ['Кровельные панели','roof_panel_per_m2',r.roof_area,'м²'], ['Плита пола','concrete_slab_per_m3',r.slab_m3,'м³'],
       ['Цоколь','concrete_plinth_per_m3',r.plinth_m3,'м³'], ['Фундаменты','concrete_foundation_per_m3',r.found_m3,'м³'],
-      ['Арматура фундаментов','rebar_per_ton',r.found_rebar_kg / 1000,'т'],
+      ['Арматура фундаментов','rebar_per_ton',r.found_rebar_kg / 1000,'т'], ['Сваи','pile_per_piece',r.piles,'шт'], ['Ворота','gate_per_piece',r.n_gates,'шт'], ['Двери','door_per_piece',r.n_doors,'шт'], ['Окна','window_per_m2',r.window_m2,'м²'],
       ['Монтаж металла','installation_metal_per_ton',r.mass_t,'т'], ['Монтаж панелей','installation_panels_per_m2',r.wall_net + r.roof_area,'м²']];
     var list = [], sum = 0, pending = [];
     items.forEach(function (it) { var rate = rates[it[1]]; var hasRate = rate !== null && rate !== undefined && rate !== '';

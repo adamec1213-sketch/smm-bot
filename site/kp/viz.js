@@ -340,10 +340,10 @@ function init3d(){
       if (!window.RSKHangar || !window.RSKCalcResult) return;
       try {
         const s = readState(), tr = $('a_truss').value;
-        const r = RSKHangar.calc({ length: s.L, span: s.W, eave: s.H, frame_step: 6, slope: tr === 'odnoskatnye' ? 5 : 10, roof: tr === 'odnoskatnye' ? 'mono' : 'gable',
+        const r = RSKHangar.calc({ length: s.L, span: s.W, eave: s.H, frame_step: 6, slope: numv('v_slope', 10, 3, 30), snow: numv('v_snow', 1.5, 0.5, 6), wind: numv('v_wind', 0.3, 0.2, 1.2), steel: $('v_steel').value, frost_depth: numv('v_frost', 1.4, 0.5, 3), soil: $('v_soil').value, soil_R: numv('v_soilR', 0, 0, 1000), groundwater: $('v_gw').value, heave: $('v_heave').value, roof: tr === 'odnoskatnye' ? 'mono' : 'gable',
           gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 1.8)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
           annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, mezz: s.mez ? 1 : 0, mezz_area: s.mez ? s.mezL * (s.mezW || s.W) : 0, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0 }, { priceVisible: false });
-        window.RSKCalcResult(r && r.result);
+        window.__lastCalc = r; window.RSKCalcResult(r && r.result);
       } catch (e) { window.RSKCalcResult(null); }
     };
     form.addEventListener('input', () => { clearTimeout(ct); ct = setTimeout(runCalc, 400); }); form.addEventListener('change', () => { clearTimeout(ct); ct = setTimeout(runCalc, 400); }); setTimeout(runCalc, 600);
@@ -362,8 +362,31 @@ function init3d(){
       load(file) { const fr = new FileReader(); fr.onload = () => { try { JSON.parse(fr.result); goCfg(fr.result); setTimeout(record, 900); } catch (e) { setNote('Файл не подошёл: это не сохранённая конфигурация.'); } }; fr.readAsText(file); } };
     const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
     const bar = $('v3bar'); if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-      if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
+      if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
     const vf = $('v3file'); if (vf) vf.addEventListener('change', () => { if (vf.files[0]) RSKConfig.load(vf.files[0]); vf.value = ''; });
+    // Отчёт PDF: открывается окно печати, «Сохранить как PDF». Цены только при priceVisible === true.
+    window.RSKReport = () => {
+      const r = window.__lastCalc && window.__lastCalc.result; if (!r) { setNote('Расчёт ещё не готов, подождите секунду.'); return; }
+      const s = readState(), esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const n = (x, d) => (x == null || !isFinite(x)) ? '—' : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: d == null ? 1 : d });
+      const img = (window.RSKViz && RSKViz.snapshot && RSKViz.snapshot()) || '';
+      const row = (a, b) => '<tr><td>' + esc(a) + '</td><td>' + esc(b) + '</td></tr>';
+      const par = [['Размеры (длина × ширина × высота)', n(s.L) + ' × ' + n(s.W) + ' × ' + n(s.H) + ' м'], ['Площадь', n(s.L * s.W, 0) + ' м²'], ['Назначение', s.use], ['Фермы', $('a_truss').selectedOptions[0].textContent], ['Кран', s.crane === 'none' ? 'нет' : $('a_crane').selectedOptions[0].textContent],
+        ['Ворота / двери', s.gates + ' / ' + s.doors], ['Окна', n(s.win, 0) + ' м²'], ['Фундамент', s.fundName], ['Пол', s.floorName], ['Стеновые / кровельные панели', s.wallThk + ' / ' + s.roofThk + ' мм, ' + s.core], ['Цвет стен', s.ralName],
+        ['Снег / ветер', n($('v_snow').value) + ' / ' + n($('v_wind').value) + ' кПа'], ['Грунт', $('v_soil').selectedOptions[0].textContent]].map(q => row(q[0], q[1])).join('');
+      const spec = [['Металлоконструкции', n(r.metalT) + ' т (' + n(r.steel && r.steel.kgPerM2, 0) + ' кг/м²)'], ['Сечение колонны / ригеля, высота', n(r.steel && r.steel.columnSectionH, 0) + ' / ' + n(r.steel && r.steel.rafterSectionH, 0) + ' мм'],
+        ['Стеновые панели (нетто)', n(r.envelope && r.envelope.wallNetM2, 0) + ' м²'], ['Кровельные панели', n(r.envelope && r.envelope.roofM2, 0) + ' м²'], ['Проёмы', n(r.envelope && r.envelope.openingsCount, 0) + ' шт., ' + n(r.envelope && r.envelope.openingsM2, 0) + ' м²'],
+        ['Плита пола', n(r.concrete && r.concrete.slabM3) + ' м³'], ['Цоколь', n(r.concrete && r.concrete.plinthM3) + ' м³'], ['Фундаменты', n(r.concrete && r.concrete.foundationM3) + ' м³, ' + esc(r.foundations && r.foundations.type)], ['Арматура фундаментов', n(r.concrete && r.concrete.foundationRebarT, 2) + ' т'], ['Бетон всего', n(r.concreteM3) + ' м³']].map(q => row(q[0], q[1])).join('');
+      let price = '<p>Стоимость рассчитает менеджер по вашей заявке.</p>';
+      if (r.priceVisible === true && r.priceRub != null) price = '<p><b>Ориентировочная стоимость: ' + n(r.priceRub, 0) + ' ₽</b>' + (r.priceIncomplete ? ' (часть позиций уточняется)' : '') + '</p>';
+      const doc = '<!doctype html><meta charset="utf-8"><title>Отчёт по ангару — РСК Групп</title><style>body{font:13px/1.45 Montserrat,Arial,sans-serif;color:#211F24;margin:24px}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;color:#A0742C;margin:18px 0 6px}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #e5ddd0;padding:5px 6px}td:first-child{width:46%;color:#555}.w{border:1px solid #802028;color:#802028;padding:8px 10px;border-radius:6px;margin:14px 0}img{max-width:100%;border-radius:8px;border:1px solid #e5ddd0}.f{margin-top:18px;font-size:12px;color:#555}</style>'
+        + '<h1>Предварительный расчёт ангара</h1><div>РСК Групп · ' + esc(new Date().toLocaleDateString('ru-RU')) + '</div>' + (img ? '<h2>Модель</h2><img src="' + img + '">' : '')
+        + '<h2>Параметры</h2><table>' + par + '</table><h2>Объёмы</h2><table>' + spec + '</table><h2>Стоимость</h2>' + price
+        + '<div class="w">' + esc(r.warning || 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.') + '</div><div class="f">Контакты: +7 981 908-22-97, rsk-47@bk.ru</div>';
+      let fr = document.getElementById('v3rep'); if (fr) fr.remove();
+      fr = document.createElement('iframe'); fr.id = 'v3rep'; fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
+      fr.srcdoc = doc; fr.onload = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { setNote('Не удалось открыть печать.'); } };
+    };
     const stopAll = () => c.craneHold('', false); window.addEventListener('blur', stopAll); document.addEventListener('visibilitychange', stopAll);
     $('v3full').addEventListener('click', () => setFull(true));
     $('v3x').addEventListener('click', () => setFull(false));
