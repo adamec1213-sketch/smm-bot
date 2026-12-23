@@ -2,7 +2,7 @@
 // Только показ: цен здесь нет. Вход — состояние из viz.js (readState).
 import {
   Group, Mesh, InstancedMesh, Object3D, Shape, Path, ExtrudeGeometry, BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, TorusGeometry,
-  Matrix4, Quaternion, Euler, Vector3
+  Matrix4, Quaternion, Euler, Vector3, CanvasTexture, PlaneGeometry, MeshStandardMaterial, SRGBColorSpace
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { matFor, texInfo, texture, worldUV, isLow } from './tex.js';
@@ -417,7 +417,11 @@ export function buildModel(s, st) {
   [-1, 1].forEach(sd => { const z = sd * zi, top = prof(z) - 0.05;   // колонна-двутавр
     pbox(0, top / 2, z, 0.42, top, 0.07); pbox(0, top / 2, z - 0.15, 0.42, top, 0.05); pbox(0, top / 2, z + 0.15, 0.42, top, 0.05);
     pbox(0, 0.02, z, 0.62, 0.04, 0.58);   // опорная плита
-    pbox(0, top - 0.35, z - sd * 0.18, 0.05, 0.9, 0.5); });   // узел примыкания фермы
+    pbox(0, top - 0.35, z - sd * 0.18, 0.05, 0.9, 0.5);   // узел примыкания фермы
+    pbox(0, top - 0.75, z - sd * 0.3, 0.06, 0.55, 0.45, -sd * 0.55);   // вута (подкос) в карнизном узле
+    for (let b = 0; b < 4; b++) pbox(0, top - 0.12 - b * 0.16, z - sd * 0.2, 0.1, 0.06, 0.06);   // болты фланца
+    for (let b = 0; b < 4; b++) pbox(0, 0.06, z + (b % 2 ? 0.2 : -0.2), 0.08, 0.05, 0.08); });
+  if (s.roofK === 'gable') for (let k = 0; k < nsp; k++) { const zr = -W / 2 + W * (k + 0.5) / nsp; pbox(0, prof(zr) - 0.3, zr, 0.07, 0.5, 0.9); for (let b = 0; b < 4; b++) pbox(0, prof(zr) - 0.1 - b * 0.1, zr, 0.1, 0.05, 0.05); }
   if (nsp > 1 && s.crane === 'none') for (let k = 1; k < nsp; k++) { const z = -W / 2 + W * k / nsp, top = prof(z) - 0.05; pbox(0, top / 2, z, 0.42, top, 0.07); pbox(0, top / 2, z - 0.15, 0.42, top, 0.05); pbox(0, top / 2, z + 0.15, 0.42, top, 0.05); pbox(0, 0.02, z, 0.62, 0.04, 0.58); }
   if (nsp > 1 && s.crane !== 'none') notes.push('Средние колонны не показаны: мостовой кран ходит через все пролёты.');
   const NK = s.roofK ? Math.min(96, 12 * nsp) : 12, ks = []; for (let k = 0; k <= NK; k++) ks.push(-zi + 2 * zi * k / NK);
@@ -647,6 +651,13 @@ export function buildModel(s, st) {
     const mesh = new Mesh(geo, m); mesh.castShadow = mat !== 'glass' && mat !== 'lamp'; mesh.receiveShadow = mat !== 'lamp'; mesh.userData.cat = cat;
     group.add(mesh);
   });
+  // вывеска «РСК ГРУПП» на длинных стенах: свой рисунок, без внешних файлов
+  { const sw = Math.min(6, Math.max(2.4, L * 0.22)), sh = sw * 0.17, cvs = document.createElement('canvas'); cvs.width = 1024; cvs.height = Math.round(1024 * 0.17);
+    const g2 = cvs.getContext('2d'); g2.fillStyle = '#211F24'; g2.fillRect(0, 0, cvs.width, cvs.height); g2.fillStyle = '#A0742C'; g2.fillRect(0, cvs.height - 10, cvs.width, 10); g2.fillStyle = '#F6F3EE'; g2.font = '700 ' + Math.round(cvs.height * 0.5) + 'px Montserrat, Arial, sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('РСК ГРУПП', cvs.width / 2, cvs.height * 0.47);
+    const tx = new CanvasTexture(cvs); tx.colorSpace = SRGBColorSpace; tx.anisotropy = 4;
+    ['S', 'N'].forEach(wi => { const top = Math.max(0, ...items.filter(i => i.wall === wi).map(i => (i.y0 || 0) + i.h)), y = H - 0.35 - sh / 2;
+      if (H - top < sh + 0.6) return; const w = WT[wi], pl = new Mesh(new PlaneGeometry(sw, sh), new MeshStandardMaterial({ map: tx, roughness: 0.55, metalness: 0.1 }));
+      pl.position.set(-L / 2 + sw / 2 + 1.2, y, w.out * (W / 2 + 0.045)); if (wi === 'N') pl.rotation.y = Math.PI; pl.userData.cat = 'walls'; pl.castShadow = false; extras.add(pl); }); }
   group.add(extras);
   const outItems = items.map(it => ({ id: it.id, kind: it.kind, wall: it.wall, c: it.c, w: it.w, h: it.h, y0: it.y0 || 0 }));
   return { notes, prof, zi, group, leaves, crane: craneObj, aisleZ, items: outItems, probe, WT, t, ext, ex0, ex1, eD, fx, ops, L, W, H,

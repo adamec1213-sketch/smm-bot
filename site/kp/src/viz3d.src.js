@@ -45,7 +45,7 @@ export function create(box) {
   const sunDir = new Vector3(0.7, 1.1, 0.55).normalize();
   const sky = makeSky(renderer, sunDir); scene.background = sky.background; scene.environment = sky.env; scene.environmentIntensity = 0.7;
   scene.fog = new FogExp2(HORIZON, 0.0016);
-  const hemi = new HemisphereLight(0xe4ebf1, 0xb8ad96, 0.45); scene.add(hemi);
+  const hemi = new HemisphereLight(0xdde8f5, 0xd2b98e, 0.45); scene.add(hemi);
   const sun = new DirectionalLight(0xfff0d8, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(LOWQ ? 2048 : 4096, LOWQ ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
   const grass = texture('grass'); grass.repeat.set(1 / 18, 1 / 18);
   const groundMat = new MeshStandardMaterial({ color: 0x86a266, roughness: 1, map: grass }), soilMat = new MeshStandardMaterial({ color: 0xb09a78, roughness: 1, side: DoubleSide, map: texture('soil') });
@@ -55,7 +55,7 @@ export function create(box) {
     studioOn = studio;
     groundMat.color.copy(studio ? studioCol : grassCol); groundMat.map = studio ? null : grass; groundMat.needsUpdate = true;
     scene.background = studio ? studioBg : sky.background; scene.fog.density = studio ? 0 : Math.min(0.0016, 0.6 / controls.maxDistance);
-    hemi.intensity = studio ? 0.22 : 0.45; scene.environmentIntensity = studio ? 0.38 : 0.7; sun.intensity = studio ? 3.4 : 3.1; sun.shadow.radius = studio ? 1.2 : 2; if (env) env.g.visible = !studio;
+    hemi.intensity = studio ? 0.3 : 0.45; scene.environmentIntensity = studio ? 0.6 : 0.7; sun.intensity = studio ? 3.4 : 3.1; sun.shadow.radius = studio ? 1.2 : 2; if (env) env.g.visible = !studio;
     if (model && cur) set(cur, { quiet: true }); ask();
   }
   let cutOn = false, cutTimer = 0;
@@ -206,7 +206,7 @@ export function create(box) {
     const prev = cur; cur = s; st.gatesOpen = gatesOpen;
     const was = model;
     model = buildModel(s, st);
-    scene.add(model.group); applyOpaque(); setBounds(s); if (studio && !studioOn) { studioOn = true; groundMat.color.copy(studioCol); groundMat.map = null; groundMat.needsUpdate = true; scene.background = studioBg; scene.fog.density = 0; hemi.intensity = 0.22; scene.environmentIntensity = 0.38; sun.intensity = 3.4; if (env) env.g.visible = false; } if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
+    scene.add(model.group); applyOpaque(); setBounds(s); if (studio && !studioOn) { studioOn = true; groundMat.color.copy(studioCol); groundMat.map = null; groundMat.needsUpdate = true; scene.background = studioBg; scene.fog.density = 0; hemi.intensity = 0.3; scene.environmentIntensity = 0.6; sun.intensity = 3.4; if (env) env.g.visible = false; } if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
     if (onCrane) { const a = model.crane && model.crane.userData.api; onCrane(!!a, !!(a && a.canLoad)); }
     if (opt.quiet) { if (was) { scene.remove(was.group); dispose(was); } refreshEdit(); ask(); return; }
     if (!prev) {   // первый показ: здание вырастает, камера подъезжает
@@ -246,7 +246,7 @@ export function create(box) {
     if (name === 'plan') { tweenCam(new Vector3(0, f.dist * 1.05, 0.001), new Vector3(0, 0, 0), 1100); return; }
     if (name === 'side') { tweenCam(new Vector3(L * 0.1, Math.min(4, H * 0.6), W / 2 + Math.min(L * 1.0 + 8, 160)), new Vector3(0, H * 0.4, W / 2), 1100); return; }
   }
-  function enter() { if (!cur) return; const x0 = -cur.L / 2 + Math.min(5, cur.L * 0.2), eye = Math.min(1.7, cur.H - 1), az = model ? model.aisleZ : 0;
+  function enter() { if (!cur) return; const x0 = -cur.L / 2 + Math.min(5, cur.L * 0.2), eye = Math.min(1.7, cur.H - 1); let az = model ? model.aisleZ : 0; if (cur.nsp > 1 && !az) az = -cur.W / 2 + cur.W * 0.5 / Math.min(8, cur.nsp);
     tweenCam(new Vector3(x0, eye, az), new Vector3(x0 + Math.min(6, cur.L * 0.3), Math.min(2.4, cur.H * 0.4), az), 1200); }
   const outside = () => view('out');
   let locked = null;
