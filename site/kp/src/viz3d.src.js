@@ -45,11 +45,19 @@ export function create(box) {
   const sunDir = new Vector3(0.7, 1.1, 0.55).normalize();
   const sky = makeSky(renderer, sunDir); scene.background = sky.background; scene.environment = sky.env; scene.environmentIntensity = 0.7;
   scene.fog = new FogExp2(HORIZON, 0.0016);
-  scene.add(new HemisphereLight(0xe4ebf1, 0xb8ad96, 0.45));
+  const hemi = new HemisphereLight(0xe4ebf1, 0xb8ad96, 0.45); scene.add(hemi);
   const sun = new DirectionalLight(0xfff0d8, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(LOWQ ? 2048 : 4096, LOWQ ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
   const grass = texture('grass'); grass.repeat.set(1 / 18, 1 / 18);
   const groundMat = new MeshStandardMaterial({ color: 0x86a266, roughness: 1, map: grass }), soilMat = new MeshStandardMaterial({ color: 0xb09a78, roughness: 1, side: DoubleSide, map: texture('soil') });
-  let ground = null, pit = null, groundKey = '';
+  let studioOn = false, studio = !/[?&]world\b/.test(location.search), ground = null, pit = null, groundKey = '';
+  const studioDir = new Vector3(-0.8, 0.6, 0.25).normalize(), studioBg = new Color(0xcdd6dc), grassCol = new Color(0x86a266), studioCol = new Color(0x8f9ca5);
+  function applyStudio() {
+    studioOn = studio;
+    groundMat.color.copy(studio ? studioCol : grassCol); groundMat.map = studio ? null : grass; groundMat.needsUpdate = true;
+    scene.background = studio ? studioBg : sky.background; scene.fog.density = studio ? 0 : Math.min(0.0016, 0.6 / controls.maxDistance);
+    hemi.intensity = studio ? 0.22 : 0.45; scene.environmentIntensity = studio ? 0.38 : 0.7; sun.intensity = studio ? 3.4 : 3.1; sun.shadow.radius = studio ? 1.2 : 2; if (env) env.g.visible = !studio;
+    if (model && cur) set(cur, { quiet: true }); ask();
+  }
   let cutOn = false, cutTimer = 0;
   function rebuildGround(f) {   // земля; при «разрезе» — с котлованом под зданием: видны плита и сваи
     if (ground) { scene.remove(ground); ground.geometry.dispose(); }
@@ -114,7 +122,7 @@ export function create(box) {
   if (window.ResizeObserver) new ResizeObserver(size).observe(box); else addEventListener('resize', size);
 
   const inside = () => { if (!cur) return false; const p = camera.position; return Math.abs(p.x) < cur.L / 2 && Math.abs(p.z) < cur.W / 2 && p.y < cur.H + 1; };
-  const fit = s => { const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); return { dist: (d * 1.25 + 12) * Math.max(1, 1.5 / asp), target: new Vector3(0, s.H * 0.3, 0) }; };
+  const fit = s => { const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); return { dist: (d * 1.25 + 12) * Math.max(1, 1.5 / asp) * (studio ? 0.82 : 1), target: new Vector3(0, s.H * 0.3, 0) }; };
   function tweenCam(toPos, toTarget, ms) {
     const p0 = camera.position.clone(), t0 = controls.target.clone();
     if (anim) anim.stop();
@@ -125,7 +133,7 @@ export function create(box) {
     if (fk !== groundKey) { groundKey = fk; rebuildGround(f); }
     controls.maxDistance = Math.max(s.L, s.W * 1.3, s.H * 2) * 3.5 + 30; scene.fog.density = Math.min(0.0016, 0.6 / controls.maxDistance);
     const d = Math.max(s.L, s.W) * 0.8 + 10;
-    sun.position.set(sunDir.x * d * 1.6, sunDir.y * d * 1.6, sunDir.z * d * 1.6); sun.target.position.set(0, 0, 0);
+    const sd = studio ? studioDir : sunDir; sun.position.set(sd.x * d * 1.6, sd.y * d * 1.6, sd.z * d * 1.6); sun.target.position.set(0, 0, 0);
     const c = sun.shadow.camera; c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.near = 1; c.far = d * 5; c.updateProjectionMatrix();
     const ek = [s.L, s.W, model.ext ? [model.eD, model.ex0, model.ex1].join() : 0].join();
     if (!env || env.k !== ek) {
@@ -134,7 +142,7 @@ export function create(box) {
       const y = yard(s, fp); g.add(y, fence(s, fp), surroundings(s, fp));
       env = { k: ek, g, yard: y }; scene.add(g);
     }
-    env.yard.visible = !cutOn;
+    env.yard.visible = !cutOn; env.g.visible = !studio;
   }
   function setCut(on, auto) {
     cutOn = on; groundKey = ''; if (model && cur) { setBounds(cur); }
@@ -198,7 +206,7 @@ export function create(box) {
     const prev = cur; cur = s; st.gatesOpen = gatesOpen;
     const was = model;
     model = buildModel(s, st);
-    scene.add(model.group); applyOpaque(); setBounds(s); if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
+    scene.add(model.group); applyOpaque(); setBounds(s); if (studio && !studioOn) { studioOn = true; groundMat.color.copy(studioCol); groundMat.map = null; groundMat.needsUpdate = true; scene.background = studioBg; scene.fog.density = 0; hemi.intensity = 0.22; scene.environmentIntensity = 0.38; sun.intensity = 3.4; if (env) env.g.visible = false; } if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
     if (onCrane) { const a = model.crane && model.crane.userData.api; onCrane(!!a, !!(a && a.canLoad)); }
     if (opt.quiet) { if (was) { scene.remove(was.group); dispose(was); } refreshEdit(); ask(); return; }
     if (!prev) {   // первый показ: здание вырастает, камера подъезжает
@@ -271,6 +279,7 @@ export function create(box) {
     if (!t) return;
     mark.position.copy(p); mark.visible = true; clearTimeout(markT); markT = setTimeout(() => { mark.visible = false; ask(); }, 1600); if (onInfo) onInfo(t); ask();
   });
+  function toggleStudio() { studio = !studio; applyStudio(); return studio; }
   function toggleWalls() { opaque = !opaque; applyOpaque(); return !opaque; }
   function toggleGates() {
     gatesOpen = !gatesOpen; const to = gatesOpen ? 1 : 0;
@@ -402,6 +411,6 @@ export function create(box) {
   cv.addEventListener('blur', () => { keys.clear(); hold.x = hold.z = hold.l = 0; });
 
   function snapshot() { try { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; } }
-  return { snapshot, setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
+  return { toggleStudio, snapshot, setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
     onCrane(f) { onCrane = f; }, onInfo(f) { onInfo = f; }, onEdit(f) { onEditState = f; }, state: () => ({ cs: st.cs, model, cutOn, editOn }) };
 }

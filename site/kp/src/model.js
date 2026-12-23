@@ -432,12 +432,14 @@ export function buildModel(s, st) {
       if (k % 2 === 0) pbox(0, my, mzz, 0.1, 0.38, 0.03, -ang); }   // рёбра жёсткости
   }
   const frameGeo = mergeGeometries(parts);
+  fx.forEach(x => [-1, 1].forEach(sd => { box('found', 'concrete', x, 0.17, sd * zi, 0.6, 0.34, 0.6); box('truss', 'steelL', x, 0.36, sd * zi, 0.46, 0.04, 0.4); }));   // подколонники и опорные плиты
   const frameMat = matFor('steel', s);
   const inst = new InstancedMesh(frameGeo, frameMat, fx.length); inst.castShadow = true; inst.receiveShadow = true;
   const o3 = new Object3D(); fx.forEach((x, i) => { o3.position.set(x, 0, 0); o3.updateMatrix(); inst.setMatrixAt(i, o3.matrix); });
   inst.userData.cat = 'truss'; extras.add(inst);
   for (let k = 1; k < NK; k++) { const z = ks[k]; box('truss', 'steelL', 0, prof(z) - 0.04, z, L - 2 * t - 0.2, 0.1, 0.07); }   // прогоны
-  if (fx.length >= 3) [-1, 1].forEach(sd => [[0, 1], [fx.length - 2, fx.length - 1]].forEach(([i0, i1]) => {   // крестовые связи в крайних шагах
+  const mb = Math.floor((fx.length - 1) / 2) - 1;
+  if (fx.length >= 3) [-1, 1].forEach(sd => [[0, 1], [fx.length - 2, fx.length - 1]].concat(fx.length >= 7 && mb > 1 ? [[mb, mb + 1]] : []).forEach(([i0, i1]) => {   // крестовые связи в крайних шагах
     const xa2 = fx[i0], xb2 = fx[i1], yt = prof(sd * zi) - 0.3, dx = xb2 - xa2, len = Math.hypot(dx, yt - 0.3), an = Math.atan2(yt - 0.3, dx);
     box('truss', 'steelL', (xa2 + xb2) / 2, (yt + 0.3) / 2, sd * zi, len, 0.05, 0.05, 0, 0, an); box('truss', 'steelL', (xa2 + xb2) / 2, (yt + 0.3) / 2, sd * zi, len, 0.05, 0.05, 0, 0, -an); }));
 

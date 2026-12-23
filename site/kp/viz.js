@@ -329,6 +329,7 @@ function init3d(){
       else if (a === 'edit') { const o = c.edit(!b.classList.contains('on')); b.classList.toggle('on', o); b.textContent = o ? 'Готово' : 'Расставить ворота и двери'; $('v3reset').hidden = !o; if (o && !c.state().model.items.length) setNote('На модели пока нет ворот и дверей: добавьте их в полях слева.'); }
       else if (a === 'reset') c.resetLayout();
       else if (a === 'grab') c.craneGrab();
+      else if (a === 'studio') { const o = c.toggleStudio(); b.classList.toggle('on', !o); b.textContent = o ? 'Показать окружение' : 'Убрать окружение'; }
       else if (a === 'pdir') { const o = c.setPanelDir(!b.classList.contains('on')); b.classList.toggle('on', o); b.textContent = o ? 'Панели: горизонтально' : 'Панели: вертикально'; }
       else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
       else if (a === 'crane') c.demoCrane();
