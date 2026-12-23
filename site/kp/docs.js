@@ -47,7 +47,8 @@
     g.roof = f.roof || 'gable'; g.slope = f.slope; g.t = Math.tan(f.slope * Math.PI / 180); g.cos = Math.cos(f.slope * Math.PI / 180);
     g.n = Math.max(1, Math.round(s.W / (f.cross || 12))); g.sp = s.W / g.n;
     g.nF = Math.max(1, Math.round(s.L / f.step)); g.fs = s.L / g.nF;
-    g.rise = g.roof === 'gable' ? g.sp / 2 * g.t : (g.roof === 'mono' ? g.sp * g.t : 0);
+    g.rise = g.roof === 'gable' ? g.sp / 2 * g.t : (g.roof === 'mono' ? g.W * g.t : 0);
+    g.hAt = function (z) { return g.roof === 'mono' ? g.H + g.rise * z / g.W : g.H; };
     g.ridgeH = g.H + g.rise;
     g.ax = []; for (var i = 0; i <= g.nF; i++) g.ax.push(i * g.fs);
     g.az = []; for (var j = 0; j <= g.n; j++) g.az.push(j * g.sp);
@@ -99,8 +100,8 @@
     fb = fitBox(g.W + 6, g.ridgeH + 3, x0 + 20, y0 + 14, BW - 40, BH - 36); X = function (m) { return fb.ox + (m + 3) * fb.k; }; var Y = function (m) { return fb.oy + (g.ridgeH + 3 - m) * fb.k; };
     b = T(14, 30, 'Разрез 1–1 (поперечная рама)', { sz: 5, b: 1 }) + Ln(X(-3), Y(0), X(g.W + 3), Y(0), '#211F24', 0.6);
     var cw = Math.max(1.6, 0.35 * fb.k);
-    g.az.forEach(function (z, j) { b += Rc(X(z) - cw / 2, Y(g.H), cw, g.H * fb.k, { fill: '#2b3037', w: 0.2 }) + Rc(X(z) - 2.5 * cw, Y(0), 5 * cw, 0.5 * fb.k * 0.4, { fill: GRY, w: 0.2 }); });
-    for (var i = 0; i < g.n; i++) { var za = g.az[i], zb = g.az[i + 1], pts; if (g.roof === 'gable') pts = [[X(za), Y(g.H)], [X((za + zb) / 2), Y(g.H + g.rise)], [X(zb), Y(g.H)]]; else if (g.roof === 'mono') pts = [[X(za), Y(g.H)], [X(zb), Y(g.H + g.rise)]]; else pts = [[X(za), Y(g.H)], [X(zb), Y(g.H)]]; b += Pl(pts, { c: '#2b3037', w: Math.max(0.8, 0.28 * fb.k)}); }
+    g.az.forEach(function (z, j) { b += Rc(X(z) - cw / 2, Y(g.hAt(z)), cw, g.hAt(z) * fb.k, { fill: '#2b3037', w: 0.2 }) + Rc(X(z) - 2.5 * cw, Y(0), 5 * cw, 0.5 * fb.k * 0.4, { fill: GRY, w: 0.2 }); });
+    for (var i = 0; i < g.n; i++) { var za = g.az[i], zb = g.az[i + 1], pts; if (g.roof === 'gable') pts = [[X(za), Y(g.H)], [X((za + zb) / 2), Y(g.H + g.rise)], [X(zb), Y(g.H)]]; else if (g.roof === 'mono') pts = i === 0 ? [[X(0), Y(g.H)], [X(g.W), Y(g.H + g.rise)]] : null; else pts = [[X(za), Y(g.H)], [X(zb), Y(g.H)]]; if (pts) b += Pl(pts, { c: '#2b3037', w: Math.max(0.8, 0.28 * fb.k)}); }
     if (s.crane !== 'none') { var cy = g.H - 1.6; b += Ln(X(0) + cw, Y(cy), X(g.W) - cw, Y(cy), BORD, 0.8) + T(X(g.W / 2), Y(cy) - 2, 'кран ' + fmt(s.craneT) + ' т, подкрановая балка — ' + BYC, { a: 'middle', sz: 2.8, fill: BORD }); }
     if (s.mez) { var mh = Math.min(s.mezH, g.H - 1.8); b += Ln(X(0), Y(mh), X(Math.min(g.W, s.mezW || g.W)), Y(mh), GOLD, 1.2) + T(X(1), Y(mh) - 1.5, 'антресоль +' + fmt(mh) + ' м', { sz: 2.8, fill: GOLD }); }
     b += dimH(X(0), X(g.W), Y(0), fmt(g.W) + ' м', 12) + dimV(Y(0), Y(g.H), X(0), 'H=' + fmt(g.H) + ' м', -10) + dimV(Y(0), Y(g.ridgeH), X(g.W), 'коньок +' + fmt(g.ridgeH, 2) + ' м', 12);
@@ -138,7 +139,7 @@
     b = T(14, 30, 'Аксонометрия каркаса', { sz: 5, b: 1 });
     var seg = function (a, c, col, w) { var p1 = A(a[0], a[1], a[2]), p2 = A(c[0], c[1], c[2]); return Ln(p1[0], p1[1], p2[0], p2[1], col || '#2b3037', w || 0.5); };
     b += Pl([A(0, 0, 0), A(g.L, 0, 0), A(g.L, 0, g.W), A(0, 0, g.W), A(0, 0, 0)], { c: GRY, w: 0.3 });
-    g.ax.forEach(function (m, i) { g.az.forEach(function (z) { b += seg([m, 0, z], [m, g.H, z], '#2b3037', 0.7); }); for (var k = 0; k < g.n; k++) { var za3 = g.az[k], zb3 = g.az[k + 1]; if (g.roof === 'gable') { b += seg([m, g.H, za3], [m, g.H + g.rise, (za3 + zb3) / 2], '#2b3037', 0.7) + seg([m, g.H + g.rise, (za3 + zb3) / 2], [m, g.H, zb3], '#2b3037', 0.7); } else if (g.roof === 'mono') b += seg([m, g.H, za3], [m, g.H + g.rise, zb3], '#2b3037', 0.7); else b += seg([m, g.H, za3], [m, g.H, zb3], '#2b3037', 0.7); } });
+    g.ax.forEach(function (m, i) { g.az.forEach(function (z) { b += seg([m, 0, z], [m, g.hAt(z), z], '#2b3037', 0.7); }); for (var k = 0; k < g.n; k++) { var za3 = g.az[k], zb3 = g.az[k + 1]; if (g.roof === 'gable') { b += seg([m, g.H, za3], [m, g.H + g.rise, (za3 + zb3) / 2], '#2b3037', 0.7) + seg([m, g.H + g.rise, (za3 + zb3) / 2], [m, g.H, zb3], '#2b3037', 0.7); } else if (g.roof === 'mono') { if (k === 0) b += seg([m, g.H, 0], [m, g.H + g.rise, g.W], '#2b3037', 0.7); } else b += seg([m, g.H, za3], [m, g.H, zb3], '#2b3037', 0.7); } });
     for (i = 0; i < g.n; i++) { var ridgeZ = g.roof === 'gable' ? (g.az[i] + g.az[i + 1]) / 2 : null; if (ridgeZ != null) b += seg([0, g.H + g.rise, ridgeZ], [g.L, g.H + g.rise, ridgeZ], GOLD, 0.6); [0, g.n].forEach(function (jj) { b += seg([0, g.H, g.az[jj]], [g.L, g.H, g.az[jj]], GOLD, 0.5); }); }
     b += seg([0, 0, 0], [0, g.H, 0], BORD, 0.9) + T(14, 244, 'Тёмные линии — колонны и ригели рам, золотые — коньковые и карнизные прогоны. Профили, узлы — ' + BYC + '.', { sz: 3 });
     sh.push(['Аксонометрия', b]);
@@ -203,7 +204,7 @@
     var wallEl = function (title, len, wallName, ox, oy, bw, bh, tag) {
       var kk = Math.min(bw / (len + 4), bh / (g.ridgeH + 4)), XX = function (m) { return ox + (m + 2) * kk; }, YY = function (m) { return oy + (g.ridgeH + 2 - m) * kk; }, o = T(ox, oy - 4, title, { sz: 3.6, b: 1 });
       var side = tag === 'front'; var top = side ? (g.roof === 'mono' ? [[0, g.H], [len, g.H + g.sp * g.n * g.t * 0 + g.rise * g.n]] : [[0, g.H], [len, g.H]]) : null;
-      if (side) o += Pl([[XX(0), YY(0)], [XX(0), YY(g.H)], [XX(len), YY(g.H)], [XX(len), YY(0)]], { w: 0.8 }); else { var pp = [[XX(0), YY(0)], [XX(0), YY(g.H)]]; for (var k = 0; k < g.n; k++) { var za = g.az[k], zb = g.az[k + 1]; if (g.roof === 'gable') pp.push([XX((za + zb) / 2), YY(g.H + g.rise)], [XX(zb), YY(g.H)]); else if (g.roof === 'mono') pp.push([XX(zb), YY(g.H + g.rise)], [XX(zb), YY(g.H)]); else pp.push([XX(zb), YY(g.H)]); } pp.push([XX(len), YY(0)], [XX(0), YY(0)]); o += Pl(pp, { w: 0.8 }); }
+      var hh = (side && g.roof === 'mono' && wallName === 'N') ? g.H + g.rise : g.H; if (side) o += Pl([[XX(0), YY(0)], [XX(0), YY(hh)], [XX(len), YY(hh)], [XX(len), YY(0)]], { w: 0.8 }); else { var pp = [[XX(0), YY(0)], [XX(0), YY(g.H)]]; for (var k = 0; k < g.n; k++) { var za = g.az[k], zb = g.az[k + 1]; if (g.roof === 'gable') pp.push([XX((za + zb) / 2), YY(g.H + g.rise)], [XX(zb), YY(g.H)]); else if (g.roof === 'mono') { if (k === 0) pp.push([XX(g.W), YY(g.H + g.rise)], [XX(g.W), YY(0)]); } else pp.push([XX(zb), YY(g.H)]); } pp.push([XX(len), YY(0)], [XX(0), YY(0)]); o += Pl(pp, { w: 0.8 }); }
       o += Ln(XX(-2), YY(0), XX(len + 2), YY(0), '#211F24', 0.7) + T(XX(len) + 3, YY(0) + 1, '±0,000', { sz: 2.6 }) + T(XX(len) + 3, YY(g.H) + 1, '+' + fmt(g.H, 2), { sz: 2.6 });
       items.filter(function (it) { return it.wall === wallName; }).forEach(function (it) { var cc = (len / 2) + ((wallName === 'E' || wallName === 'N') ? -it.c : it.c), col = it.kind === 'gate' ? BORD : it.kind === 'door' ? GOLD : '#3b7fb0'; o += Rc(XX(cc - it.w / 2), YY((it.y0 || 0) + it.h), it.w * kk, it.h * kk, { c: col, w: 0.7, fill: it.kind === 'gate' || it.kind === 'door' ? 'none' : '#dbeaf4' }) + T(XX(cc), YY((it.y0 || 0) + it.h) - 1.5, nums[it.id], { a: 'middle', sz: 2.8, fill: col, b: 1 }); });
       return o + dimH(XX(0), XX(len), YY(0), fmt(len) + ' м', 9);
@@ -220,6 +221,7 @@
     var r = g.raw || {}, e = r.envelope || {};
     var cats = [['Ворота', 'gate', 'В'], ['Двери', 'door', 'Д'], ['Окна', 'win1', 'О'], ['Витражи', 'vit', 'Вт']], rowsV = [];
     items.forEach(function (it) { rowsV.push([nums[it.id], it.kind === 'gate' ? 'Ворота' : it.kind === 'door' ? 'Дверь' : it.kind === 'vit' ? 'Витраж' : 'Окно', fmt(it.w, 2) + ' × ' + fmt(it.h, 2) + ' м', ({ S: 'ось А', N: 'ось ' + (LET[g.n] || 'В'), E: 'торец 1', W: 'торец 2' })[it.wall] || it.wall, (it.y0 ? 'низ +' + fmt(it.y0, 2) + ' м' : '—')]); });
+    if (s.win > 0) rowsV.push(['О*', 'Окна (по площади)', fmt(s.win, 0) + ' м² всего', 'по стенам', 'расстановка — ' + BYC]);
     b = T(14, 30, 'Ведомость проёмов и отделки', { sz: 5, b: 1 }) + table(14, 36, [['Марка', 24], ['Тип', 40], ['Размер', 50], ['Стена', 36], ['Примечание', 40]], (rowsV.length > 24 ? rowsV.slice(0, 24).concat([['…', 'ещё ' + (rowsV.length - 24) + ' поз.', '', '', 'см. 3D-модель']]) : rowsV).length ? (rowsV.length > 24 ? rowsV.slice(0, 24).concat([['…', 'ещё ' + (rowsV.length - 24) + ' поз.', '', '', 'см. 3D-модель']]) : rowsV) : [['—', 'проёмов нет', '', '', '']], { rh: 7, sz: 3 });
     var y2 = 36 + 7 * (Math.max(Math.min(rowsV.length, 25), 1) + 1) + 10;
     b += T(14, y2, 'Ограждающие конструкции', { sz: 4, b: 1 }) + table(14, y2 + 4, [['Элемент', 90], ['Значение', 100]], [['Стеновые панели', s.wallThk + ' мм, ' + s.core + ', цвет ' + (s.ralName || '—')], ['Кровельные панели', s.roofThk + ' мм, ' + s.core], ['Площадь стен (нетто)', e.wallNetM2 != null ? fmt(e.wallNetM2, 0) + ' м²' : '—'], ['Площадь кровли', e.roofM2 != null ? fmt(e.roofM2, 0) + ' м²' : '—'], ['Оконные, дверные, ворота', (items.length) + ' шт.'], ['Утепление, пароизоляция, примыкания', BYC]], { rh: 7, sz: 3 });

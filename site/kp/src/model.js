@@ -159,7 +159,9 @@ export function buildModel(s, st) {
   const wb = (cat, mat, wi, ax, y, uc, sx, sy, su) => { const w = WT[wi]; if (w.ax === 'x') box(cat, mat, uc, y, w.out * ax, su, sy, sx); else box(cat, mat, w.out * ax, y, uc, sx, sy, su); };
 
   // профиль кровли по ширине
+  const nsp = Math.max(1, Math.min(8, s.nsp || 1));
   const rise = z => { const y = z + W / 2;
+    if (s.roofK) { if (s.roofK === 'flat') return 0; if (s.roofK === 'mono') return (W - y) * s.tn; const sp = W / nsp, l = ((y % sp) + sp) % sp; return Math.min(l, sp - l) * s.tn; }
     return s.wG * (W / 2 - Math.abs(y - W / 2)) * 0.1 + s.wM * (W - y) * 0.08 + s.wA * 4 * 0.12 * W * (y / W) * (1 - y / W); };
   const prof = z => H + rise(z);
 
@@ -392,7 +394,7 @@ export function buildModel(s, st) {
   };
   roofStack(prof, -W / 2, W / 2, 48, 'roof');
   // конёк, водосток, дефлекторы
-  if (s.wG > 0.5) { box('roof', 'trim', 0, prof(0) + rt + 0.03, 0, ox + 0.1, 0.1, 0.55); }
+  if (s.roofK === 'gable') { for (let k = 0; k < nsp; k++) { const zr = -W / 2 + W * (k + 0.5) / nsp; box('roof', 'trim', 0, prof(zr) + rt + 0.03, zr, ox + 0.1, 0.1, 0.55); } } else if (!s.roofK && s.wG > 0.5) { box('roof', 'trim', 0, prof(0) + rt + 0.03, 0, ox + 0.1, 0.1, 0.55); }
   const eaveY = z => prof(z) - 0.12;
   [-1, 1].forEach(d => {
     const z = d * (W / 2 + 0.1);
@@ -416,7 +418,9 @@ export function buildModel(s, st) {
     pbox(0, top / 2, z, 0.42, top, 0.07); pbox(0, top / 2, z - 0.15, 0.42, top, 0.05); pbox(0, top / 2, z + 0.15, 0.42, top, 0.05);
     pbox(0, 0.02, z, 0.62, 0.04, 0.58);   // опорная плита
     pbox(0, top - 0.35, z - sd * 0.18, 0.05, 0.9, 0.5); });   // узел примыкания фермы
-  const NK = 12, ks = []; for (let k = 0; k <= NK; k++) ks.push(-zi + 2 * zi * k / NK);
+  if (nsp > 1 && s.crane === 'none') for (let k = 1; k < nsp; k++) { const z = -W / 2 + W * k / nsp, top = prof(z) - 0.05; pbox(0, top / 2, z, 0.42, top, 0.07); pbox(0, top / 2, z - 0.15, 0.42, top, 0.05); pbox(0, top / 2, z + 0.15, 0.42, top, 0.05); pbox(0, 0.02, z, 0.62, 0.04, 0.58); }
+  if (nsp > 1 && s.crane !== 'none') notes.push('Средние колонны не показаны: мостовой кран ходит через все пролёты.');
+  const NK = s.roofK ? Math.min(96, 12 * nsp) : 12, ks = []; for (let k = 0; k <= NK; k++) ks.push(-zi + 2 * zi * k / NK);
   if (s.truss === 'reshetchatye') {
     const yb = H - 0.15, np = Math.max(4, Math.round(W / 2.4 / 2) * 2), nz = [];
     for (let k = 0; k <= np; k++) nz.push(-zi + 2 * zi * k / np);

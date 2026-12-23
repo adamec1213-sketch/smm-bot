@@ -157,7 +157,7 @@ export function create(box) {
     if (a.doors !== b.doors) o.push('doors');
     if (a.floorName !== b.floorName || a.slabT !== b.slabT) o.push('floor');
     if (a.fundName !== b.fundName || a.pilesN !== b.pilesN) o.push('found');
-    if (a.truss !== b.truss || a.frame !== b.frame) o.push('truss', 'roof');
+    if (a.truss !== b.truss || a.frame !== b.frame || a.roofK !== b.roofK || a.tn !== b.tn || a.nsp !== b.nsp) o.push('truss', 'roof');
     if (a.ext !== b.ext || a.extL !== b.extL || a.extD !== b.extD || a.extH !== b.extH || a.extSide !== b.extSide) o.push('ext');
     if (a.crane !== b.crane || a.craneT !== b.craneT) o.push('crane');
     if (a.use !== b.use || ['mez', 'mezL', 'mezW', 'mezH', 'bal', 'balWall', 'balL', 'balP', 'balH', 'balU', 'parts', 'lift', 'liftWall', 'liftU', 'liftS', 'lights'].some(k => a[k] !== b[k])) o.push('props', 'lights');

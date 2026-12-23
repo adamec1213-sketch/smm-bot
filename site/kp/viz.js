@@ -34,6 +34,7 @@ function readState(){
   const col = (typeof PANEL_OPTS !== 'undefined' ? PANEL_OPTS.colors : []).find(c => String(c[0]) === String($('a_ral').value));
   const floor = radio('a_floor'), fund = radio('a_fund');
   return {
+    roofK: ($('v_roofType') || {}).value || 'gable', tn: Math.tan(numv('v_slope', 10, 0, 25) * Math.PI / 180), nsp: Math.max(1, Math.min(8, Math.round(numv('a_wid', 18, 6, 80) / numv('v_cross', 12, 3, 24)))),
     L: numv('a_len', 30, 6, 300), W: numv('a_wid', 18, 6, 80), H: numv('a_h', 6, 2.5, 30),
     rgb: hex2rgb(col && col[2]), ralName: col ? 'RAL ' + col[0] + ' — ' + col[1] : '',
     slabT: +(radio('a_slabT') || 180),
@@ -381,7 +382,7 @@ function init3d(){
     const mzb = () => { const b = $('v3btnmez'); if (b) b.disabled = !$('v_mez').checked; }; pane.addEventListener('change', mzb); mzb();
     const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
     const bar = $('v3bar'); if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-      if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs) window.RSKDocs.run(a, window.RSKDocsData()); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
+      if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs && window.RSKDocsData) window.RSKDocs.run(a, window.RSKDocsData()); else setNote('Документы строятся вместе с 3D-моделью: откройте страницу в браузере с поддержкой WebGL.'); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
     const vf = $('v3file'); if (vf) vf.addEventListener('change', () => { if (vf.files[0]) RSKConfig.load(vf.files[0]); vf.value = ''; });
     // Отчёт PDF: открывается окно печати, «Сохранить как PDF». Цены только при priceVisible === true.
     window.RSKDocsData = () => { runCalc(); const g = window.RSKViz && RSKViz.geometry ? RSKViz.geometry() : null; const sel = id => (($(id) || {}).value); return { s: readState(), calc: window.__lastCalc, geo: g, f: { step: numv('v_frame', 6, 3, 18), cross: numv('v_cross', 12, 3, 24), slope: numv('v_slope', 10, 0, 25), roof: sel('v_roofType') || 'gable', purlin: parseFloat(sel('v_purlinStep')) || 3, snow: numv('v_snow', 1.5, 0.5, 8), wind: numv('v_wind', 0.3, 0.1, 3), steel: sel('v_steel') || 'S245', mezLoad: numv('v_mez_load', 400, 100, 3000), plinth: $('v_plinth').checked ? numv('v_plinth_h', 0.6, 0, 2.5) : 0, plinthW: numv('v_plinth_w', 0.2, 0.12, 0.8), frost: numv('v_frost', 1.4, 0, 4), floorLoad: numv('v_slabLoad', 1, 0.2, 15) } }; };
