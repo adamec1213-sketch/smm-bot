@@ -45,7 +45,7 @@
     var s = D.s, f = D.f, g = {};
     g.L = s.L; g.W = s.W; g.H = s.H;
     g.roof = f.roof || 'gable'; g.slope = f.slope; g.t = Math.tan(f.slope * Math.PI / 180); g.cos = Math.cos(f.slope * Math.PI / 180);
-    g.n = Math.max(1, Math.round(s.W / (f.cross || 12))); g.sp = s.W / g.n;
+    g.n = Math.max(1, Math.min(8, Math.round(s.W / (f.cross || 12)))); g.sp = s.W / g.n;
     g.nF = Math.max(1, Math.round(s.L / f.step)); g.fs = s.L / g.nF;
     g.rise = g.roof === 'gable' ? g.sp / 2 * g.t : (g.roof === 'mono' ? g.W * g.t : 0);
     g.hAt = function (z) { return g.roof === 'mono' ? g.H + g.rise * z / g.W : g.H; };
@@ -140,7 +140,7 @@
     var seg = function (a, c, col, w) { var p1 = A(a[0], a[1], a[2]), p2 = A(c[0], c[1], c[2]); return Ln(p1[0], p1[1], p2[0], p2[1], col || '#2b3037', w || 0.5); };
     b += Pl([A(0, 0, 0), A(g.L, 0, 0), A(g.L, 0, g.W), A(0, 0, g.W), A(0, 0, 0)], { c: GRY, w: 0.3 });
     g.ax.forEach(function (m, i) { g.az.forEach(function (z) { b += seg([m, 0, z], [m, g.hAt(z), z], '#2b3037', 0.7); }); for (var k = 0; k < g.n; k++) { var za3 = g.az[k], zb3 = g.az[k + 1]; if (g.roof === 'gable') { b += seg([m, g.H, za3], [m, g.H + g.rise, (za3 + zb3) / 2], '#2b3037', 0.7) + seg([m, g.H + g.rise, (za3 + zb3) / 2], [m, g.H, zb3], '#2b3037', 0.7); } else if (g.roof === 'mono') { if (k === 0) b += seg([m, g.H, 0], [m, g.H + g.rise, g.W], '#2b3037', 0.7); } else b += seg([m, g.H, za3], [m, g.H, zb3], '#2b3037', 0.7); } });
-    for (i = 0; i < g.n; i++) { var ridgeZ = g.roof === 'gable' ? (g.az[i] + g.az[i + 1]) / 2 : null; if (ridgeZ != null) b += seg([0, g.H + g.rise, ridgeZ], [g.L, g.H + g.rise, ridgeZ], GOLD, 0.6); [0, g.n].forEach(function (jj) { b += seg([0, g.H, g.az[jj]], [g.L, g.H, g.az[jj]], GOLD, 0.5); }); }
+    for (i = 0; i < g.n; i++) { var ridgeZ = g.roof === 'gable' ? (g.az[i] + g.az[i + 1]) / 2 : null; if (ridgeZ != null) b += seg([0, g.H + g.rise, ridgeZ], [g.L, g.H + g.rise, ridgeZ], GOLD, 0.6); [0, g.n].forEach(function (jj) { b += seg([0, g.hAt(g.az[jj]), g.az[jj]], [g.L, g.hAt(g.az[jj]), g.az[jj]], GOLD, 0.5); }); }
     b += seg([0, 0, 0], [0, g.H, 0], BORD, 0.9) + T(14, 244, 'Тёмные линии — колонны и ригели рам, золотые — коньковые и карнизные прогоны. Профили, узлы — ' + BYC + '.', { sz: 3 });
     sh.push(['Аксонометрия', b]);
     // 7 узлы

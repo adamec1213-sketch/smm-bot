@@ -7,6 +7,7 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { matFor, texInfo, texture, worldUV, isLow } from './tex.js';
 
+const SIGN = {};
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const _m = new Matrix4(), _q = new Quaternion(), _e = new Euler(), _p = new Vector3(), _s = new Vector3(1, 1, 1);
@@ -202,6 +203,7 @@ export function buildModel(s, st) {
     for (const o of LAY) { if (o === it || !o.placed || o.wall !== wi) continue; if (!(b < o.c - o.w / 2 - 0.15 || a > o.c + o.w / 2 + 0.15)) return false; }
     if (wi === 'S' && ext && !(b < ex0 - 0.1 || a > ex1 + 0.1)) return false;
     if (w.ax === 'x') for (const x of fx) if (x > a - 0.1 && x < b + 0.1) return false;
+    if (w.ax === 'z' && nsp > 1 && s.crane === 'none') for (let k = 1; k < nsp; k++) { const z = -W / 2 + W * k / nsp; if (z > a - 0.1 && z < b + 0.1) return false; }
     return true;
   };
   const nearest = (it, wi, c0) => { const kmax = Math.ceil(2 * WT[wi].u1 / 0.1); for (let k = 0; k <= kmax; k++) for (const sg of (k ? [1, -1] : [1])) { const c = c0 + sg * k * 0.1; if (okPos(it, wi, c)) return c; } return null; };
@@ -284,7 +286,7 @@ export function buildModel(s, st) {
   }
   wall('walls', 'x', W / 2, 1, -L / 2, L / 2, () => prof(W / 2), ops.S, 1e9);
   wall('walls', 'x', -W / 2, -1, -L / 2, L / 2, () => prof(-W / 2), ops.N, 1e9);
-  const stepE = W / 96;
+  const nR = s.roofK === 'gable' ? 2 * nsp * Math.ceil(24 / nsp) : 48, stepE = W / (2 * nR);
   wall('walls', 'z', L / 2, 1, -W / 2, W / 2, u => prof(u), ops.E, stepE);
   wall('walls', 'z', -L / 2, -1, -W / 2, W / 2, u => prof(u), ops.W, stepE);
 
@@ -392,7 +394,7 @@ export function buildModel(s, st) {
       const g = skin(poly, [], lx || ox); place(g, (cx || 0) + (lx || ox) / 2, 0, 0, 0, -Math.PI / 2, 0); add(cat, mat, g);
     });
   };
-  roofStack(prof, -W / 2, W / 2, 48, 'roof');
+  roofStack(prof, -W / 2, W / 2, nR, 'roof');
   // конёк, водосток, дефлекторы
   if (s.roofK === 'gable') { for (let k = 0; k < nsp; k++) { const zr = -W / 2 + W * (k + 0.5) / nsp; box('roof', 'trim', 0, prof(zr) + rt + 0.03, zr, ox + 0.1, 0.1, 0.55); } } else if (!s.roofK && s.wG > 0.5) { box('roof', 'trim', 0, prof(0) + rt + 0.03, 0, ox + 0.1, 0.1, 0.55); }
   const eaveY = z => prof(z) - 0.12;
@@ -654,9 +656,12 @@ export function buildModel(s, st) {
   // вывеска «РСК ГРУПП» на длинных стенах: свой рисунок, без внешних файлов
   { const sw = Math.min(6, Math.max(2.4, L * 0.22)), sh = sw * 0.17, cvs = document.createElement('canvas'); cvs.width = 1024; cvs.height = Math.round(1024 * 0.17);
     const g2 = cvs.getContext('2d'); g2.fillStyle = '#211F24'; g2.fillRect(0, 0, cvs.width, cvs.height); g2.fillStyle = '#A0742C'; g2.fillRect(0, cvs.height - 10, cvs.width, 10); g2.fillStyle = '#F6F3EE'; g2.font = '700 ' + Math.round(cvs.height * 0.5) + 'px Montserrat, Arial, sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('РСК ГРУПП', cvs.width / 2, cvs.height * 0.47);
-    const tx = new CanvasTexture(cvs); tx.colorSpace = SRGBColorSpace; tx.anisotropy = 4;
+    const tx = SIGN.tex || (SIGN.tex = new CanvasTexture(cvs)); tx.colorSpace = SRGBColorSpace; tx.anisotropy = 4;
     ['S', 'N'].forEach(wi => { const top = Math.max(0, ...items.filter(i => i.wall === wi).map(i => (i.y0 || 0) + i.h)), y = H - 0.35 - sh / 2;
-      if (H - top < sh + 0.6) return; const w = WT[wi], pl = new Mesh(new PlaneGeometry(sw, sh), new MeshStandardMaterial({ map: tx, roughness: 0.55, metalness: 0.1 }));
+      if (H - top < sh + 0.6) return;
+      { const x0 = -L / 2 + 1.2, x1 = x0 + sw, ya = y - sh / 2 - 0.15, yb2 = y + sh / 2 + 0.15;
+        if (ops[wi].some(o => o.b > x0 && o.a < x1 && (o.y1 == null ? 99 : o.y1) > ya && (o.y0 || 0) < yb2)) return;
+        if (wi === 'S' && ext && ex1 > x0 && ex0 < x1) return; } const w = WT[wi], pl = new Mesh(new PlaneGeometry(sw, sh), new MeshStandardMaterial({ map: tx, roughness: 0.55, metalness: 0.1 }));
       pl.position.set(-L / 2 + sw / 2 + 1.2, y, w.out * (W / 2 + 0.045)); if (wi === 'N') pl.rotation.y = Math.PI; pl.userData.cat = 'walls'; pl.castShadow = false; extras.add(pl); }); }
   group.add(extras);
   const outItems = items.map(it => ({ id: it.id, kind: it.kind, wall: it.wall, c: it.c, w: it.w, h: it.h, y0: it.y0 || 0 }));

@@ -249,7 +249,7 @@ function renderDeck(r, client, no, days, C) {
   const ang = r.kind === 'Ангар под ключ', g = ang ? geom(r) : null, f = r.facts || {}, v = r.input || {};
   const vat = (r.params.find(p => p[0] === 'НДС') || [0, ''])[1];
   const vatSum = 0 && r.vatTotal || 0;
-  const withVat = vat === '22 %' || vat === '5 %' || vat === 'с НДС';
+  const withVat = false;   // слово «НДС» в КП не выводим (решение владельца 23.12.2026)
   const vl = '', VL = '';   // 23.12.2026: все цены с НДС, слово «НДС» в КП не выводим
   const d0 = new Date(), until = new Date(d0.getTime() + days * 864e5), ds = x => x.toLocaleDateString('ru-RU');
   const title = ang ? 'Ангар ' + nf(g.L, 1) + ' × ' + nf(g.W, 1) + ' м' : r.kind;
@@ -381,7 +381,7 @@ function renderDeck(r, client, no, days, C) {
       part.map(x => x.h ? '<tr class="grp"><td></td><td>' + esc(x.h.toUpperCase()) + '</td><td></td><td></td><td class="n">' + nf(Math.round(x.sum)) + '</td></tr>'
         : '<tr><td>' + x.n + '</td><td>' + esc(x.it[0]) + '</td><td class="n">' + nf(x.it[1], x.it[1] % 1 ? 1 : 0) + ' ' + esc(x.it[2]) + '</td><td class="n">' + nf(x.it[3], 2) + '</td><td class="n">' + nf(Math.round(x.it[4])) + '</td></tr>').join('') +
       '</tbody>' + (last ? '<tfoot>' + (withVat && vatSum ? '<tr class="vat"><td></td><td>В том числе НДС ' + esc(vat) + '</td><td></td><td></td><td class="n">' + nf(Math.round(vatSum)) + '</td></tr>' : '') + '<tr><td></td><td>Итого ' + esc(vl) + '</td><td></td><td class="n">' + (ang ? nf(Math.round(r.total / g.L / g.W)) + ' за м²' : '') + '</td><td class="n">' + nf(Math.round(r.total)) + '</td></tr></tfoot>' : '') +
-      '</table>' + (last && r.notes.length ? '<p class="d-note">' + r.notes.map(esc).join(' ') + '</p>' : '') +
+      '</table>' + (last && r.notes.filter(x => !/НДС/.test(x)).length ? '<p class="d-note">' + r.notes.filter(x => !/НДС/.test(x)).map(esc).join(' ') + '</p>' : '') +
       (last && !ang ? '<div class="d-two sm"><div><h3>Входит в стоимость</h3><ul>' + inc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
         '<div><h3>Не входит</h3><ul>' + exc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>' : ''));
   }
