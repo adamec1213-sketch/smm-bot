@@ -190,9 +190,10 @@ export function buildModel(s, st) {
   }
 
   // --- раскладка ворот и дверей (можно переставлять мышью) ---
-  const LAY = st.layout;
+  const LAY = st.layout, liftX = clamp(L / 2 - 4, -L / 2 + 2, L / 2 - 2), notes = [];
   const okPos = (it, wi, c) => {
     if (it.kind === 'vit' && (wi === 'E' || wi === 'W')) return false;
+    if (s.lift && wi === 'N' && c + it.w / 2 > liftX - 1.4 && c - it.w / 2 < liftX + 1.4) return false;
     const w = WT[wi], hw = it.w / 2, lim = w.u1 - t - 0.45;
     if (c - hw < -lim || c + hw > lim) return false;
     const a = c - hw - 0.15, b = c + hw + 0.15;
@@ -242,6 +243,7 @@ export function buildModel(s, st) {
     const wh = Math.max(0.5, Math.min(H - wz0 - 0.35, H * 0.45, pa / ww));
     const place1 = (wi, n) => { const list = ops[wi]; for (let i = 0; i < n; i++) { const cx = -L / 2 + L * (i + 1) / (n + 1), a = cx - ww / 2, b = cx + ww / 2;
       if (wi === 'S' && hitExt(a, b)) continue;
+      if (wi === 'N' && s.lift && b > liftX - 1.4 && a < liftX + 1.4) continue;
       if (list.some(o => o.y0 === 0 && !(b < o.a - 0.2 || a > o.b + 0.2))) continue;
       list.push({ a, b, y0: wz0, y1: wz0 + wh, kind: 'win' }); } list.sort((p, q) => p.a - q.a); };
     place1('S', nf); place1('N', nb);
@@ -457,6 +459,8 @@ export function buildModel(s, st) {
   if (s.bal) {
     const wi = ({ S: 'S', N: 'N', E: 'E', W: 'W' })[s.balWall] || 'S', w = WT[wi], bl = Math.max(2, Math.min(s.balL || 6, 2 * w.u1 - 2)), bp = Math.max(1.2, Math.min(s.balP || 2, 6)), bh = Math.max(2.5, Math.min(s.balH || 3.5, H - 0.8)), bu = clamp(s.balU || 0, -w.u1 + bl / 2 + 0.5, w.u1 - bl / 2 - 0.5);
     const px = v => w.ax === 'x' ? 0 : w.fix + w.out * v, pz = v => w.ax === 'x' ? w.fix + w.out * v : 0, B = (mat, u, v, y, du, dv, dy, rx, rz) => w.ax === 'x' ? box('props', mat, u, y, pz(v), du, dy, dv, rx, 0, rz) : box('props', mat, px(v), y, u, dv, dy, du, rx, 0, rz);
+    const blocked = ops[wi].some(o => o.y1 > bh - 0.5 && o.y0 < bh + 1.2 && o.b > bu - bl / 2 - 0.2 && o.a < bu + bl / 2 + 0.2) || (wi === 'S' && ext && ex1 > bu - bl / 2 && ex0 < bu + bl / 2) || (wi === 'N' && s.lift && liftX + 1.4 > bu - bl / 2 && liftX - 1.4 < bu + bl / 2);
+    if (blocked) notes.push('Балкон не поставлен: на этом месте ворота, дверь, пристройка или лифт. Сдвиньте балкон или выберите другую стену.'); else {
     B('concrete', bu, bp / 2 + t / 2, bh, bl, bp, 0.16, 0, 0);
     for (let i = 0; i < 3; i++) B('steelL', bu - bl / 2 + 0.3 + (bl - 0.6) * i / 2, bp / 2 + t / 2, bh - 0.26, 0.14, bp, 0.3);
     B('steelL', bu, bp + t / 2, bh - 0.26, bl, 0.14, 0.3);
@@ -467,14 +471,14 @@ export function buildModel(s, st) {
     B('yellow', bu - bl / 2, bp / 2 + t / 2, bh + 1.05, 0.05, bp, 0.05); B('yellow', bu + bl / 2, bp / 2 + t / 2, bh + 1.05, 0.05, bp, 0.05);
     for (let i = 0; i <= Math.ceil(bl / 1.3); i++) B('yellow', bu - bl / 2 + bl * i / Math.ceil(bl / 1.3), bp + t / 2, bh + 0.58, 0.05, 0.05, 1.05);
     [-1, 1].forEach(sd => B('yellow', bu + sd * bl / 2, bp + t / 2, bh + 0.58, 0.05, 0.05, 1.05));
-  }
-  if (s.parts > 0) { const ph = Math.max(2.5, Math.min(4, H - 0.9));
-    for (let k = 1; k <= s.parts; k++) { const x = fx[Math.max(1, Math.min(fx.length - 2, Math.round(k * (fx.length - 1) / (s.parts + 1))))] + 0.5 * 0 + 0.6;
+  }}
+  if (s.parts > 0 && fx.length >= 3) { const ph = Math.max(2.5, Math.min(4, H - 0.9)), used = new Set();
+    for (let k = 1; k <= s.parts; k++) { const ii = Math.max(1, Math.min(fx.length - 2, Math.round(k * (fx.length - 1) / (s.parts + 1)))); if (used.has(ii)) continue; used.add(ii); const x = fx[ii];
       const za = -zi + 0.2, zb = zi - 0.2, gp = 0.5;
-      box('props', 'white', x, ph / 2, (za - gp) / 2, 0.1, ph, -gp - za); box('props', 'white', x, ph / 2, (zb + gp) / 2, 0.1, ph, zb - gp); box('props', 'white', x, ph - 0.35, 0, 0.1, 0.7, 2 * gp + 0.0);
+      box('props', 'white', x, ph / 2, (za - gp) / 2, 0.1, ph, -gp - za); box('props', 'white', x, ph / 2, (zb + gp) / 2, 0.1, ph, zb - gp); box('props', 'white', x, (ph + 2.1) / 2, 0, 0.1, ph - 2.1, 2 * gp);
       box('props', 'door', x, 1.05, 0, 0.05, 2.1, 1.0); } }
   if (s.lift) {
-    const wi = 'N', w = WT[wi], lx = clamp(L / 2 - 4, -L / 2 + 2, L / 2 - 2), lz = w.fix - 1.2 - t / 2, sh = H + 0.9, gl2 = s.lift === 1;
+    const wi = 'N', w = WT[wi], lx = liftX, lz = w.fix - 1.2 - t / 2, sh = H + 0.9, gl2 = s.lift === 1;
     if (gl2) { [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => box('props', 'steelL', lx + a * 1.0, sh / 2, lz + b * 1.0, 0.16, sh, 0.16));
       [[0, -1, 2, 0.03], [0, 1, 2, 0.03], [-1, 0, 0.03, 2], [1, 0, 0.03, 2]].forEach(([a, b, sx, sz]) => { if (b === 1 && 0) return; box('props', 'glass', lx + a * 1.0, sh / 2, lz + b * 1.0, sx, sh - 0.2, sz); });
       for (let y = 1; y < sh; y += 1.5) [[0, -1, 2, 0.1], [0, 1, 2, 0.1], [-1, 0, 0.1, 2], [1, 0, 0.1, 2]].forEach(([a, b, sx, sz]) => box('props', 'steelL', lx + a * 1.0, y, lz + b * 1.0, sx, 0.06, sz)); }
@@ -534,7 +538,7 @@ export function buildModel(s, st) {
 
   // --- содержимое по назначению ---
   let aisleZ = 0;
-  const ix0 = -L / 2 + t + 0.6, ix1 = L / 2 - t - 0.6, iw = W / 2 - t - 0.6;
+  const ix1 = L / 2 - t - 0.6, iw = W / 2 - t - 0.6, ix0 = s.mez ? Math.min(ix1 - 2, -L / 2 + t + 0.25 + Math.max(3, Math.min(s.mezL || 12, L - 2 * t - 0.5)) + (-L / 2 + t + 0.25 + Math.max(3, Math.min(s.mezL || 12, L - 2 * t - 0.5)) + 4.2 < L / 2 - t ? 4.2 : 0.8)) : -L / 2 + t + 0.6;
   const usable = Math.max(1, ix1 - ix0);
   if (s.use === 'Склад' && usable > 12) {
     const rows = Math.max(1, Math.min(5, Math.floor((W - 4) / 5.5))), lv = Math.max(1, Math.min(4, Math.floor((H - 1) / 1.8)));
@@ -627,7 +631,7 @@ export function buildModel(s, st) {
   });
   group.add(extras);
   const outItems = items.map(it => ({ id: it.id, kind: it.kind, wall: it.wall, c: it.c, w: it.w, h: it.h }));
-  return { prof, zi, group, leaves, crane: craneObj, aisleZ, items: outItems, probe, WT, t, ext, ex0, ex1, eD, fx, ops, L, W, H,
+  return { notes, prof, zi, group, leaves, crane: craneObj, aisleZ, items: outItems, probe, WT, t, ext, ex0, ex1, eD, fx, ops, L, W, H,
     foot: { x0: -L / 2 - 1, x1: L / 2 + 5.6, z0: -W / 2 - 1, z1: W / 2 + 1 + (ext ? eD : 0) } };
 }
 const WALLS_ORDER = ['S', 'N', 'E', 'W'];

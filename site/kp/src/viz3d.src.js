@@ -165,7 +165,7 @@ export function create(box) {
   }
   function applyOpaque() {
     if (!model) return;
-    if (draft) { scene.remove(draft); draft.traverse(o => { if (o.userData && o.userData.dispose) o.userData.dispose(); if (o.geometry) o.geometry.dispose(); }); }
+    if (draft) { scene.remove(draft); draft.traverse(o => { if (o.userData && o.userData.dispose) o.userData.dispose(); if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && !o.isSprite && o.material.dispose) o.material.dispose(); }); }
     draft = makeDraft(model, cur); draft.userData.axes.visible = draftOn.axes; draft.userData.marks.visible = draftOn.marks; draft.userData.nodes.visible = draftOn.nodes; scene.add(draft);
     model.group.traverse(o => { if (o.userData && ['walls', 'roof', 'ext', 'windows', 'doors', 'gates', 'gatePart'].includes(o.userData.cat)) o.visible = !draftOn.frame; });
     model.group.traverse(o => { if (o.isMesh && ['walls', 'roof', 'ext'].includes(o.userData.cat)) { const m = o.material; m.transparent = !opaque; m.opacity = opaque ? 1 : 0.13; m.depthWrite = opaque; o.castShadow = opaque; } });
@@ -197,7 +197,7 @@ export function create(box) {
     const prev = cur; cur = s; st.gatesOpen = gatesOpen;
     const was = model;
     model = buildModel(s, st);
-    scene.add(model.group); applyOpaque(); setBounds(s);
+    scene.add(model.group); applyOpaque(); setBounds(s); if (onInfo && model.notes && model.notes.length) onInfo(model.notes.join(' '));
     if (onCrane) { const a = model.crane && model.crane.userData.api; onCrane(!!a, !!(a && a.canLoad)); }
     if (opt.quiet) { if (was) { scene.remove(was.group); dispose(was); } refreshEdit(); ask(); return; }
     if (!prev) {   // первый показ: здание вырастает, камера подъезжает
@@ -231,8 +231,9 @@ export function create(box) {
     if (name === 'out') { tweenCam(new Vector3(0.95, 0.55, 1).normalize().multiplyScalar(f.dist).add(f.target), f.target, 1000); return; }
     if (name === 'top') { tweenCam(new Vector3(L * 0.04, f.dist * 0.95, W * 0.22), new Vector3(0, 0, 0), 1100); return; }
     if (name === 'gate') { tweenCam(new Vector3(L / 2 + Math.max(15, W * 1.05), 2.6, W * 0.02), new Vector3(L / 2, H * 0.32, 0), 1100); return; }
-    if (name === 'front') { tweenCam(new Vector3(0, H * 0.5, W / 2 + Math.max(L, H * 3) * 0.95 + 6), new Vector3(0, H * 0.45, 0), 1100); return; }
-    if (name === 'end') { tweenCam(new Vector3(L / 2 + Math.max(W, H * 3) * 1.5 + 6, H * 0.5, 0), new Vector3(0, H * 0.45, 0), 1100); return; }
+    const tf = Math.tan(camera.fov * Math.PI / 360), dd = (hw, hh) => Math.min(controls.maxDistance * 0.9, Math.max(hh / tf, hw / (tf * Math.max(0.3, camera.aspect))) * 1.15 + 4);
+    if (name === 'front') { tweenCam(new Vector3(0, H * 0.5, W / 2 + dd(L / 2, H * 0.7)), new Vector3(0, H * 0.45, 0), 1100); return; }
+    if (name === 'end') { tweenCam(new Vector3(L / 2 + dd(W / 2, H * 0.7), H * 0.5, 0), new Vector3(0, H * 0.45, 0), 1100); return; }
     if (name === 'plan') { tweenCam(new Vector3(0, f.dist * 1.05, 0.001), new Vector3(0, 0, 0), 1100); return; }
     if (name === 'side') { tweenCam(new Vector3(L * 0.1, Math.min(4, H * 0.6), W / 2 + Math.min(L * 1.0 + 8, 160)), new Vector3(0, H * 0.4, W / 2), 1100); return; }
   }
@@ -245,7 +246,7 @@ export function create(box) {
     else if (locked) { controls.minPolarAngle = locked[0]; controls.maxPolarAngle = locked[1]; locked = null; controls.enableZoom = true; controls.enablePan = true; controls.rotateSpeed = 1; }
     ask();
   }
-  function toggleDraft(k) { draftOn[k] = !draftOn[k]; if (k === 'frame' && draftOn[k]) { opaque = true; } applyOpaque(); if (onInfo && k === 'marks' && draftOn.marks) onInfo('Марки ориентировочные: профили и сечения не рассчитаны.'); return draftOn[k]; }
+  function toggleDraft(k) { draftOn[k] = !draftOn[k]; applyOpaque(); if (onInfo && k === 'marks' && draftOn.marks) onInfo('Марки ориентировочные: профили и сечения не рассчитаны.'); return draftOn[k]; }
   function setPanelDir(h) { st.panelH = !!h; if (cur) set(cur, { quiet: true }); return st.panelH; }
   // клик по элементу: что это (названия ориентировочные)
   const pick = new Raycaster(), mark = new Mesh(new SphereGeometry(0.2, 16, 12), new MeshBasicMaterial({ color: 0xa0742c, depthTest: false, transparent: true, opacity: 0.9 })); mark.renderOrder = 30; mark.visible = false; scene.add(mark);
@@ -254,16 +255,18 @@ export function create(box) {
   cv.addEventListener('pointerup', e => {
     if (!pd || editOn || !model || Math.hypot(e.clientX - pd[0], e.clientY - pd[1]) > 5) return; pd = null;
     const r = cv.getBoundingClientRect(); pick.setFromCamera(new Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    const hits = pick.intersectObject(model.group, true).filter(h => h.object.visible && h.object.isMesh && h.object.userData.cat && !['gatePart'].includes(h.object.userData.cat) || (h.object.isInstancedMesh));
+    const catOf = o => { while (o && !o.userData.cat) { if (o === model.group) return ''; o = o.parent; } return o ? (o.userData.cat === 'gatePart' ? 'gates' : o.userData.cat) : ''; };
+    const vis = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
+    const hits = pick.intersectObject(model.group, true).filter(h => (h.object.isMesh || h.object.isInstancedMesh) && vis(h.object) && catOf(h.object));
     const h = hits.find(q => !(q.object.material && q.object.material.opacity < 0.5 && q.object.material.transparent)); if (!h) return;
-    const c = h.object.userData.cat, p = h.point, s = cur, fx = model.fx; let k = 0, bd = 1e9; fx.forEach((x, i) => { if (Math.abs(x - p.x) < bd) { bd = Math.abs(x - p.x); k = i; } });
+    const c = catOf(h.object), p = h.point, s = cur, fx = model.fx; let k = 0, bd = 1e9; fx.forEach((x, i) => { if (Math.abs(x - p.x) < bd) { bd = Math.abs(x - p.x); k = i; } });
     let t = '';
     if (c === 'truss') {
       if (!h.object.isInstancedMesh) t = Math.abs(p.z) > model.zi - 0.3 && p.y < 1.2 ? 'Связь по колоннам (С1)' : 'Прогон кровли (П1)';
       else if (Math.abs(p.z) > model.zi - 0.35 && p.y < model.prof(p.z) - 0.4) t = 'Колонна К' + (k + 1) + (p.z < 0 ? 'А' : 'Б') + ' — стальной двутавр';
       else t = (s.truss === 'reshetchatye' ? 'Ферма решётчатая Ф' : 'Балка (ригель) Б') + (k + 1) + ', шаг рам ' + (fx.length > 1 ? (+(fx[1] - fx[0]).toFixed(1)) : '—') + ' м';
       t += '. Профиль ориентировочный.';
-    } else t = ({ walls: 'Стеновая сэндвич-панель ' + (s.wallThk || '') + ' мм, ' + (s.ralName || ''), ext: 'Пристройка: стеновая панель', roof: 'Кровельная сэндвич-панель ' + (s.roofThk || '') + ' мм', windows: 'Окно', doors: 'Входная дверь', gates: 'Ворота', found: 'Фундамент: ' + (s.fundName || ''), floor: 'Пол: ' + (s.floorName || ''), crane: 'Кран', lights: 'Светильник', props: 'Оборудование на складе' })[c] || '';
+    } else t = ({ walls: 'Стеновая сэндвич-панель ' + (s.wallThk || '') + ' мм, ' + (s.ralName || ''), ext: 'Пристройка: стеновая панель', roof: 'Кровельная сэндвич-панель ' + (s.roofThk || '') + ' мм', windows: 'Окно или витраж', doors: 'Входная дверь', gates: 'Ворота', found: 'Фундамент: ' + (s.fundName || ''), floor: 'Пол: ' + (s.floorName || ''), crane: 'Кран', lights: 'Светильник', props: 'Оборудование, антресоль, балкон, перегородка или лифт' })[c] || '';
     if (!t) return;
     mark.position.copy(p); mark.visible = true; clearTimeout(markT); markT = setTimeout(() => { mark.visible = false; ask(); }, 1600); if (onInfo) onInfo(t); ask();
   });
