@@ -413,9 +413,9 @@ export function buildModel(s, st) {
   const pmem = (y0, z0, y1, z1, th) => { const a = Math.atan2(y1 - y0, z1 - z0), len = Math.hypot(z1 - z0, y1 - y0);
     pbox(0, (y0 + y1) / 2, (z0 + z1) / 2, th, th, len, -a); };
   [-1, 1].forEach(sd => { const z = sd * zi, top = prof(z) - 0.05;   // колонна-двутавр
-    pbox(0, top / 2, z, 0.26, top, 0.04); pbox(0, top / 2, z - 0.1, 0.26, top, 0.03); pbox(0, top / 2, z + 0.1, 0.26, top, 0.03);
-    pbox(0, 0.02, z, 0.5, 0.03, 0.46);   // опорная плита
-    pbox(0, top - 0.3, z - sd * 0.12, 0.03, 0.7, 0.4); });   // узел примыкания фермы
+    pbox(0, top / 2, z, 0.42, top, 0.07); pbox(0, top / 2, z - 0.15, 0.42, top, 0.05); pbox(0, top / 2, z + 0.15, 0.42, top, 0.05);
+    pbox(0, 0.02, z, 0.62, 0.04, 0.58);   // опорная плита
+    pbox(0, top - 0.35, z - sd * 0.18, 0.05, 0.9, 0.5); });   // узел примыкания фермы
   const NK = 12, ks = []; for (let k = 0; k <= NK; k++) ks.push(-zi + 2 * zi * k / NK);
   if (s.truss === 'reshetchatye') {
     const yb = H - 0.15, np = Math.max(4, Math.round(W / 2.4 / 2) * 2), nz = [];
@@ -428,7 +428,7 @@ export function buildModel(s, st) {
     for (let k = 0; k < NK; k++) { const a = ks[k], b = ks[k + 1];   // сплошная стенка: балка по профилю
       const y0 = prof(a), y1 = prof(b), ang = Math.atan2(y1 - y0, b - a), len = Math.hypot(b - a, y1 - y0) * 1.02;
       const mz = (a + b) / 2, my = (y0 + y1) / 2 - 0.22 * Math.cos(ang), mzz = mz + 0.22 * Math.sin(ang);
-      pbox(0, my, mzz, 0.06, 0.4, len, -ang); pbox(0, my + 0.2 * Math.cos(ang), mzz - 0.2 * Math.sin(ang), 0.2, 0.03, len, -ang); pbox(0, my - 0.2 * Math.cos(ang), mzz + 0.2 * Math.sin(ang), 0.2, 0.03, len, -ang);
+      pbox(0, my, mzz, 0.08, 0.5, len, -ang); pbox(0, my + 0.25 * Math.cos(ang), mzz - 0.25 * Math.sin(ang), 0.3, 0.05, len, -ang); pbox(0, my - 0.25 * Math.cos(ang), mzz + 0.25 * Math.sin(ang), 0.3, 0.05, len, -ang);
       if (k % 2 === 0) pbox(0, my, mzz, 0.1, 0.38, 0.03, -ang); }   // рёбра жёсткости
   }
   const frameGeo = mergeGeometries(parts);
@@ -437,7 +437,7 @@ export function buildModel(s, st) {
   const inst = new InstancedMesh(frameGeo, frameMat, fx.length); inst.castShadow = true; inst.receiveShadow = true;
   const o3 = new Object3D(); fx.forEach((x, i) => { o3.position.set(x, 0, 0); o3.updateMatrix(); inst.setMatrixAt(i, o3.matrix); });
   inst.userData.cat = 'truss'; extras.add(inst);
-  for (let k = 1; k < NK; k++) { const z = ks[k]; box('truss', 'steelL', 0, prof(z) - 0.04, z, L - 2 * t - 0.2, 0.1, 0.07); }   // прогоны
+  for (let k = 1; k < NK; k++) { const z = ks[k]; box('truss', 'steelL', 0, prof(z) - 0.05, z, L - 2 * t - 0.2, 0.2, 0.12); }   // прогоны
   const mb = Math.floor((fx.length - 1) / 2) - 1;
   if (fx.length >= 3) [-1, 1].forEach(sd => [[0, 1], [fx.length - 2, fx.length - 1]].concat(fx.length >= 7 && mb > 1 ? [[mb, mb + 1]] : []).forEach(([i0, i1]) => {   // крестовые связи в крайних шагах
     const xa2 = fx[i0], xb2 = fx[i1], yt = prof(sd * zi) - 0.3, dx = xb2 - xa2, len = Math.hypot(dx, yt - 0.3), an = Math.atan2(yt - 0.3, dx);
