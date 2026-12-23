@@ -47,8 +47,9 @@
     g.roof = f.roof || 'gable'; g.slope = f.slope; g.t = Math.tan(f.slope * Math.PI / 180); g.cos = Math.cos(f.slope * Math.PI / 180);
     g.n = Math.max(1, Math.min(8, Math.round(s.W / (f.cross || 12)))); g.sp = s.W / g.n;
     g.nF = Math.max(1, Math.round(s.L / f.step)); g.fs = s.L / g.nF;
-    g.rise = g.roof === 'gable' ? g.sp / 2 * g.t : (g.roof === 'mono' ? g.W * g.t : 0);
-    g.hAt = function (z) { return g.roof === 'mono' ? g.H + g.rise * z / g.W : g.H; };
+    g.rise = g.roof === 'gable' ? g.W / 2 * g.t : (g.roof === 'mono' ? g.W * g.t : 0);
+    g.rz = (g.roof === 'gable' || g.roof === 'mono') ? [0, g.W] : g.az; g.rn = g.rz.length - 1;
+    g.hAt = function (z) { return g.roof === 'mono' ? g.H + g.rise * z / g.W : (g.roof === 'gable' ? g.H + Math.min(z, g.W - z) * g.t : g.H); };
     g.ridgeH = g.H + g.rise;
     g.ax = []; for (var i = 0; i <= g.nF; i++) g.ax.push(i * g.fs);
     g.az = []; for (var j = 0; j <= g.n; j++) g.az.push(j * g.sp);
@@ -101,7 +102,7 @@
     b = T(14, 30, 'Разрез 1–1 (поперечная рама)', { sz: 5, b: 1 }) + Ln(X(-3), Y(0), X(g.W + 3), Y(0), '#211F24', 0.6);
     var cw = Math.max(1.6, 0.35 * fb.k);
     g.az.forEach(function (z, j) { b += Rc(X(z) - cw / 2, Y(g.hAt(z)), cw, g.hAt(z) * fb.k, { fill: '#2b3037', w: 0.2 }) + Rc(X(z) - 2.5 * cw, Y(0), 5 * cw, 0.5 * fb.k * 0.4, { fill: GRY, w: 0.2 }); });
-    for (var i = 0; i < g.n; i++) { var za = g.az[i], zb = g.az[i + 1], pts; if (g.roof === 'gable') pts = [[X(za), Y(g.H)], [X((za + zb) / 2), Y(g.H + g.rise)], [X(zb), Y(g.H)]]; else if (g.roof === 'mono') pts = i === 0 ? [[X(0), Y(g.H)], [X(g.W), Y(g.H + g.rise)]] : null; else pts = [[X(za), Y(g.H)], [X(zb), Y(g.H)]]; if (pts) b += Pl(pts, { c: '#2b3037', w: Math.max(0.8, 0.28 * fb.k)}); }
+    for (var i = 0; i < g.rn; i++) { var za = g.rz[i], zb = g.rz[i + 1], pts; if (g.roof === 'gable') pts = [[X(za), Y(g.H)], [X((za + zb) / 2), Y(g.H + g.rise)], [X(zb), Y(g.H)]]; else if (g.roof === 'mono') pts = i === 0 ? [[X(0), Y(g.H)], [X(g.W), Y(g.H + g.rise)]] : null; else pts = [[X(za), Y(g.H)], [X(zb), Y(g.H)]]; if (pts) b += Pl(pts, { c: '#2b3037', w: Math.max(0.8, 0.28 * fb.k)}); }
     if (s.crane !== 'none') { var cy = g.H - 1.6; b += Ln(X(0) + cw, Y(cy), X(g.W) - cw, Y(cy), BORD, 0.8) + T(X(g.W / 2), Y(cy) - 2, 'кран ' + fmt(s.craneT) + ' т, подкрановая балка — ' + BYC, { a: 'middle', sz: 2.8, fill: BORD }); }
     if (s.mez) { var mh = Math.min(s.mezH, g.H - 1.8); b += Ln(X(0), Y(mh), X(Math.min(g.W, s.mezW || g.W)), Y(mh), GOLD, 1.2) + T(X(1), Y(mh) - 1.5, 'антресоль +' + fmt(mh) + ' м', { sz: 2.8, fill: GOLD }); }
     b += dimH(X(0), X(g.W), Y(0), fmt(g.W) + ' м', 12) + dimV(Y(0), Y(g.H), X(0), 'H=' + fmt(g.H) + ' м', -10) + dimV(Y(0), Y(g.ridgeH), X(g.W), 'коньок +' + fmt(g.ridgeH, 2) + ' м', 12);
@@ -125,7 +126,7 @@
     b = T(14, 30, 'Схема кровли: ригели, прогоны, связи', { sz: 5, b: 1 }) + Rc(X(0), Z(g.W), g.L * fb.k, g.W * fb.k, { c: GRY, w: 0.3 });
     g.ax.forEach(function (m) { b += Ln(X(m), Z(g.W), X(m), Z(0), '#2b3037', 0.9); });
     var pst = Math.max(1, f.purlin) * g.cos;
-    for (i = 0; i < g.n; i++) { var za2 = g.az[i], zb2 = g.az[i + 1], half = g.roof === 'gable' ? [[za2, (za2 + zb2) / 2], [(za2 + zb2) / 2, zb2]] : [[za2, zb2]]; half.forEach(function (h) { var cnt = Math.max(1, Math.round((h[1] - h[0]) / pst)); for (var k = 0; k <= cnt; k++) { var zz = h[0] + (h[1] - h[0]) * k / cnt; b += Ln(X(0), Z(zz), X(g.L), Z(zz), GOLD, 0.3); } }); if (g.roof === 'gable') b += Ln(X(0), Z((za2 + zb2) / 2), X(g.L), Z((za2 + zb2) / 2), '#2b3037', 1); }
+    for (i = 0; i < g.rn; i++) { var za2 = g.rz[i], zb2 = g.rz[i + 1], half = g.roof === 'gable' ? [[za2, (za2 + zb2) / 2], [(za2 + zb2) / 2, zb2]] : [[za2, zb2]]; half.forEach(function (h) { var cnt = Math.max(1, Math.round((h[1] - h[0]) / pst)); for (var k = 0; k <= cnt; k++) { var zz = h[0] + (h[1] - h[0]) * k / cnt; b += Ln(X(0), Z(zz), X(g.L), Z(zz), GOLD, 0.3); } }); if (g.roof === 'gable') b += Ln(X(0), Z((za2 + zb2) / 2), X(g.L), Z((za2 + zb2) / 2), '#2b3037', 1); }
     [0, g.nF - 1].forEach(function (bi) { if (bi >= 0 && bi < g.nF) { b += Ln(X(g.ax[bi]), Z(g.W), X(g.ax[bi + 1]), Z(0), BORD, 0.5) + Ln(X(g.ax[bi]), Z(0), X(g.ax[bi + 1]), Z(g.W), BORD, 0.5); } });
     b += dimH(X(0), X(g.L), Z(0), fmt(g.L) + ' м', 10) + dimV(Z(g.W), Z(0), X(0), fmt(g.W) + ' м', -10);
     b += T(14, 244, 'Золотые линии — прогоны (шаг по скату ≈ ' + fmt(f.purlin) + ' м), тёмные — ригели рам, красные — связи по кровле. Профили — ' + BYC + '.', { sz: 3 });
@@ -139,8 +140,8 @@
     b = T(14, 30, 'Аксонометрия каркаса', { sz: 5, b: 1 });
     var seg = function (a, c, col, w) { var p1 = A(a[0], a[1], a[2]), p2 = A(c[0], c[1], c[2]); return Ln(p1[0], p1[1], p2[0], p2[1], col || '#2b3037', w || 0.5); };
     b += Pl([A(0, 0, 0), A(g.L, 0, 0), A(g.L, 0, g.W), A(0, 0, g.W), A(0, 0, 0)], { c: GRY, w: 0.3 });
-    g.ax.forEach(function (m, i) { g.az.forEach(function (z) { b += seg([m, 0, z], [m, g.hAt(z), z], '#2b3037', 0.7); }); for (var k = 0; k < g.n; k++) { var za3 = g.az[k], zb3 = g.az[k + 1]; if (g.roof === 'gable') { b += seg([m, g.H, za3], [m, g.H + g.rise, (za3 + zb3) / 2], '#2b3037', 0.7) + seg([m, g.H + g.rise, (za3 + zb3) / 2], [m, g.H, zb3], '#2b3037', 0.7); } else if (g.roof === 'mono') { if (k === 0) b += seg([m, g.H, 0], [m, g.H + g.rise, g.W], '#2b3037', 0.7); } else b += seg([m, g.H, za3], [m, g.H, zb3], '#2b3037', 0.7); } });
-    for (i = 0; i < g.n; i++) { var ridgeZ = g.roof === 'gable' ? (g.az[i] + g.az[i + 1]) / 2 : null; if (ridgeZ != null) b += seg([0, g.H + g.rise, ridgeZ], [g.L, g.H + g.rise, ridgeZ], GOLD, 0.6); [0, g.n].forEach(function (jj) { b += seg([0, g.hAt(g.az[jj]), g.az[jj]], [g.L, g.hAt(g.az[jj]), g.az[jj]], GOLD, 0.5); }); }
+    g.ax.forEach(function (m, i) { g.az.forEach(function (z) { b += seg([m, 0, z], [m, g.hAt(z), z], '#2b3037', 0.7); }); for (var k = 0; k < g.rn; k++) { var za3 = g.rz[k], zb3 = g.rz[k + 1]; if (g.roof === 'gable') { b += seg([m, g.H, za3], [m, g.H + g.rise, (za3 + zb3) / 2], '#2b3037', 0.7) + seg([m, g.H + g.rise, (za3 + zb3) / 2], [m, g.H, zb3], '#2b3037', 0.7); } else if (g.roof === 'mono') { if (k === 0) b += seg([m, g.H, 0], [m, g.H + g.rise, g.W], '#2b3037', 0.7); } else b += seg([m, g.H, za3], [m, g.H, zb3], '#2b3037', 0.7); } });
+    for (i = 0; i < g.rn; i++) { var ridgeZ = g.roof === 'gable' ? (g.rz[i] + g.rz[i + 1]) / 2 : null; if (ridgeZ != null) b += seg([0, g.H + g.rise, ridgeZ], [g.L, g.H + g.rise, ridgeZ], GOLD, 0.6); [0, g.n].forEach(function (jj) { b += seg([0, g.hAt(g.az[jj]), g.az[jj]], [g.L, g.hAt(g.az[jj]), g.az[jj]], GOLD, 0.5); }); }
     b += seg([0, 0, 0], [0, g.H, 0], BORD, 0.9) + T(14, 244, 'Тёмные линии — колонны и ригели рам, золотые — коньковые и карнизные прогоны. Профили, узлы — ' + BYC + '.', { sz: 3 });
     sh.push(['Аксонометрия', b]);
     // 7 узлы
@@ -155,7 +156,7 @@
     var G = kmGroups(D, g);
     b = T(14, 30, 'Спецификация металла (предварительная)', { sz: 5, b: 1 }) + table(14, 36, [['Марка', 22], ['Наименование', 75], ['Профиль', 72], ['Кол-во', 20], ['Длина, м', 24], ['Масса, кг', 28]],
       G.rows.map(function (q) { return [q.mark, q.name, q.profile, q.cnt == null ? '—' : String(q.cnt), q.len == null ? '—' : fmt(q.len, 1), fmt(q.kg, 0)]; }).concat([['', 'ИТОГО (предварительно)', '', '', '', fmt(G.total, 0)]]), { rh: 8, sz: 3 });
-    b += para(14, 36 + 8 * (G.rows.length + 3) + 6, ['Массы по группам — из предварительного расчёта сайта. Профили, узловые детали, болты, сварку и окраску определяет конструктор.', 'Допущения: рамы — ' + (g.n + 1) + ' колонн и ' + (g.roof === 'gable' ? 2 * g.n : g.n) + ' ригелей в раме, рамы по шагу ' + fmt(g.fs, 2) + ' м.'], { sz: 3 });
+    b += para(14, 36 + 8 * (G.rows.length + 3) + 6, ['Массы по группам — из предварительного расчёта сайта. Профили, узловые детали, болты, сварку и окраску определяет конструктор.', 'Допущения: рамы — ' + (g.n + 1) + ' колонн и ' + (g.roof === 'gable' ? 2 : 1) + ' ригелей в раме, рамы по шагу ' + fmt(g.fs, 2) + ' м.'], { sz: 3 });
     sh.push(['Спецификация', b]);
     return sh;
   }
@@ -165,12 +166,12 @@
     var raw = D.calc && D.calc.raw, sp = (raw && raw.steel_parts) || (g.raw && g.raw.steelParts) || null, st = g.raw && g.raw.steel, rows = [], tot = 0;
     var m = function (k) { return sp && sp[k] != null ? sp[k] : 0; };
     var colH = st ? 'сечение, высота ' + fmt(st.columnSectionH, 0) + ' мм, ' : '', rafH = st ? 'сечение, высота ' + fmt(st.rafterSectionH, 0) + ' мм, ' : '';
-    var frames = m('frames'), nCol = g.cols, nRaf = (g.nF + 1) * (g.roof === 'gable' ? 2 * g.n : g.n), lCol = D.s.H + g.rise / 2, lRaf = g.sp / (g.roof === 'gable' ? 2 : 1) / g.cos;
+    var frames = m('frames'), nCol = g.cols, nRaf = (g.nF + 1) * (g.roof === 'gable' ? 2 : (g.roof === 'mono' ? 1 : g.n)), lCol = D.s.H + g.rise / 2, lRaf = (g.roof === 'flat' ? g.sp : g.W / (g.roof === 'gable' ? 2 : 1)) / g.cos;
     var tl = nCol * lCol + nRaf * lRaf, add = function (mark, name, prof, cnt, len, kg) { rows.push({ mark: mark, name: name, profile: prof, cnt: cnt, len: len, kg: kg }); tot += kg; };
     add('К1,К2', 'Колонны рам', colH + BYC, nCol, lCol, frames * nCol * lCol / tl);
     add('Р1', 'Ригели рам', rafH + BYC, nRaf, lRaf, frames * nRaf * lRaf / tl);
-    var pr = g.roof === 'gable' ? 2 : 1, perSlope = Math.max(2, Math.round(g.sp / (g.roof === 'gable' ? 2 : 1) / g.cos / Math.max(1, D.f.purlin)) + 1);
-    add('П1', 'Прогоны кровли', BYC, pr * g.n * perSlope, D.s.L, m('purlins'));
+    var pr = g.roof === 'gable' ? 2 : 1, perSlope = Math.max(2, Math.round(g.W / (g.roof === 'gable' ? 2 : 1) / g.cos / Math.max(1, D.f.purlin)) + 1);
+    add('П1', 'Прогоны кровли', BYC, pr * perSlope, D.s.L, m('purlins'));
     var gr = Math.max(1, Math.floor(D.s.H / 1.5));
     add('Г1', 'Прогоны (ригели) стен', BYC, gr * 2, D.s.L, m('girts') * (D.s.L / (D.s.L + D.s.W)) );
     add('Г2', 'Прогоны торцевых стен', BYC, gr * 2, D.s.W, m('girts') * (D.s.W / (D.s.L + D.s.W)));
@@ -204,7 +205,7 @@
     var wallEl = function (title, len, wallName, ox, oy, bw, bh, tag) {
       var kk = Math.min(bw / (len + 4), bh / (g.ridgeH + 4)), XX = function (m) { return ox + (m + 2) * kk; }, YY = function (m) { return oy + (g.ridgeH + 2 - m) * kk; }, o = T(ox, oy - 4, title, { sz: 3.6, b: 1 });
       var side = tag === 'front'; var top = side ? (g.roof === 'mono' ? [[0, g.H], [len, g.H + g.sp * g.n * g.t * 0 + g.rise * g.n]] : [[0, g.H], [len, g.H]]) : null;
-      var hh = (side && g.roof === 'mono' && wallName === 'N') ? g.H + g.rise : g.H; if (side) o += Pl([[XX(0), YY(0)], [XX(0), YY(hh)], [XX(len), YY(hh)], [XX(len), YY(0)]], { w: 0.8 }); else { var pp = [[XX(0), YY(0)], [XX(0), YY(g.H)]]; for (var k = 0; k < g.n; k++) { var za = g.az[k], zb = g.az[k + 1]; if (g.roof === 'gable') pp.push([XX((za + zb) / 2), YY(g.H + g.rise)], [XX(zb), YY(g.H)]); else if (g.roof === 'mono') { if (k === 0) pp.push([XX(g.W), YY(g.H + g.rise)], [XX(g.W), YY(0)]); } else pp.push([XX(zb), YY(g.H)]); } pp.push([XX(len), YY(0)], [XX(0), YY(0)]); o += Pl(pp, { w: 0.8 }); }
+      var hh = (side && g.roof === 'mono' && wallName === 'N') ? g.H + g.rise : g.H; if (side) o += Pl([[XX(0), YY(0)], [XX(0), YY(hh)], [XX(len), YY(hh)], [XX(len), YY(0)]], { w: 0.8 }); else { var pp = [[XX(0), YY(0)], [XX(0), YY(g.H)]]; for (var k = 0; k < g.rn; k++) { var za = g.rz[k], zb = g.rz[k + 1]; if (g.roof === 'gable') pp.push([XX((za + zb) / 2), YY(g.H + g.rise)], [XX(zb), YY(g.H)]); else if (g.roof === 'mono') { if (k === 0) pp.push([XX(g.W), YY(g.H + g.rise)], [XX(g.W), YY(0)]); } else pp.push([XX(zb), YY(g.H)]); } pp.push([XX(len), YY(0)], [XX(0), YY(0)]); o += Pl(pp, { w: 0.8 }); }
       o += Ln(XX(-2), YY(0), XX(len + 2), YY(0), '#211F24', 0.7) + T(XX(len) + 3, YY(0) + 1, '±0,000', { sz: 2.6 }) + T(XX(len) + 3, YY(g.H) + 1, '+' + fmt(g.H, 2), { sz: 2.6 });
       items.filter(function (it) { return it.wall === wallName; }).forEach(function (it) { var cc = (len / 2) + ((wallName === 'E' || wallName === 'N') ? -it.c : it.c), col = it.kind === 'gate' ? BORD : it.kind === 'door' ? GOLD : '#3b7fb0'; o += Rc(XX(cc - it.w / 2), YY((it.y0 || 0) + it.h), it.w * kk, it.h * kk, { c: col, w: 0.7, fill: it.kind === 'gate' || it.kind === 'door' ? 'none' : '#dbeaf4' }) + T(XX(cc), YY((it.y0 || 0) + it.h) - 1.5, nums[it.id], { a: 'middle', sz: 2.8, fill: col, b: 1 }); });
       return o + dimH(XX(0), XX(len), YY(0), fmt(len) + ' м', 9);
@@ -214,7 +215,7 @@
     // кровля
     fb = fitBox(g.L, g.W, x0 + 18, y0 + 30, BW - 36, BH - 54); X = function (m) { return fb.ox + m * fb.k; }; Z = function (m) { return fb.oy + (g.W - m) * fb.k; };
     b = T(14, 30, 'План кровли', { sz: 5, b: 1 }) + Rc(X(0), Z(g.W), g.L * fb.k, g.W * fb.k, { w: 0.8 });
-    for (var i = 0; i < g.n; i++) { var za = g.az[i], zb = g.az[i + 1]; if (g.roof === 'gable') { var mz = (za + zb) / 2; b += Ln(X(0), Z(mz), X(g.L), Z(mz), '#211F24', 1) + arrow(X(g.L * 0.3), Z((za + mz) / 2), X(g.L * 0.3), Z(za + (mz - za) * 0.15)) + arrow(X(g.L * 0.3), Z((mz + zb) / 2), X(g.L * 0.3), Z(zb - (zb - mz) * 0.15)) + T(X(g.L * 0.3) + 3, Z((za + mz) / 2), 'i = ' + fmt(g.t * 100, 0) + ' %', { sz: 2.8 }); } else if (g.roof === 'mono') b += arrow(X(g.L * 0.3), Z(za + (zb - za) * 0.2), X(g.L * 0.3), Z(zb - (zb - za) * 0.2)) + T(X(g.L * 0.3) + 3, Z((za + zb) / 2), 'i = ' + fmt(g.t * 100, 0) + ' %', { sz: 2.8 }); else b += T(X(g.L / 2), Z((za + zb) / 2), 'плоская кровля, уклон по проекту', { a: 'middle', sz: 3 }); }
+    for (var i = 0; i < g.rn; i++) { var za = g.rz[i], zb = g.rz[i + 1]; if (g.roof === 'gable') { var mz = (za + zb) / 2; b += Ln(X(0), Z(mz), X(g.L), Z(mz), '#211F24', 1) + arrow(X(g.L * 0.3), Z((za + mz) / 2), X(g.L * 0.3), Z(za + (mz - za) * 0.15)) + arrow(X(g.L * 0.3), Z((mz + zb) / 2), X(g.L * 0.3), Z(zb - (zb - mz) * 0.15)) + T(X(g.L * 0.3) + 3, Z((za + mz) / 2), 'i = ' + fmt(g.t * 100, 0) + ' %', { sz: 2.8 }); } else if (g.roof === 'mono') b += arrow(X(g.L * 0.3), Z(za + (zb - za) * 0.2), X(g.L * 0.3), Z(zb - (zb - za) * 0.2)) + T(X(g.L * 0.3) + 3, Z((za + zb) / 2), 'i = ' + fmt(g.t * 100, 0) + ' %', { sz: 2.8 }); else b += T(X(g.L / 2), Z((za + zb) / 2), 'плоская кровля, уклон по проекту', { a: 'middle', sz: 3 }); }
     b += dimH(X(0), X(g.L), Z(0), fmt(g.L) + ' м', 10) + dimV(Z(g.W), Z(0), X(0), fmt(g.W) + ' м', -10) + T(14, 244, 'Кровельные сэндвич-панели ' + s.roofThk + ' мм (' + s.core + '), цвет ' + (s.ralName || '—') + '. Водоотвод — ' + BYC + '.', { sz: 3 });
     sh.push(['План кровли', b]);
     // ведомость

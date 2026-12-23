@@ -100,10 +100,10 @@
     opts = opts || {};
     var L = num(p.length), B = num(p.span), h = num(p.eave), step = num(p.frame_step, 6), slope = num(p.slope, 10), roof = p.roof || 'gable';
     var snow = num(p.snow), wind = num(p.wind), crane = num(p.crane_t), ry = p.steel === 'S355' ? 33.5 : 24;
-    var t = Math.tan(slope * Math.PI / 180), c = Math.cos(slope * Math.PI / 180), roofArea, gable;
-    if (roof === 'gable') { roofArea = L * B / c; gable = 2 * 0.5 * B * (B / 2 * t); }
-    else if (roof === 'mono') { roofArea = L * B / c; gable = 2 * 0.5 * B * (B * t); }
-    else { roofArea = L * B; gable = 0; }
+    var t = Math.tan(slope * Math.PI / 180), c = Math.cos(slope * Math.PI / 180), roofArea, gable, ov = num(p.roof_overhang, 0.5);
+    if (roof === 'gable') { roofArea = (L + 2 * ov) * (B + 2 * ov) / c; gable = 2 * 0.5 * B * (B / 2 * t); }
+    else if (roof === 'mono') { roofArea = (L + 2 * ov) * (B + 2 * ov) / c; gable = 2 * 0.5 * B * (B * t); }
+    else { roofArea = (L + 2 * ov) * (B + 2 * ov); gable = 0; }
     var gross = 2 * (L + B) * h + gable + (roof === 'mono' ? L * (B * t) : 0);
     var ng = Math.trunc(num(p.gates)), nd = Math.trunc(num(p.doors)), nw = Math.trunc(num(p.windows));
     var openA = ng * sz(p.gate_size, 12) + nd * sz(p.door_size, 1.8) + nw * sz(p.window_size, 3.6);
@@ -117,23 +117,28 @@
     function wh(str, d1, d2) { var m = String(str).toLowerCase().replace('х', 'x').split('x'), a = parseFloat(m[0]), b = parseFloat(m[1]); return (isNaN(a) || isNaN(b)) ? [d1, d2] : [a, b]; }
     var gs = wh(p.gate_size, 4, 4), ds = wh(p.door_size, 0.9, 2.0), ws = wh(p.window_size, 2.4, 1.5);
     var mOpen = openingFrames(ng, gs[0], gs[1], nd, ds[0], ds[1], nw, ws[0], ws[1], wind, ry);
-    var parts = {frames: s.frames * frame, purlins: n * s.mPurl, crane: n * s.mCb, girts: e.girt, end_posts: e.posts, edge_beams: e.edge, braces: e.brace, opening_frames: mOpen};
-    var massT = (parts.frames + parts.purlins + parts.crane + parts.girts + parts.end_posts + parts.edge_beams + parts.braces + parts.opening_frames) / 1000;
+    var parts = {columns: s.frames * (2 + 1.5 * (n - 1)) * s.colEach, rafters: s.frames * n * s.rafEach, purlins: n * s.mPurl, crane: n * s.mCb, girts: e.girt, end_posts: e.posts, edge_beams: e.edge, braces: e.brace, opening_frames: mOpen};
     var npost = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mb = 1.4 * wind * 0.8 * step * hm * hm / 2;
-    var fnd = foundations(p, s.colN, 2 * s.frames, (n - 1) * s.frames, s.colH, s.uplift, Mb, npost);
-    var floors = Math.trunc(num(p.floors, 1)), q = num(p.floor_load, 4), extra = 0;
-    if (floors > 1) extra += (floors - 1) * (B * L * (8 + 2 * q) + s.frames * (n + 1) * s.colEach / 2);
-    if (p.annex) extra += num(p.annex_area) * (30 + 6 * num(p.annex_load, 2));
-    if (p.mezz) extra += num(p.mezz_area) * (10 + 0.04 * num(p.mezz_load, 400));
-    if (p.balcony) extra += num(p.balcony_area) * (15 + 0.03 * num(p.balcony_load, 400));
-    massT += extra * KOEF / 1000;
+    var floors = Math.trunc(num(p.floors, 1)), q = num(p.floor_load, 4);
+    var extraN = floors > 1 ? (floors - 1) * B * L * (1.2 * 3.0 + 1.4 * q) : 0;
+    if (p.mezz) extraN += num(p.mezz_area) * (1.2 * 0.5 + 1.4 * num(p.mezz_load, 400) / 100);
+    if (p.balcony) extraN += num(p.balcony_area) * (1.2 * 0.5 + 1.4 * num(p.balcony_load, 400) / 100);
+    var ncols = Math.max(1, 2 * s.frames + (n - 1) * s.frames);
+    var fnd = foundations(p, s.colN + extraN / ncols, 2 * s.frames, (n - 1) * s.frames, s.colH, s.uplift, Mb, npost);
+    if (p.annex) { var ka = 1 + num(p.annex_area) / (B * L); fnd.found_m3 *= ka; fnd.rebar_kg *= ka; }
+    var need = []; if (floors > 1) need.push('этажи'); if (p.mezz) need.push('антресоль'); if (p.balcony) need.push('балкон'); if (num(p.crane_t) > 0) need.push('кран'); if (p.annex) need.push('пристрой');
+    parts.floors = floors > 1 ? (floors - 1) * (B * L * (8 + 2 * q) + s.frames * (n + 1) * s.colEach / 2) : 0;
+    parts.annex = p.annex ? num(p.annex_area) * (30 + 6 * num(p.annex_load, 2)) : 0;
+    parts.mezz = p.mezz ? num(p.mezz_area) * (10 + 0.04 * num(p.mezz_load, 400)) : 0;
+    parts.balcony = p.balcony ? num(p.balcony_area) * (15 + 0.03 * num(p.balcony_load, 400)) : 0;
+    var massT = 0; for (var kk in parts) massT += parts[kk]; massT /= 1000;
     var area = L * B, th;
     if (p.slab_mode === 'manual') th = num(p.slab_th, 200);
     else { var ql = num(p.slab_load, 1.5) * 10 + 25 * 0.2; th = Math.min(400, Math.max(120, Math.round((100 + 4 * ql) / 10) * 10)); }
     var slab = area * th / 1000, plinth = p.plinth ? 2 * (L + B) * plH * num(p.plinth_w, 0.3) : 0;
     var res = {n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
       slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:fnd.found_m3, piles:fnd.piles, found_rebar_kg:fnd.rebar_kg, soil_R:fnd.R, piled:fnd.piled,
-      column_h:s.colH, rafter_h:s.rafH, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / (area * floors), out_of_table:s.bad};
+      column_h:s.colH, rafter_h:s.rafH, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / (area * floors), out_of_table:s.bad, designer_required:need};
     return {raw: res, result: toResult(res, opts)};
   }
   function toResult(r, opts) {
@@ -156,7 +161,7 @@
       envelope: {wallGrossM2: round(r.wall_gross, 0), wallNetM2: round(r.wall_net, 0), roofM2: round(r.roof_area, 0), openingsM2: round(r.open_area, 1), openingsCount: r.open_count},
       concrete: {slabM3: round(r.slab_m3, 1), slabMm: r.slab_mm, plinthM3: round(r.plinth_m3, 1), foundationM3: round(r.found_m3, 1), foundationRebarT: round(r.found_rebar_kg / 1000, 2)},
       foundations: {type: r.piled ? 'свайные с ростверком' : 'отдельные', piles: r.piles, soilRkPa: r.R, upliftKnPerColumn: round(r.uplift_kN, 0)},
-      preliminary: true, warning: 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.', outOfTable: r.out_of_table };
+      preliminary: true, warning: 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.', outOfTable: r.out_of_table, designerRequired: r.designer_required, designerNote: r.designer_required.length ? 'Нужен расчёт конструктора: ' + r.designer_required.join(', ') : '' };
   }
   function round(x, d) { var k = Math.pow(10, d); return Math.round(x * k) / k; }
   root.RSKHangar = {calc: calc, version: '0.2-preliminary'};

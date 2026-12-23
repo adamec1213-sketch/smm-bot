@@ -122,7 +122,7 @@ export function create(box) {
   if (window.ResizeObserver) new ResizeObserver(size).observe(box); else addEventListener('resize', size);
 
   const inside = () => { if (!cur) return false; const p = camera.position; return Math.abs(p.x) < cur.L / 2 && Math.abs(p.z) < cur.W / 2 && p.y < cur.H + 1; };
-  const fit = s => { const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); return { dist: (d * 1.25 + 12) * Math.max(1, 1.5 / asp) * (studio ? 0.82 : 1), target: new Vector3(0, s.H * 0.3, 0) }; };
+  const fit = s => { const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); return { dist: studio ? (d * 0.95 + 4) * Math.max(1, 1.5 / asp) : (d * 1.25 + 12) * Math.max(1, 1.5 / asp), target: new Vector3(0, s.H * 0.3, 0) }; };
   function tweenCam(toPos, toTarget, ms) {
     const p0 = camera.position.clone(), t0 = controls.target.clone();
     if (anim) anim.stop();
@@ -411,6 +411,6 @@ export function create(box) {
   cv.addEventListener('blur', () => { keys.clear(); hold.x = hold.z = hold.l = 0; });
 
   function snapshot() { try { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; } }
-  return { geometry() { if (!model) return null; const wins = []; ['S', 'N', 'E', 'W'].forEach(wi => (model.ops[wi] || []).forEach(o => { if (o.kind === 'win') wins.push({ id: 'w' + wi + wins.length, kind: 'win1', wall: wi, c: (o.a + o.b) / 2, w: o.b - o.a, h: o.y1 - o.y0, y0: o.y0 }); })); return { wins: wins, items: model.items, fx: model.fx, L: model.L, W: model.W, H: model.H }; }, toggleStudio, snapshot, setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
+  return { geometry() { if (!model) return null; const wins = []; ['S', 'N', 'E', 'W'].forEach(wi => (model.ops[wi] || []).forEach(o => { if (o.kind === 'win' && !o.it) wins.push({ id: 'w' + wi + wins.length, kind: 'win1', wall: wi, c: (o.a + o.b) / 2, w: o.b - o.a, h: o.y1 - o.y0, y0: o.y0 }); })); return { wins: wins, items: model.items, fx: model.fx, L: model.L, W: model.W, H: model.H }; }, toggleStudio, snapshot, setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
     onCrane(f) { onCrane = f; }, onInfo(f) { onInfo = f; }, onEdit(f) { onEditState = f; }, state: () => ({ cs: st.cs, model, cutOn, editOn }) };
 }

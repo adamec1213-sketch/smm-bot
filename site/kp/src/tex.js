@@ -35,8 +35,9 @@ const DRAW = {
     return c;
   },
   panelIn() {
-    const c = cv(128, 128), g = c.getContext('2d'); g.fillStyle = '#f5f2ea'; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, 2, 128); g.fillRect(126, 0, 2, 128);
+    const c = cv(128, 128), g = c.getContext('2d'); g.fillStyle = '#eeeae0'; g.fillRect(0, 0, 128, 128);
+    let gj = g.createLinearGradient(0, 0, 7, 0); gj.addColorStop(0, 'rgba(0,0,0,.42)'); gj.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gj; g.fillRect(0, 0, 7, 128);
+    gj = g.createLinearGradient(128, 0, 121, 0); gj.addColorStop(0, 'rgba(0,0,0,.3)'); gj.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gj; g.fillRect(121, 0, 7, 128); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(7, 0, 1, 128);
     noise(g, 128, 128, 300, 11, 0.04, 0.05, 2); return c;
   },
   // кровельная панель: трапециевидные рёбра, 3 ребра на 1,15 м
@@ -113,7 +114,7 @@ export function worldUV(geo, sx, sy, mode, swap) {
 // ---------- материалы ----------
 const CORE_COL = { 'минвата': 0xd8c26a, 'пенопласт': 0xf1f1ec };
 export function matFor(key, s) {
-  const rgb = (s.rgb || [150, 156, 160]).map(v => Math.round(v));
+  const rgb0 = (s.rgb || [150, 156, 160]), lum0 = 0.3 * rgb0[0] + 0.59 * rgb0[1] + 0.11 * rgb0[2], lift = Math.max(0, 105 - lum0) * 0.55, rgb = rgb0.map(v => Math.round(Math.min(255, v + lift)));
   const metal = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], hx = a => (Math.round(a[0]) << 16) | (Math.round(a[1]) << 8) | Math.round(a[2]);
   const D = {
     metal:   { color: metal, roughness: .5, metalness: .12, envMapIntensity: .9 },
@@ -123,8 +124,10 @@ export function matFor(key, s) {
     coreP:   { color: CORE_COL['пенопласт'], roughness: 1, metalness: 0 },
     steel:   { color: 0x2b3037, roughness: .32, metalness: .8, envMapIntensity: 1.25 },
     steelL:  { color: 0x59616b, roughness: .3, metalness: .85, envMapIntensity: 1.3 },
-    trim:    { color: s.trimRgb ? hx(s.trimRgb) : 0x3b3f45, roughness: .5, metalness: .4 },
-    concrete:{ color: 0xcfc9bd, roughness: .95, metalness: 0 },
+    trim:    { color: s.trimRgb ? hx(s.trimRgb) : 0x802028, roughness: .5, metalness: .4 },
+    concrete:{ color: 0xcfc9bd, roughness: .6, metalness: .03, envMapIntensity: .8 },
+    purlin:  { color: 0x9db3c9, roughness: .3, metalness: .75, envMapIntensity: 1.4 },
+    brace:   { color: 0xb3262f, roughness: .4, metalness: .5, envMapIntensity: 1.1 },
     concreteD:{ color: 0xa39c8d, roughness: .95, metalness: 0 },
     soil:    { color: 0xb4a78e, roughness: 1, metalness: 0 },
     glass:   { color: 0x7fa9c8, roughness: .06, metalness: .55, transparent: true, opacity: .45, envMapIntensity: 1.5 },

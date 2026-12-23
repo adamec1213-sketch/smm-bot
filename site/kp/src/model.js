@@ -162,7 +162,7 @@ export function buildModel(s, st) {
   // профиль кровли по ширине
   const nsp = Math.max(1, Math.min(8, s.nsp || 1));
   const rise = z => { const y = z + W / 2;
-    if (s.roofK) { if (s.roofK === 'flat') return 0; if (s.roofK === 'mono') return (W - y) * s.tn; const sp = W / nsp, l = ((y % sp) + sp) % sp; return Math.min(l, sp - l) * s.tn; }
+    if (s.roofK) { if (s.roofK === 'flat') return 0; if (s.roofK === 'mono') return (W - y) * s.tn; return Math.min(y, W - y) * s.tn; }
     return s.wG * (W / 2 - Math.abs(y - W / 2)) * 0.1 + s.wM * (W - y) * 0.08 + s.wA * 4 * 0.12 * W * (y / W) * (1 - y / W); };
   const prof = z => H + rise(z);
 
@@ -286,7 +286,7 @@ export function buildModel(s, st) {
   }
   wall('walls', 'x', W / 2, 1, -L / 2, L / 2, () => prof(W / 2), ops.S, 1e9);
   wall('walls', 'x', -W / 2, -1, -L / 2, L / 2, () => prof(-W / 2), ops.N, 1e9);
-  const nR = s.roofK === 'gable' ? 2 * nsp * Math.ceil(24 / nsp) : 48, stepE = W / (2 * nR);
+  const nR = 48, stepE = W / (2 * nR);
   wall('walls', 'z', L / 2, 1, -W / 2, W / 2, u => prof(u), ops.E, stepE);
   wall('walls', 'z', -L / 2, -1, -W / 2, W / 2, u => prof(u), ops.W, stepE);
 
@@ -396,7 +396,7 @@ export function buildModel(s, st) {
   };
   roofStack(prof, -W / 2, W / 2, nR, 'roof');
   // конёк, водосток, дефлекторы
-  if (s.roofK === 'gable') { for (let k = 0; k < nsp; k++) { const zr = -W / 2 + W * (k + 0.5) / nsp; box('roof', 'trim', 0, prof(zr) + rt + 0.03, zr, ox + 0.1, 0.1, 0.55); } } else if (!s.roofK && s.wG > 0.5) { box('roof', 'trim', 0, prof(0) + rt + 0.03, 0, ox + 0.1, 0.1, 0.55); }
+  if (s.roofK === 'gable') { box('roof', 'trim', 0, prof(0) + rt + 0.03, 0, ox + 0.1, 0.1, 0.55); } else if (!s.roofK && s.wG > 0.5) { box('roof', 'trim', 0, prof(0) + rt + 0.03, 0, ox + 0.1, 0.1, 0.55); }
   const eaveY = z => prof(z) - 0.12;
   [-1, 1].forEach(d => {
     const z = d * (W / 2 + 0.1);
@@ -423,7 +423,7 @@ export function buildModel(s, st) {
     pbox(0, top - 0.75, z - sd * 0.3, 0.06, 0.55, 0.45, -sd * 0.55);   // вута (подкос) в карнизном узле
     for (let b = 0; b < 4; b++) pbox(0, top - 0.12 - b * 0.16, z - sd * 0.2, 0.1, 0.06, 0.06);   // болты фланца
     for (let b = 0; b < 4; b++) pbox(0, 0.06, z + (b % 2 ? 0.2 : -0.2), 0.08, 0.05, 0.08); });
-  if (s.roofK === 'gable') for (let k = 0; k < nsp; k++) { const zr = -W / 2 + W * (k + 0.5) / nsp; pbox(0, prof(zr) - 0.3, zr, 0.07, 0.5, 0.9); for (let b = 0; b < 4; b++) pbox(0, prof(zr) - 0.1 - b * 0.1, zr, 0.1, 0.05, 0.05); }
+  if (s.roofK === 'gable') { const zr = 0; pbox(0, prof(zr) - 0.3, zr, 0.07, 0.5, 0.9); for (let b = 0; b < 4; b++) pbox(0, prof(zr) - 0.1 - b * 0.1, zr, 0.1, 0.05, 0.05); }
   if (nsp > 1 && s.crane === 'none') for (let k = 1; k < nsp; k++) { const z = -W / 2 + W * k / nsp, top = prof(z) - 0.05; pbox(0, top / 2, z, 0.42, top, 0.07); pbox(0, top / 2, z - 0.15, 0.42, top, 0.05); pbox(0, top / 2, z + 0.15, 0.42, top, 0.05); pbox(0, 0.02, z, 0.62, 0.04, 0.58); }
   if (nsp > 1 && s.crane !== 'none') notes.push('Средние колонны не показаны: мостовой кран ходит через все пролёты.');
   const NK = s.roofK ? Math.min(96, 12 * nsp) : 12, ks = []; for (let k = 0; k <= NK; k++) ks.push(-zi + 2 * zi * k / NK);
@@ -447,17 +447,17 @@ export function buildModel(s, st) {
   const inst = new InstancedMesh(frameGeo, frameMat, fx.length); inst.castShadow = true; inst.receiveShadow = true;
   const o3 = new Object3D(); fx.forEach((x, i) => { o3.position.set(x, 0, 0); o3.updateMatrix(); inst.setMatrixAt(i, o3.matrix); });
   inst.userData.cat = 'truss'; extras.add(inst);
-  for (let k = 1; k < NK; k++) { const z = ks[k]; box('truss', 'steelL', 0, prof(z) - 0.05, z, L - 2 * t - 0.2, 0.2, 0.12); }   // прогоны
+  for (let k = 1; k < NK; k++) { const z = ks[k]; box('truss', 'purlin', 0, prof(z) - 0.05, z, L - 2 * t - 0.2, 0.2, 0.12); }   // прогоны
   const mb = Math.floor((fx.length - 1) / 2) - 1;
   if (fx.length >= 3) [-1, 1].forEach(sd => [[0, 1], [fx.length - 2, fx.length - 1]].concat(fx.length >= 7 && mb > 1 ? [[mb, mb + 1]] : []).forEach(([i0, i1]) => {   // крестовые связи в крайних шагах
     const xa2 = fx[i0], xb2 = fx[i1], yt = prof(sd * zi) - 0.3, dx = xb2 - xa2, len = Math.hypot(dx, yt - 0.3), an = Math.atan2(yt - 0.3, dx);
-    box('truss', 'steelL', (xa2 + xb2) / 2, (yt + 0.3) / 2, sd * zi, len, 0.05, 0.05, 0, 0, an); box('truss', 'steelL', (xa2 + xb2) / 2, (yt + 0.3) / 2, sd * zi, len, 0.05, 0.05, 0, 0, -an); }));
+    box('truss', 'brace', (xa2 + xb2) / 2, (yt + 0.3) / 2, sd * zi, len, 0.09, 0.09, 0, 0, an); box('truss', 'brace', (xa2 + xb2) / 2, (yt + 0.3) / 2, sd * zi, len, 0.09, 0.09, 0, 0, -an); }));
 
   // --- светильники под фермами ---
   if (s.lights !== false) { const rows = W > 16 ? 3 : W > 9 ? 2 : 1, zs = rows === 1 ? [0] : rows === 2 ? [-W * 0.25, W * 0.25] : [-W * 0.3, 0, W * 0.3];
-    const lstep = s.lightStep >= 3 ? s.lightStep : 0, lxs = []; if (lstep) { for (let x = -L / 2 + lstep / 2; x < L / 2; x += lstep) lxs.push(x); } else for (let i = 0; i < nF; i++) lxs.push((fx[i] + fx[i + 1]) / 2);
+    const lstep = s.lightStep >= 3 ? s.lightStep : 0, lxs = []; if (lstep) { const nl = Math.max(1, Math.floor((L - 2 * t - 1) / lstep) + 1); for (let i = 0; i < nl; i++) lxs.push((i - (nl - 1) / 2) * lstep); } else for (let i = 0; i < nF; i++) lxs.push((fx[i] + fx[i + 1]) / 2);
     const hang = clamp(s.lightHang || 0.65, 0.2, 3);
-    lxs.forEach(x => { zs.forEach(z => { const y = Math.max(2.6, Math.min(prof(z) - 0.1 - hang, H - 0.9));
+    lxs.forEach(x => { zs.forEach(z => { const y = Math.max(2.6, Math.min(prof(z) - 0.1 - hang, prof(z) - 0.3));
       cyl('lights', 'dark', x, y, z, 0.3, 0.22, 0, 0, 0, 0.2); cyl('lights', 'lamp', x, y - 0.13, z, 0.26, 0.04); cyl('lights', 'dark', x, (y + prof(z) - 0.1) / 2 + 0.05, z, 0.012, Math.max(0.1, prof(z) - 0.1 - y)); }); }); }
 
   // --- антресоль, балкон, перегородки, лифт (только вид) ---
@@ -517,7 +517,7 @@ export function buildModel(s, st) {
     const gaps = (u0, u1, wops) => { const cuts = []; let c = u0; wops.filter(o => o.y0 === 0).sort((p, q) => p.a - q.a).forEach(o => { if (o.a > c) cuts.push([c, o.a]); c = Math.max(c, o.b); }); if (c < u1) cuts.push([c, u1]); return cuts; };
     ['S', 'N', 'E', 'W'].forEach(wi => { const w = WT[wi]; gaps(-w.u1, w.u1, ops[wi]).forEach(([a, b]) => wb('found', 'concreteD', wi, Math.abs(w.fix) - pw / 2 + 0.06, (ph - pd) / 2, (a + b) / 2, pw, ph + pd, b - a)); });
     fx.forEach(x => [-1, 1].forEach(sd => box('found', 'concrete', x, -0.35, sd * zi, 0.9, 0.7, 0.9)));
-    if (nsp > 1 && s.crane === 'none') fx.forEach(x => { for (let k = 1; k < nsp; k++) box('found', 'concrete', x, -0.35, -W / 2 + W * k / nsp, 0.9, 0.7, 0.9); });
+    if (nsp > 1 && s.crane === 'none') fx.forEach(x => { for (let k = 1; k < nsp; k++) box('found', 'concrete', x, -0.37, -W / 2 + W * k / nsp, 0.9, 0.7, 0.9); });
   } else {
     const k = Math.max(1, Math.round(s.pilesN)), gap = 0.42;
     fx.forEach(x => [-1, 1].forEach(sd => {
