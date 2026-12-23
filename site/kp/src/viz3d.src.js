@@ -122,7 +122,9 @@ export function create(box) {
   if (window.ResizeObserver) new ResizeObserver(size).observe(box); else addEventListener('resize', size);
 
   const inside = () => { if (!cur) return false; const p = camera.position; return Math.abs(p.x) < cur.L / 2 && Math.abs(p.z) < cur.W / 2 && p.y < cur.H + 1; };
-  const fit = s => { const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); return { dist: studio ? (d * 0.95 + 4) * Math.max(1, 1.5 / asp) : (d * 1.25 + 12) * Math.max(1, 1.5 / asp), target: new Vector3(0, s.H * 0.3, 0) }; };
+  const fit = s => { const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); const hv = Math.tan(camera.fov * Math.PI / 360), hh = hv * Math.max(0.3, camera.aspect || 1), dg = Math.hypot(s.L, s.W), spanH = s.L * 0.8 + s.W * 0.55, spanV = s.H * 1.3 + dg * 0.32;
+    const dS = Math.max(spanH / (1.5 * hh), spanV / (1.5 * hv)) + dg * 0.3;
+    return { dist: studio ? dS : (d * 1.25 + 12) * Math.max(1, 1.5 / asp), target: new Vector3(0, s.H * 0.3, 0) }; };
   function tweenCam(toPos, toTarget, ms) {
     const p0 = camera.position.clone(), t0 = controls.target.clone();
     if (anim) anim.stop();
