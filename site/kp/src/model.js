@@ -170,8 +170,9 @@ export function buildModel(s, st) {
 
   // --- пристройка ---
   const ext = s.ext > 0.5;
-  const eL = Math.min(s.extL, L - 1), eD = s.extD, eH = Math.min(s.extH, H - 0.5), hl = eH - eD * 0.1;
+  const eL = Math.min(s.extL, L - 1), eD = s.extD, eFl = Math.max(1, Math.min(3, Math.round(s.extFl || 1))), eH = Math.min(Math.max(s.extH, eFl > 1 ? eFl * 3.2 : 0), H - 0.5), hl = eH - eD * 0.1;
   const ex0 = s.extSide ? L / 2 - eL : -L / 2, ex1 = ex0 + eL;
+  const legL = ext && s.extShape ? Math.max(2, Math.min(40, s.extLeg || 6)) : 0, legW = Math.min(eD, eL), lx0 = s.extSide ? ex1 - legW : ex0, lx1 = lx0 + legW;
 
   // --- колонны каркаса ---
   const nF = Math.max(1, Math.min(60, Math.round(L / clamp(s.frame || 6, 3, 18))));
@@ -501,9 +502,9 @@ export function buildModel(s, st) {
   if (s.parts > 0 && phCap < 2.2) notes.push('Перегородки не показаны: под краном не хватает высоты.');
   if (s.parts > 0 && fx.length >= 3 && phCap >= 2.2) { const ph = s.partH > 2.2 ? Math.min(phCap, s.partH) : phCap, used = new Set();
     for (let k = 1; k <= s.parts; k++) { const ii = Math.max(1, Math.min(fx.length - 2, Math.round(k * (fx.length - 1) / (s.parts + 1)))); if (used.has(ii) || fx[ii] < mezEnd) continue; used.add(ii); const x = fx[ii];
-      const za = -zi + 0.2, zb = zi - 0.2, gp = 0.5;
-      box('props', 'white', x, ph / 2, (za - gp) / 2, 0.1, ph, -gp - za); box('props', 'white', x, ph / 2, (zb + gp) / 2, 0.1, ph, zb - gp); box('props', 'white', x, (ph + 2.1) / 2, 0, 0.1, ph - 2.1, 2 * gp);
-      box('props', 'door', x, 1.05, 0, 0.05, 2.1, 1.0); } }
+      const za = -zi + 0.2, zb = s.partLen > 1 ? Math.min(zi - 0.2, za + s.partLen) : zi - 0.2, gp = Math.min(0.5, (zb - za) / 4), zc = (za + zb) / 2;
+      box('props', 'white', x, ph / 2, (za + zc - gp) / 2, 0.1, ph, zc - gp - za); box('props', 'white', x, ph / 2, (zb + zc + gp) / 2, 0.1, ph, zb - zc - gp); box('props', 'white', x, (ph + 2.1) / 2, zc, 0.1, ph - 2.1, 2 * gp);
+      box('props', 'door', x, 1.05, zc, 0.05, 2.1, Math.min(1.0, 2 * gp)); } }
   if (s.lift) {
     const w = WT[liftWi], lx = liftX, hs = liftS / 2, lz = w.fix + w.out * (hs + 0.1 + t / 2), sh = H + 0.9, gl2 = s.lift === 1;
     if (liftBad) notes.push('Лифт не поставлен: на этом месте пристройка. Сдвиньте лифт или выберите другую стену.');
@@ -553,17 +554,19 @@ export function buildModel(s, st) {
     const iy = 0.004, ln = 0.1, o = t + 0.9;
     [-1, 1].forEach(d => { box('floor', 'lineY', 0, iy, d * (W / 2 - o), fL - 1.8, 0.008, ln); box('floor', 'lineY', d * (L / 2 - o), iy, 0, ln, 0.008, fW - 1.8); });
   }
-  if (ext) box('ext', 'concrete', (ex0 + ex1) / 2, -0.052, W / 2 + eD / 2, eL, 0.12, eD);
+  if (ext) { box('ext', 'concrete', (ex0 + ex1) / 2, -0.052, W / 2 + eD / 2, eL, 0.12, eD); if (legL) box('ext', 'concrete', (lx0 + lx1) / 2, -0.052, W / 2 + eD + legL / 2, legW, 0.12, legL); for (let k = 1; k < eFl; k++) { const yk = k * eH / eFl; box('ext', 'concrete', (ex0 + ex1) / 2, yk, W / 2 + eD / 2, eL - 0.2, 0.2, eD - 0.2); if (legL) box('ext', 'concrete', (lx0 + lx1) / 2, yk, W / 2 + eD + legL / 2, legW - 0.2, 0.2, legL - 0.2); } }
 
   // --- пристройка ---
   if (ext) {
     const zf = W / 2 + eD;
-    const exOp = [{ a: (ex0 + ex1) / 2 - 0.5, b: (ex0 + ex1) / 2 + 0.5, y0: 0, y1: Math.min(2.1, hl - 0.3) }];
+    const dc = legL && eL - legW >= 1.6 ? (s.extSide ? (ex0 + lx0) / 2 : (lx1 + ex1) / 2) : (ex0 + ex1) / 2;
+    const exOp = [{ a: dc - 0.5, b: dc + 0.5, y0: 0, y1: Math.min(2.1, hl - 0.3) }].concat(legL ? [{ a: lx0 + 0.15, b: lx1 - 0.15, y0: 0, y1: Math.max(1, hl - 0.4) }] : []);
     wall('ext', 'x', zf, 1, ex0, ex1, () => hl, exOp, 1e9);
+    if (legL) { const zf2 = zf + legL; wall('ext', 'x', zf2, 1, lx0, lx1, () => hl, [{ a: (lx0 + lx1) / 2 - 0.5, b: (lx0 + lx1) / 2 + 0.5, y0: 0, y1: Math.min(2.1, hl - 0.3) }], 1e9); wall('ext', 'z', lx0, -1, zf, zf2, () => hl, [], legL / 6); wall('ext', 'z', lx1, 1, zf, zf2, () => hl, [], legL / 6); roofStack(() => hl, zf, zf2, 1, 'ext', (lx0 + lx1) / 2, legW + 0.3); }
     const sideTop = u => eH - (u - W / 2) * 0.1;
     wall('ext', 'z', ex0, -1, W / 2, zf, sideTop, [], eD / 6);
     wall('ext', 'z', ex1, 1, W / 2, zf, sideTop, [], eD / 6);
-    mkDoor('ext', 'S', (ex0 + ex1) / 2, 1.0, 0, Math.min(2.1, hl - .3), zf - t / 2);
+    mkDoor('ext', 'S', dc, 1.0, 0, Math.min(2.1, hl - .3), zf - t / 2);
     roofStack(z => eH + (hl - eH) * (z - W / 2) / eD, W / 2, zf, 1, 'ext', (ex0 + ex1) / 2, eL + 0.3);
   }
 
@@ -639,7 +642,7 @@ export function buildModel(s, st) {
     add('props', 'skin', place(new SphereGeometry(.115, 12, 10), px0, 1.64, pz0)); add('props', 'yellow', place(new SphereGeometry(.13, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), px0, 1.68, pz0)); }
 
   // образцы панелей: стена и кровля (слои: металл, утеплитель, металл)
-  const sx = L / 2 + 1.5, sz = W / 2 + 2.2 + (ext ? eD : 0);
+  const sx = L / 2 + 1.5, sz = W / 2 + 2.2 + (ext ? eD + legL : 0);
   const sample = (cx, cz, thk) => {
     const w = 1.1, h = 1.1; let off = 0, i = 0;
     [['metal', .02], ...coreKeys.map(k => [k, (thk - .04) / coreKeys.length]), ['inner', .02]].forEach(([mat, th]) => {
@@ -674,6 +677,6 @@ export function buildModel(s, st) {
   group.add(extras);
   const outItems = items.map(it => ({ id: it.id, kind: it.kind, wall: it.wall, c: it.c, w: it.w, h: it.h, y0: it.y0 || 0 }));
   return { notes, prof, zi, group, leaves, crane: craneObj, aisleZ, items: outItems, probe, WT, t, ext, ex0, ex1, eD, fx, ops, L, W, H,
-    foot: { x0: -L / 2 - 1, x1: L / 2 + 5.6, z0: -W / 2 - 1, z1: W / 2 + 1 + (ext ? eD : 0) } };
+    foot: { x0: -L / 2 - 1, x1: L / 2 + 5.6, z0: -W / 2 - 1, z1: W / 2 + 1 + (ext ? eD + legL : 0) } };
 }
 const WALLS_ORDER = ['S', 'N', 'E', 'W'];

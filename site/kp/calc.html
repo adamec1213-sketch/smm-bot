@@ -71,6 +71,9 @@
         <div><label class="f">Длина, м</label><input type="number" id="a_ext_len" value="12" min="3" max="100" inputmode="decimal"></div>
         <div><label class="f">Глубина, м</label><input type="number" id="a_ext_dep" value="6" min="2" max="15" inputmode="decimal"></div>
         <div><label class="f">Высота, м</label><input type="number" id="a_ext_h" value="4" min="2.5" max="12" inputmode="decimal"></div>
+        <div><label class="f">Форма пристроя</label><select id="a_ext_shape"><option value="">Прямоугольный</option><option value="L">Г-образный (есть второе крыло)</option></select></div>
+        <div><label class="f">Длина второго крыла, м</label><input type="number" id="a_ext_leg" value="6" min="2" max="40" inputmode="decimal"><div class="hint">Только для Г-образной формы; ширина крыла равна глубине</div></div>
+        <div><label class="f">Этажей в пристрое</label><select id="a_ext_fl"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><div class="hint">Высота подгоняется под этажи, не выше здания</div></div>
       </div>
       <div style="margin-top:14px"><label class="f">Где пристроить</label><div class="seg"><label><input type="radio" name="a_ext_side" value="left" checked><span>У левого торца</span></label><label><input type="radio" name="a_ext_side" value="right"><span>У правого торца</span></label></div></div>
     </div>
@@ -164,6 +167,7 @@
       <div><label class="f">Стеновые панели, мм</label><select id="a_wallThk"></select></div>
       <div><label class="f">Кровельные панели, мм</label><select id="a_roofThk"></select></div>
       <div><label class="f">Монтажная ширина, мм</label><select id="v_panelW"><option value="1000">1000</option><option value="1190">1190</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+      <div><label class="f">Цветовое решение</label><select id="v_preset"><option value="">выбрать вручную</option><option value="rsk">РСК: графит, бордовые доборы</option><option value="grey">Светло-серый, графитовые доборы</option><option value="green">Зелёный, белые доборы</option><option value="sand">Песочный, коричневые доборы</option></select><div class="hint">Меняет цвет панелей, кровли и доборов сразу</div></div>
       <div><label class="f">Цвет панелей (RAL)</label><select id="a_ral"></select></div>
       <div><label class="f">Цвет кровли</label><select id="v_roof"><option value="">как у стен</option></select></div>
       <div><label class="f">Цвет доборов</label><select id="v_trim"><option value="">бордовый РСК (стандарт)</option></select></div>
@@ -176,6 +180,7 @@
     <div class="grid3">
       <div><label class="f">Количество перегородок</label><select id="v_part"><option value="0">нет</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
       <div><label class="f">Высота перегородок, м (0 — до потолка)</label><input type="number" id="v_part_h" value="0" min="0" max="30" step="0.1"></div>
+      <div><label class="f">Длина перегородки, м (0 — на всю ширину)</label><input type="number" id="v_part_len" value="0" min="0" max="100" step="0.5"></div>
     </div>
   </section>
 

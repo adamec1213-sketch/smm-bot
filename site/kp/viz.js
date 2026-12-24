@@ -57,7 +57,7 @@ function readState(){
     wG: /^(sploshnye|reshetchatye)$/.test($('a_truss').value) ? 1 : 0, wM: $('a_truss').value === 'odnoskatnye' ? 1 : 0, wA: $('a_truss').value === 'arochnye' ? 1 : 0,
     wL: $('a_truss').value === 'reshetchatye' ? 1 : 0,
     ext: $('a_ext').checked ? 1 : 0, extL: numv('a_ext_len', 12, 3, 100), extD: numv('a_ext_dep', 6, 2, 15), extH: numv('a_ext_h', 4, 2.5, 12),
-    extSide: radio('a_ext_side') === 'right' ? 1 : 0,
+    extSide: radio('a_ext_side') === 'right' ? 1 : 0, extShape: ($('a_ext_shape') || {}).value === 'L' ? 1 : 0, extLeg: numv('a_ext_leg', 6, 2, 40), extFl: Math.round(numv('a_ext_fl', 1, 1, 3)), partLen: numv('v_part_len', 0, 0, 100),
     gates: Math.round(numv('a_gates', 1, 0, 30)), doors: Math.round(numv('a_doors', 1, 0, 30)), win: numv('a_win', 0, 0, 2000),
     frame: numv('v_frame', 6, 3, 18), vits: Math.round(numv('v_vit', 0, 0, 10)), roofRgb: ralRgb('v_roof'), trimRgb: ralRgb('v_trim'), lights: $('v_light').checked,
     mez: $('v_mez').checked, mezL: numv('v_mez_len', 12, 3, 100), mezW: numv('v_mez_wid', 0, 0, 36), mezH: numv('v_mez_h', 3, 2.5, 10),
@@ -346,6 +346,7 @@ function init3d(){
       else if (a === 'crane') c.demoCrane();
       else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
     if (typeof PANEL_OPTS !== 'undefined') ['v_roof', 'v_trim'].forEach(id => { const el = $(id); PANEL_OPTS.colors.forEach(c => { const o = document.createElement('option'); o.value = c[0]; o.textContent = 'RAL ' + c[0] + ' — ' + c[1]; el.appendChild(o); }); });
+    { const PS = {rsk: [7024, 7024, ''], grey: [7004, 7004, 7024], green: [6005, 6005, 9003], sand: [1014, 8017, 8017]}, pe = $('v_preset'); if (pe) pe.addEventListener('change', () => { const p = PS[pe.value]; if (!p) return; [['a_ral', p[0]], ['v_roof', p[1]], ['v_trim', p[2]]].forEach(([id, val]) => { const el = $(id); if (!el) return; if (val === '' || [...el.options].some(o => String(o.value) === String(val))) { el.value = String(val); el.dispatchEvent(new Event('change', {bubbles: true})); } }); }); }
     // Предварительный расчёт (модуль RSKHangar): считает металл, панели и бетон по полям формы. Ставок нет, цена — «уточняется».
     let ct = 0;
     const runCalc = () => {
@@ -358,7 +359,7 @@ function init3d(){
           frost_depth: N('v_frost', 1.4, 0, 4), soil: V('v_soil'), soil_R: N('v_soilR', 0, 0, 1500), groundwater: V('v_gw'), heave: V('v_heave'),
           gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 3.6)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
           plinth: $('v_plinth').checked ? 1 : 0, plinth_h: N('v_plinth_h', 0.6, 0, 2.5), plinth_w: N('v_plinth_w', 0.2, 0.12, 0.8), slab_mode: 'manual', slab_th: slab, slab_load: N('v_slabLoad', 1, 0.2, 15),
-          annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, annex_load: N('v_annex_load', 0.5, 0.2, 15), mezz: s.mez ? 1 : 0, mezz_area: s.mez ? Math.min(s.mezL, s.L) * Math.min(s.mezW || s.W, s.W) : 0, mezz_load: N('v_mez_load', 400, 100, 3000),
+          annex: s.ext ? 1 : 0, annex_area: s.ext ? (s.extL * s.extD + (s.extShape ? s.extLeg * Math.min(s.extD, s.extL) : 0)) * s.extFl : 0, annex_load: N('v_annex_load', 0.5, 0.2, 15), mezz: s.mez ? 1 : 0, mezz_area: s.mez ? Math.min(s.mezL, s.L) * Math.min(s.mezW || s.W, s.W) : 0, mezz_load: N('v_mez_load', 400, 100, 3000),
           wall_panel_thk: +s.wallThk || 0, col_profile: ($('v_colProf') || {}).value || '', rafter_profile: ($('v_rafProf') || {}).value || '', edge_profile: ($('v_edgeProf') || {}).value || '', gamma_f: N('v_gamma', 1.2, 1, 1.6), soil_state: (V('v_soilState') === 'dense' || V('v_soilState') === 'loose') ? V('v_soilState') : '', bearing_depth: N('v_bearing', 0, 0, 30), slab_point_load: N('v_slab_lift', 0, 0, 40) * 9.81, slab_kbed: N('v_slab_kbed', 0, 0, 200) * 1000, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0, balcony_load: N('v_bal_load', 400, 100, 1500) }, { priceVisible: false });
         const res = r && r.result ? JSON.parse(JSON.stringify(r.result)) : null;
         if (!res) throw 0;
