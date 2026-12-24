@@ -316,6 +316,18 @@ function init3d(){
     try { c = RSKViz3D.create(stage); } catch (e) { c = null; }
     if (!c) return;
     ctl3d = c; window.RSKViz = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; { const kp = $('kpplates'); if (kp) kp.hidden = false; } { const setTop = () => { const st = stage.getBoundingClientRect(), bx = box.getBoundingClientRect(); box.style.setProperty('--ovtop', Math.round(st.top - bx.top + box.scrollTop + 10) + 'px'); }; setTop(); if (window.ResizeObserver) { const ro = new ResizeObserver(setTop); ro.observe(box); ro.observe($('v3bar')); } window.addEventListener('resize', setTop); } $('v3hint').hidden = false;
+
+    // Режим «приложение» на широком экране: плашки в шапке, слева прокручиваемая панель, справа модель на всё место.
+    { const form = $('form'), plates = $('kpplates'), mq = window.matchMedia('(min-width:1020px)'); let pre = [], post = [], wrap = null;
+      const apply = () => { const on = mq.matches && !!ctl3d, head = document.querySelector('.site-head .in');
+        document.body.classList.toggle('kpapp', on);
+        if (on && !wrap) { const vz = $('viz'); pre = []; post = [];
+          Array.from(form.children).forEach(n => { if (n === plates || n === vz) return; (vz.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING ? post : pre).push(n); });
+          wrap = document.createElement('div'); wrap.id = 'kpleft'; pre.concat(post).forEach(n => wrap.appendChild(n)); form.appendChild(wrap);
+          if (head && plates) head.insertBefore(plates, head.children[1] || null); }
+        else if (!on && wrap) { const vz = $('viz'); pre.forEach(n => form.insertBefore(n, vz)); post.forEach(n => form.appendChild(n)); wrap.remove(); wrap = null; if (plates) form.insertBefore(plates, form.firstChild); }
+        window.dispatchEvent(new Event('resize')); };
+      mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply); apply(); }
     const note = $('v3note'), setNote = t => { note.textContent = t || ''; note.hidden = !t; };
     c.onCrane((has, canLoad) => { $('v3rowc').hidden = !has; $('v3grab').hidden = !has || !canLoad; });
     c.onInfo(m => { if (m === 'cut:on' || m === 'cut:off') { const b = document.querySelector('[data-a="cut"]'); if (b) { b.classList.toggle('on', m === 'cut:on'); b.textContent = m === 'cut:on' ? 'Убрать разрез' : 'Фундамент в разрезе'; } } else setNote(m); });
