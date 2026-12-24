@@ -2986,6 +2986,7 @@ const validate = () => { document.querySelectorAll('#form input[type=number][min
   if (msg) { if (!m) { m = document.createElement('div'); m.className = 'fielderr'; m.setAttribute('role', 'alert'); el.after(m); } m.textContent = msg; } else if (m) m.remove();
 }); };
 form.addEventListener('input', validate); form.addEventListener('change', () => { validate(); setTimeout(validate, 80); }); setTimeout(validate, 500);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#go'); if (!b) return; validate(); const bad = document.querySelector('#form input.bad'); if (!bad) return; e.stopImmediatePropagation(); e.preventDefault(); const er = $('err'); if (er) er.textContent = 'Исправьте красные поля: ' + (bad.parentNode.querySelector('label') ? bad.parentNode.querySelector('label').textContent.trim() : '') + '. ' + ((bad.parentNode.querySelector('.fielderr') || {}).textContent || ''); bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { bad.focus({ preventScroll: true }); } catch (x) {} }, true);
 const start = () => { go(); init3d(); };
 if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }); io.observe(box); } else start();
 })();
