@@ -1896,7 +1896,7 @@ hints();
     var Mc = wq * hc * hc / 2 * 100 + 0 * hc * 100 * 0.5 + Pc * 0.5 * 50 + M;
     var Ic = (wq / 1.4) / 100 * Math.pow(hc * 100, 4) / (8 * E) / (hc * 100 / 150);
     var c = pickColumn(N, Mc, Ic, hc, ry), ic = c[0], b2 = c[1];
-    var nf = Math.ceil(length / step) + 1;
+    var nf = Math.floor(length / step + 0.5) + 1;
     var purW = (1.2 * g + 1.4 * s0) * 1.5 * step * step / 8 * 100 / (ry * .95);
     var pm = interp(purW, [0,30,52,88,130,200,350,600], [5,6,8,11,14,20,30,45]);
     var mPurl = pm * length * (span * 1.02 / 1.5 + 1);
@@ -1920,7 +1920,7 @@ hints();
     var roofBr = blocks * 2 * 2 * mdiag * Math.sqrt(B * B + step * step);
     var Fw = F / 2, Aw = Fw / Math.cos(Math.atan(hc / step)) / (ry * .9), mw = Math.max(15, 0.785 * Aw);
     var wallBr = blocks * 2 * 2 * mw * Math.sqrt(step * step + hc * hc);
-    return {ip:ip, ie:ie, girt:girt, posts:posts, edge:edge, brace:roofBr + wallBr};
+    return {edgeM:Me, ip:ip, ie:ie, girt:girt, posts:posts, edge:edge, brace:roofBr + wallBr};
   }
   function openingFrames(ng, gw, gh, nd, dw, dh, nw, ww, wh, wind, ry) {
     var tot = 0;
@@ -1996,23 +1996,29 @@ hints();
   }
   function siteSlabSpec(p, area, th) {
     var soil = String(p.soil || ''), state = String(p.soil_state || ''), gw = String(p.groundwater || ''), base = th;
-    if (soil === 'peat') base -= 60; else if (soil === 'fill' || state === 'loose') base -= 30;
-    var T = {120:[100,150,10,200,1],150:[100,150,10,200,1],180:[120,180,12,200,2],220:[150,200,12,150,2],260:[180,250,14,150,2],300:[200,300,16,150,2],350:[220,320,16,125,2]};
+    var tmode = p.slab_mode !== 'manual' && !(num(p.slab_point_load) > 0 || num(p.slab_kbed) > 0);
+    if (tmode) { if (soil === 'peat') base -= 60; else if (soil === 'fill' || state === 'loose') base -= 30; }
+    var T = {120:[100,150,10,200,1],150:[100,150,10,150,1],180:[120,180,12,200,2],220:[150,200,12,150,2],260:[180,250,14,150,2],300:[200,300,16,150,2],350:[220,320,16,125,2]};
     var key = 120, bd = 1e9; Object.keys(T).forEach(function (k) { var dd = Math.abs(+k - base); if (dd < bd) { bd = dd; key = +k; } });
     var r = T[key], sand = r[0], grav = r[1], d = r[2], sp = r[3], lay = r[4];
     if (soil === 'peat') { sand += 80; grav += 80; } else if (soil === 'fill' || state === 'loose') { sand += 50; grav += 50; }
     if (gw === 'lt1') grav += 50;
     sand = Math.min(sand, 400); grav = Math.min(grav, 500);
-    if (p.slab_mode === 'manual') { sand = num(p.sand_thickness, sand); grav = num(p.gravel_thickness, grav); if (th >= 200) { d = 12; sp = 150; lay = 2; } else { d = 10; sp = 200; lay = 1; } }
+    if (p.slab_mode === 'manual') { sand = num(p.sand_thickness, sand); grav = num(p.gravel_thickness, grav); if (th >= 200) { d = 12; sp = 150; lay = 2; } else { d = 10; sp = 200; lay = 2; } }
     var xps = num(p.slab_xps, 50);
     return {sand_mm:sand, gravel_mm:grav, sand_m3:area * sand / 1000 * 1.15, gravel_m3:area * grav / 1000 * 1.12, xps_m2:area, xps_m3:area * xps / 1000,
-      rebar_kg:area * (2 / (sp / 1000)) * (d * d / 162) * lay * 1.05, rebar:'Ø' + d + '/' + sp + ', ' + lay + ' сетк.',
-      note:'Таблица образца; подушки и армирование при ступени 150 мм и в ручном режиме приняты по умолчанию, требует подтверждения'};
+      rebar_kg:area * (2 / (sp / 1000)) * (d * d / 162) * lay * 1.05, geotextile_m2:area * 1.10, membrane_m2:area * 1.10, wire_kg:area * (2 / (sp / 1000)) * (d * d / 162) * lay * 1.05 * 0.012, rebar:'Ø' + d + '/' + sp + ', ' + lay + ' сетк.',
+      fixators_pcs:area * 2 * lay, edge_tape_m:2 * (num(p.length) + num(p.span)), pending_items:['герметизация швов'], note:'Таблица образца и выгрузка выборки; требует подтверждения: подушки при ступени 150 мм и в ручном режиме; герметизация швов (формула не подтверждена)'};
+  }
+  function sitePlinthSpec(p, L, B, ph, pw, cut) {
+    var net = p.plinth ? Math.max(0, 2 * (L + B) * ph - cut) : 0, conc = net * pw;
+    return {concrete_m3:conc, formwork_m2:2 * net, xps_m2:net, xps_mm:num(p.plinth_xps, 50), waterproofing_m2:net > 0 ? net + 2 * (L + B) * pw : 0, rebar_kg:conc * 110, wire_kg:conc * 110 * 0.012, note:'Подтверждено выборкой; XPS по площади грани, требует подтверждения'};
   }
   function sz(s, d) { var m = String(s).toLowerCase().replace('х', 'x').split('x'); var a = parseFloat(m[0]), b = parseFloat(m[1]); return (isNaN(a) || isNaN(b)) ? d : a * b; }
   function calc(p, opts) {
     opts = opts || {};
     var L = num(p.length), B = num(p.span), h = num(p.eave), step = num(p.frame_step, 6), slope = num(p.slope, 10), roof = p.roof || 'gable';
+    var nsp0 = Math.max(1, Math.floor(L / step + 0.5)); step = L / nsp0;   // как в образце: число пролётов round(L/шаг), шаг L/n
     var snow = num(p.snow), wind = num(p.wind), crane = num(p.crane_t), ry = p.steel === 'S355' ? 33.5 : 24;
     var t = Math.tan(slope * Math.PI / 180), c = Math.cos(slope * Math.PI / 180), roofArea, gable, ov = num(p.roof_overhang, 0.5);
     if (roof === 'gable') { roofArea = (L + 2 * ov) * (B + 2 * ov) / c; gable = 2 * 0.5 * B * (B / 2 * t); }
@@ -2043,7 +2049,7 @@ hints();
     if (n > 1) { var hk = [], kk0; for (kk0 = 1; kk0 < n; kk0++) hk.push(h + (roof === 'gable' ? Math.min(kk0 * B / n, B - kk0 * B / n) * t : (roof === 'mono' ? kk0 * B / n * t : 0)));
       var hmax = Math.max.apply(null, hk), ic2 = pickColumn(2 * s.colN, 0, 0, hmax, ry)[0], sh = 0; hk.forEach(function (x) { sh += x; }); mMid = P[ic2].m * sh; }
     var ext = P[s.ir].h / 2000, mcol = P[s.ic].m;
-    if (n > 1) mMid += mcol * ext * (n - 1);
+    if (n > 1) mMid += P[ic2].m * ext * (n - 1);
     var wtk = num(p.wall_panel_thk, 120) / 1000, wout = Math.max(P[s.ic].h, P[s.ic].b) / 2000 + 0.06 + wtk, ovE = wout + 0.20, ovN = wout + 0.15;
     roofArea = (L + 2 * ovN) * (B + 2 * ovE) / (roof === 'flat' ? 1 : c);
     var parts = {columns: s.frames * (2 * (s.colEach + mcol * ext) + mMid), rafters: s.frames * n * s.rafEach, purlins: n * s.mPurl, crane: n * s.mCb, girts: e.girt, end_posts: e.posts, edge_beams: e.edge, braces: e.brace, opening_frames: mOpen};
@@ -2064,7 +2070,13 @@ hints();
       rafters:[{profile:P[s.ir].n, count:Math.trunc(nfk * n), length_m:rnd3((B / n) * 1.02), kg_per_m:P[s.ir].m}],
       edge_beams:[{profile:P[e.ie].n, count:Math.trunc(2 * (nfk - 1)), length_m:rnd3(step), kg_per_m:P[e.ie].m}],
       end_posts:[{profile:P[e.ip].n, count:Math.trunc(2 * Math.max(Math.ceil(B / 6) - 1, 0)), length_m:rnd3(h + rise / 2), kg_per_m:P[e.ip].m}]};
+    if (roof === 'mono') {
+      kmd.columns[0].role = 'низкая'; kmd.columns[0].count = Math.trunc(nfk);
+      kmd.columns.splice(1, 0, {role:'высокая', profile:P[s.ic].n, count:Math.trunc(nfk), length_m:rnd3(h + rise + ext), kg_per_m:P[s.ic].m});
+    }
     if (n > 1) hk.forEach(function (hh, kq) { kmd.columns.push({role:'средняя ' + (kq + 1), profile:P[ic2].n, count:Math.trunc(nfk), length_m:rnd3(hh + ext), kg_per_m:P[ic2].m}); });
+    var welded = false; ['columns', 'rafters', 'edge_beams', 'end_posts'].forEach(function (g) { kmd[g].forEach(function (x) { if (x.profile === 'сварной') welded = true; }); });
+    kmd.edge_beams[0].utilization = rnd3(e.edgeM / (P[e.ie].W * ry * .95)); kmd.edge_beams[0].note = 'Проверка на прочность по изгибу от нагрузки; связевые усилия и устойчивость требуют подтверждения конструктором';
     var massT = 0; for (var kk in parts) massT += parts[kk]; massT /= 1000;
     var area = L * B, th;
     if (p.slab_mode === 'manual') th = num(p.slab_th, 200);
@@ -2076,10 +2088,10 @@ hints();
     if (p.slab_mode !== 'manual' && !(num(p.slab_point_load) > 0 || num(p.slab_kbed) > 0)) th = siteSlabMm(p);
     var slab = area * th / 1000, cut = (ng * gs[0] + nd * ds[0]) * plH;
     var plinth = p.plinth ? Math.max(0, 2 * (L + B) * plH - cut) * num(p.plinth_w, 0.3) : 0;
-    var nsp = Math.max(1, Math.floor(L / step + 0.5)), sf = siteFoundations(p, L, B, n, nsp + 1, L / nsp, massT, h), foundEngineer = fnd.found_m3;
+    var sf = siteFoundations(p, L, B, n, nsp0 + 1, step, massT, h), foundEngineer = fnd.found_m3;
     var res = {n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
-      slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, needs_confirmation:(String(p.soil || '') === 'gravel' ? ['грунт gravel (нет в выборке)'] : []).concat(sf.piles > 0 && num(p.bearing_depth) <= 0 ? ['длина свай (по умолчанию 6 м без глубины несущего слоя)'] : []), slab_spec:siteSlabSpec(p, area, th), found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3', piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
-      column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / area, out_of_table:s.bad, designer_required:need, kmd:kmd, profile_check:pcheck, welded_fallback:(P[s.ic].n==='сварной'||P[s.ir].n==='сварной')};
+      slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, needs_confirmation:(String(p.soil || '') === 'gravel' ? ['грунт gravel (нет в выборке)'] : []).concat(sf.piles > 0 && num(p.bearing_depth) <= 0 ? ['длина свай (по умолчанию 6 м без глубины несущего слоя)'] : []), slab_spec:siteSlabSpec(p, area, th), plinth_spec:sitePlinthSpec(p, L, B, plH, num(p.plinth_w, 0.3), cut), found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3', piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
+      frames_n:nsp0 + 1, frame_step_actual:step, column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / area, out_of_table:s.bad, designer_required:need, kmd:kmd, profile_check:pcheck, welded_fallback:welded};
     return {raw: res, result: toResult(res, opts)};
   }
   function toResult(r, opts) {
@@ -2100,9 +2112,9 @@ hints();
       priceRub: anyRate ? Math.round(sum) : null, priceVisible: !!opts.priceVisible && anyRate, priceIncomplete: pending.length > 0, priceItems: list, pendingItems: pending,
       steel: {massT: round(r.mass_t, 2), kgPerM2: round(r.steel_kg_m2, 1), spans: r.spans, columnSectionH: r.column_h, rafterSectionH: r.rafter_h},
       envelope: {wallGrossM2: round(r.wall_gross, 0), wallNetM2: round(r.wall_net, 0), roofM2: round(r.roof_area, 0), openingsM2: round(r.open_area, 1), openingsCount: r.open_count},
-      concrete: {slabM3: round(r.slab_m3, 1), slabMm: r.slab_mm, plinthM3: round(r.plinth_m3, 1), foundationM3: round(r.found_m3, 1), foundationEngineerM3: round(r.found_engineer_m3, 1), foundationNote: r.found_note, slabSpec: r.slab_spec, needsConfirmation: r.needs_confirmation, totalM3: round(r.slab_m3 + r.plinth_m3 + r.found_m3, 1), foundationRebarT: round(r.found_rebar_kg / 1000, 2)},
+      concrete: {slabM3: round(r.slab_m3, 1), slabMm: r.slab_mm, plinthM3: round(r.plinth_m3, 1), foundationM3: round(r.found_m3, 1), foundationEngineerM3: round(r.found_engineer_m3, 1), foundationNote: r.found_note, slabSpec: r.slab_spec, plinthSpec: r.plinth_spec, needsConfirmation: r.needs_confirmation, totalM3: round(r.slab_m3 + r.plinth_m3 + r.found_m3, 1), foundationRebarT: round(r.found_rebar_kg / 1000, 2)},
       foundations: {type: r.piled ? 'свайные с ростверком' : 'отдельные', piles: r.piles, soilRkPa: r.R, upliftKnPerColumn: round(r.uplift_kN, 0)},
-      preliminary: true, warning: 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.', outOfTable: r.out_of_table, designerRequired: r.designer_required, kmd: r.kmd, profileCheck: r.profile_check, weldedFallback: r.welded_fallback, profileSource: r.welded_fallback ? 'welded_fallback' : 'gost', profileNote: r.welded_fallback ? 'сварной аналог, требует подтверждения конструктором' : '', slabNote: 'Предварительно, не расчёт по СП: толщина и армирование уточняются расчётом по СП с нагрузками от стеллажей/погрузчиков и коэффициентом постели', designerNote: r.designer_required.length ? 'Нужен расчёт конструктора: ' + r.designer_required.join(', ') : '' };
+      framesN: r.frames_n, frameStepActual: r.frame_step_actual, preliminary: true, warning: 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.', outOfTable: r.out_of_table, designerRequired: r.designer_required, kmd: r.kmd, profileCheck: r.profile_check, weldedFallback: r.welded_fallback, profileSource: r.welded_fallback ? 'welded_fallback' : 'gost', profileNote: r.welded_fallback ? 'сварной аналог, требует подтверждения конструктором' : '', slabNote: 'Предварительно, не расчёт по СП: толщина и армирование уточняются расчётом по СП с нагрузками от стеллажей/погрузчиков и коэффициентом постели', designerNote: r.designer_required.length ? 'Нужен расчёт конструктора: ' + r.designer_required.join(', ') : '' };
   }
   function rnd3(x) { return Math.floor(x * 1000 + 0.5) / 1000; }
   function round(x, d) { var k = Math.pow(10, d); return Math.round(x * k) / k; }
@@ -2283,7 +2295,7 @@ hints();
     var chk = function (el) { var c = pc.filter(function (q) { return q.element === el; })[0]; return c && c.ok === false ? ' [не проходит, подобран ' + c.auto + ']' : ''; };
     var used = 0;
     if (kmd && kmd.columns) {
-      kmd.columns.forEach(function (q, i) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add(i === 0 ? 'К1' : 'К' + (i + 1), 'Колонны (' + q.role + ')', q.profile + weldTail(q.profile) + (q.role === 'крайняя' ? chk('колонна') : ''), q.count, q.length_m, kg); });
+      kmd.columns.forEach(function (q, i) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add(i === 0 ? 'К1' : 'К' + (i + 1), 'Колонны (' + q.role + ')', q.profile + weldTail(q.profile) + (/^(крайняя|низкая|высокая)$/.test(q.role) ? chk('колонна') : ''), q.count, q.length_m, kg); });
       (kmd.rafters || []).forEach(function (q) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add('Р1', 'Ригели рам', q.profile + weldTail(q.profile) + chk('ригель'), q.count, q.length_m, kg); });
       (kmd.edge_beams || []).forEach(function (q) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add('Б1', 'Краевые балки', q.profile + weldTail(q.profile), q.count, q.length_m, kg); });
       (kmd.end_posts || []).forEach(function (q) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add('Ф1', 'Стойки фахверка торцов', q.profile + weldTail(q.profile), q.count, q.length_m, kg); });

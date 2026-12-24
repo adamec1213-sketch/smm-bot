@@ -170,7 +170,7 @@
     var chk = function (el) { var c = pc.filter(function (q) { return q.element === el; })[0]; return c && c.ok === false ? ' [не проходит, подобран ' + c.auto + ']' : ''; };
     var used = 0;
     if (kmd && kmd.columns) {
-      kmd.columns.forEach(function (q, i) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add(i === 0 ? 'К1' : 'К' + (i + 1), 'Колонны (' + q.role + ')', q.profile + weldTail(q.profile) + (q.role === 'крайняя' ? chk('колонна') : ''), q.count, q.length_m, kg); });
+      kmd.columns.forEach(function (q, i) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add(i === 0 ? 'К1' : 'К' + (i + 1), 'Колонны (' + q.role + ')', q.profile + weldTail(q.profile) + (/^(крайняя|низкая|высокая)$/.test(q.role) ? chk('колонна') : ''), q.count, q.length_m, kg); });
       (kmd.rafters || []).forEach(function (q) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add('Р1', 'Ригели рам', q.profile + weldTail(q.profile) + chk('ригель'), q.count, q.length_m, kg); });
       (kmd.edge_beams || []).forEach(function (q) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add('Б1', 'Краевые балки', q.profile + weldTail(q.profile), q.count, q.length_m, kg); });
       (kmd.end_posts || []).forEach(function (q) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add('Ф1', 'Стойки фахверка торцов', q.profile + weldTail(q.profile), q.count, q.length_m, kg); });
