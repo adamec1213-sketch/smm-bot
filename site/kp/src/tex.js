@@ -65,7 +65,7 @@ const DRAW = {
   },
   asphalt() {
     const c = cv(256, 256), g = c.getContext('2d'); g.fillStyle = '#d2d2d2'; g.fillRect(0, 0, 256, 256);
-    noise(g, 256, 256, 14000, 51, 0.5, 0.07, 1);
+    noise(g, 256, 256, 7000, 51, 0.5, 0.035, 1);
     const r = rng(53); 
     return c;
   },

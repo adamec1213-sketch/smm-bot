@@ -47,7 +47,7 @@ export function create(box) {
   scene.fog = new FogExp2(HORIZON, 0.0016);
   const hemi = new HemisphereLight(0xdde8f5, 0xd2b98e, 0.45); scene.add(hemi); const fill = new DirectionalLight(0xffffff, 0); fill.position.set(1, 0.5, 0.6); scene.add(fill);
   const sun = new DirectionalLight(0xfff0d8, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(LOWQ ? 2048 : 4096, LOWQ ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
-  const grass = texture('grass'); grass.repeat.set(1 / 18, 1 / 18); const asphaltTex = texture('asphalt'); asphaltTex.repeat.set(1 / 7, 1 / 7);
+  const grass = texture('grass'); grass.repeat.set(1 / 18, 1 / 18); const asphaltTex = texture('asphalt'); asphaltTex.repeat.set(1 / 5, 1 / 5);
   const groundMat = new MeshStandardMaterial({ color: 0x86a266, roughness: 1, map: grass }), soilMat = new MeshStandardMaterial({ color: 0xb09a78, roughness: 1, side: DoubleSide, map: texture('soil') });
   let studioOn = false, studio = !/[?&]world\b/.test(location.search), ground = null, pit = null, groundKey = '';
   const studioDir = new Vector3(-0.8, 0.6, 0.25).normalize(), studioBg = new Color(0xe3e6e8), grassCol = new Color(0x86a266), studioCol = new Color(0xa9a9ab);
@@ -110,7 +110,7 @@ export function create(box) {
     raf = 0; const dt = Math.min(0.1, last ? (now - last) / 1000 : 0.016); last = now || 0;
     tick(dt);
     const moved = controls.update();
-    if (dirty || moved || moving()) { dirty = false; const d = camera.position.distanceTo(controls.target), nn = Math.min(4, Math.max(0.05, d * 0.012)); if (Math.abs(nn - camera.near) > camera.near * 0.05) { camera.near = nn; camera.updateProjectionMatrix(); } renderer.render(scene, camera); }
+    if (dirty || moved || moving()) { dirty = false; const d = camera.position.distanceTo(controls.target); if (studio) scene.fog.density = Math.min(0.0035, 0.2 / Math.max(20, d)); const nn = Math.min(4, Math.max(0.05, d * 0.012)); if (Math.abs(nn - camera.near) > camera.near * 0.05) { camera.near = nn; camera.updateProjectionMatrix(); } renderer.render(scene, camera); }
     if (moved || moving()) raf = requestAnimationFrame(loop); else last = 0;
   }
   controls.addEventListener('change', ask);
