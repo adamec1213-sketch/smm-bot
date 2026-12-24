@@ -5,6 +5,16 @@ import os
 # Адрес сайта. Когда подключите свой домен — замените и пересоберите.
 BASE = 'https://adamec1213-sketch.github.io/smm-bot/'
 
+# Коды подтверждения сайта. Яндекс Вебмастер и Google Search Console дают строку
+# вида <meta name="yandex-verification" content="КОД"> — сюда вписать только КОД.
+VERIFY = {
+    'yandex-verification': '',
+    'google-site-verification': '',
+}
+
+# Где работаем (для разметки schema.org).
+AREA = ['Санкт-Петербург', 'Ленинградская область', 'Москва', 'Московская область']
+
 CONTACTS = {
     'phone': '+7 981 908-22-97', 'phone_raw': '+79819082297',
     'email': 'rsk-47@bk.ru',
@@ -477,25 +487,42 @@ def bc(name, path):
         {"@type": "ListItem", "position": 2, "name": name, "item": BASE + path}]}
 
 
+def service(name, kind, path, og, desc):
+    """Разметка услуги: что делаем, где и кто (ссылка на организацию из шапки каждой страницы)."""
+    return {"@context": "https://schema.org", "@type": "Service", "name": name, "serviceType": kind,
+            "description": desc, "url": BASE + path, "image": BASE + f"assets/img/{og}.jpg",
+            "provider": {"@id": BASE + "#org"}, "areaServed": AREA}
+
+
 PAGES = [
     dict(path='', body=home, title='Коммерческая недвижимость под ключ в Москве и СПб — РСК Групп',
          desc='Генподряд под ключ: склады, цеха, ангары, автосервисы. Прозрачная смета, 15+ лет, 200+ объектов. Рассчитайте стоимость за 2 минуты.',
          ld=faq_ld(['kapital','razr','teplo','fund','ot','vopr','kp'])),
     dict(path='angary/', body=angary, og='inkub-1', title='Строительство ангаров под ключ в Москве и СПб — РСК Групп',
          desc='Тёплые ангары и склады из металлокаркаса и сэндвич-панелей. Смета с объёмами по каждой позиции, расчёт стоимости онлайн за 2 минуты.',
-         ld=bc('Ангары под ключ', 'angary/')),
+         ld=[bc('Ангары под ключ', 'angary/'),
+             service('Строительство ангаров под ключ', 'Строительство ангаров', 'angary/', 'inkub-1',
+                     'Тёплые и холодные ангары из металлокаркаса и сэндвич-панелей: проект, фундамент, каркас, ограждающие конструкции, сети.'),
+             faq_ld(['kapital','fund','teplo','razr','ot','kp'])]),
     dict(path='sendvich-paneli/', body=paneli, og='bc-fasad', kp_q='?t=panel', title='Сэндвич-панели с минватой: поставка и монтаж — РСК Групп',
          desc='Стеновые 100–120 мм и кровельные 120–150 мм сэндвич-панели с минватой. Доставка на объект, монтаж своей бригадой. Расчёт онлайн.',
-         ld=bc('Сэндвич-панели', 'sendvich-paneli/')),
+         ld=[bc('Сэндвич-панели', 'sendvich-paneli/'),
+             service('Поставка и монтаж сэндвич-панелей', 'Монтаж сэндвич-панелей', 'sendvich-paneli/', 'bc-fasad',
+                     'Стеновые и кровельные сэндвич-панели с минватой: подбор, доставка на объект, монтаж своей бригадой.'),
+             faq_ld(['teplo','kp'])]),
     dict(path='metallokonstrukcii/', body=mk, og='bc-montazh', kp_q='?t=mk', title='Изготовление и монтаж металлоконструкций — РСК Групп',
          desc='Каркасы зданий, фермы, колонны, лестницы и навесы. Разработка КМД, окраска, доставка и монтаж. Расчёт стоимости онлайн.',
-         ld=bc('Металлоконструкции', 'metallokonstrukcii/')),
+         ld=[bc('Металлоконструкции', 'metallokonstrukcii/'),
+             service('Изготовление и монтаж металлоконструкций', 'Металлоконструкции', 'metallokonstrukcii/', 'bc-montazh',
+                     'Каркасы зданий, фермы, колонны, лестницы и навесы: разработка КМД, изготовление, окраска, доставка и монтаж.')]),
     dict(path='kp/', body=kp, no_fab=True, title='Калькулятор стоимости ангара — КП за 2 минуты | РСК Групп',
          desc='Рассчитайте стоимость ангара, сэндвич-панелей или металлоконструкций и сразу получите коммерческое предложение с разбивкой по позициям.',
+         ld=bc('Калькулятор стоимости', 'kp/'),
          head=f'<style>\n{read("calc.css")}\n{read("deck.css")}</style>\n',
          foot=f'<script>\n{read("config.js")}\n</script>\n<script>\n{read("panels.js")}</script>\n<script>\n{read("cities.js")}</script>\n<script>\n{read("deck.js")}</script>\n<script>\n{read("calc.js")}</script>'),
     dict(path='politika/', body=politika, title='Политика обработки персональных данных — РСК Групп',
-         desc='Как РСК Групп обрабатывает персональные данные посетителей сайта.'),
+         desc='Как РСК Групп обрабатывает персональные данные посетителей сайта.', sitemap=False,
+         ld=bc('Политика конфиденциальности', 'politika/')),
     dict(path='', file='404.html', abs=True, noindex=True, body=notfound, title='Страница не найдена — РСК Групп',
          desc='Страница не найдена.'),
 ]

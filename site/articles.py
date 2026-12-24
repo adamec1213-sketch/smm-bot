@@ -166,8 +166,8 @@ def article_ld(a):
         {"@context": "https://schema.org", "@type": "BlogPosting", "headline": name, "description": a['desc'],
          "datePublished": a['date'], "dateModified": a.get('updated', a['date']),
          "image": BASE + f"assets/img/{a.get('cover', 'hero')}.jpg", "mainEntityOfPage": url,
-         "author": {"@type": "Organization", "name": "РСК Групп", "url": BASE},
-         "publisher": {"@type": "Organization", "name": "РСК Групп",
+         "author": {"@type": "Organization", "@id": BASE + "#org", "name": "РСК Групп", "url": BASE},
+         "publisher": {"@type": "Organization", "@id": BASE + "#org", "name": "РСК Групп",
                        "logo": {"@type": "ImageObject", "url": BASE + "assets/img/logo-rsk-circle.jpg"}}},
         {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Главная", "item": BASE},
