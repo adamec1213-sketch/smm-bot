@@ -1,6 +1,6 @@
 const fs=require('fs'),{chromium}=require('playwright');
 const H=require('/home/user/smm-bot/site/kp/vendor/hangar_calc.js');
-const PL=require('../../site/kp/vendor/profiles-list.json');
+const PL=require('/mnt/project-files/raschet-angarov/modul/profiles-list.json');
 const prof={};PL.forEach(p=>prof[p.profile]={name:p.profile,h:p.h_mm,b:p.b_mm,tw:p.tw_mm,tf:p.tf_mm,m:p.kg_m});
 const params=JSON.parse(process.argv[2]||'{"length":60,"span":24,"eave":8,"snow":1.5,"wind":0.30,"slope":8,"frame_step":6,"steel":"S355","gates":2,"doors":1,"windows":0}');
 const tag=process.argv[3]||'a';
