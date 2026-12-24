@@ -338,12 +338,12 @@ function init3d(){
       const ci = $('c_city'), note = $('v_clim_note'); let last = '';
       const climOf = c => { if (typeof CLIM === 'undefined' || !c) return null; const k = CLIM.c[c[0] + '|' + (c[1] || '')] || CLIM.s[c[1] || '']; return k ? [+k[0], +k[1], !!CLIM.c[c[0] + '|' + (c[1] || '')]] : null; };
       const cn = x => String(x).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(), lab = c => c[0] + (c[1] ? ', ' + c[1] : '');
-      const fill = () => { if (!ci || typeof RU_CITIES === 'undefined') return; const q = cn(ci.value); if (!q || q === last) return; const c = RU_CITIES.find(x => cn(lab(x)) === q); if (!c) return; last = q;
+      const fill = () => { if (!ci || typeof RU_CITIES === 'undefined') return; const q = cn(ci.value); if (!q || q === last) return; let c = RU_CITIES.find(x => cn(lab(x)) === q); if (!c) { const h = RU_CITIES.filter(x => cn(x[0]) === q); if (h.length === 1) c = h[0]; } if (!c) return; last = q;
         const r = climOf(c), sr = $('v_snowReg'), wr = $('v_windReg'), rg = $('v_region'); if (!sr || !wr || !note) return;
         if (rg && !rg.dataset.user) rg.value = c[0];
-        if (!r) { note.hidden = false; note.textContent = 'Для города «' + c[0] + '» районов в справочнике нет: проверьте снеговой и ветровой район вручную (поля ниже).'; return; }
+        if (!r) { sr.value = '1.5'; wr.value = '0.30'; [sr, wr].forEach(e => e.dispatchEvent(new Event('change', { bubbles: true }))); note.hidden = false; note.textContent = 'Для города «' + c[0] + '» районов в справочнике нет. Поставлены III и II по умолчанию: выберите свои районы ниже.'; return; }
         sr.value = SW[Math.min(r[0], 8) - 1].toFixed(1); wr.value = WW[Math.min(r[1], 7) - 1]; [sr, wr].forEach(e => e.dispatchEvent(new Event('change', { bubbles: true })));
-        note.hidden = false; note.textContent = 'По городу «' + c[0] + '» подставлено: снеговой район ' + RN[r[0] - 1] + ', ветровой район ' + RN[r[1] - 1] + (r[2] ? '' : ' (среднее по региону)') + '. Это ориентир: можно выбрать другой район ниже, точное значение для площадки определяет проектировщик.'; };
+        note.hidden = false; note.textContent = 'По городу «' + c[0] + '» подставлено: снеговой район ' + RN[r[0] - 1] + ', ветровой район ' + RN[r[1] - 1] + (r[2] ? '' : ' (ориентир по другим городам региона, может отличаться)') + '. Это ориентир: можно выбрать другой район ниже, точное значение для площадки определяет проектировщик.'; };
       const rgEl = $('v_region'); if (rgEl) rgEl.addEventListener('input', e => { if (e.isTrusted) rgEl.dataset.user = '1'; });
       setInterval(fill, 300); if (ci) ['input', 'change', 'blur'].forEach(ev => ci.addEventListener(ev, () => setTimeout(fill, 50))); }
     const note = $('v3note'), setNote = t => { note.textContent = t || ''; note.hidden = !t; };
