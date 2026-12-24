@@ -125,10 +125,24 @@ def page(p):
   <div class="bottom"><span>© 2011–2026 РСК Групп</span><span>Информация на сайте не является публичной офертой</span></div>
 </div></footer>
 {fab}
+{MENU_CLOSE}
 {contact_script}{p.get('foot','')}
 </body>
 </html>
 '''
+
+
+# Мобильное меню (<details>): закрывать после выбора пункта, по клику мимо и по Esc.
+# Без этого переход на «Объекты»/«Контакты» той же страницы оставлял меню открытым поверх сайта.
+MENU_CLOSE = '''<script>
+(() => {
+  const menu = document.querySelector('details.menu');
+  if (!menu) return;
+  menu.querySelector('.drop').addEventListener('click', e => { if (e.target.closest('a')) menu.open = false; });
+  document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+})();
+</script>'''
 
 
 CONTACT_SCROLL = '''<script>
