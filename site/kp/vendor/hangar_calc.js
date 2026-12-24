@@ -172,7 +172,7 @@
     if (nf && pp <= 0) n.push('фундаменты отключены без числа свай (piles_per_column): сваи и фундаменты корпуса в расчёт не входят');
     if (nf && p.annex) n.push('пристрой: фундамент пристроя отключён вместе с фундаментом корпуса');
     if (String(p.floor_type || '') === 'other') n.push('пол «другое»: монолитная плита не считается, стоимость пола не включена');
-    if (String(p.floor_type || '') === 'pag' && p.no_slab) n.push('плиты ПАГ выбраны вместе с no_slab: ПАГ считаются, монолитная плита нет');
+    if (String(p.floor_type || '') === 'pag' && p.no_slab) n.push('выбраны плиты ПАГ, монолитная плита не считается');
     if (screw) n.push('винтовые сваи: число = колонны рам × свай под колонну (допущение), предварительно, требует подтверждения конструктором; сваи пристроя и антресоли сюда не входят');
     if (ft === 'pag') n.push('плиты ПАГ: площадь = L×B пола (допущение), предварительно, требует подтверждения конструктором');
     return n;
@@ -228,7 +228,7 @@
     sand = Math.min(sand, 400); grav = Math.min(grav, 500);
     if (p.slab_mode === 'manual') { sand = num(p.sand_thickness, sand); grav = num(p.gravel_thickness, grav); if (th >= 200) { d = 12; sp = 150; lay = 2; } else { d = 10; sp = 200; lay = 2; } }
     var xps = num(p.slab_xps, 50);
-    return {sand_mm:sand, gravel_mm:grav, sand_m3:area * sand / 1000 * 1.15, gravel_m3:area * grav / 1000 * 1.12, xps_m2:area, xps_m3:area * xps / 1000,
+    return {sand_mm:sand, gravel_mm:grav, sand_m3:area * sand / 1000 * 1.15, gravel_m3:area * grav / 1000 * 1.12, xps_m2:(xps > 0 ? area : 0), xps_m3:area * xps / 1000,
       rebar_kg:area * (2 / (sp / 1000)) * (d * d / 162) * lay * 1.05, geotextile_m2:area * 1.10, membrane_m2:area * 1.10, wire_kg:area * (2 / (sp / 1000)) * (d * d / 162) * lay * 1.05 * 0.012, rebar:'Ø' + d + '/' + sp + ', ' + lay + ' сетк.',
       fixators_pcs:area * (lay === 2 ? 4 : 2), edge_tape_m:2 * (num(p.length) + num(p.span)), seam_m:Math.max(2 * (num(p.length) + num(p.span)), Math.max(0, Math.ceil(num(p.length) / 6 - 1)) * num(p.span) + Math.max(0, Math.ceil(num(p.span) / 6 - 1)) * num(p.length)), pending_items:[], note:'Спецификация плиты по правилам сайта'};
   }
