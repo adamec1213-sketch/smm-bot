@@ -716,6 +716,11 @@ body.kpapp #kpleft select{font-size:12.5px;padding-left:10px}
   body.kpapp .kpviz .v3calc>div:not(:has(>span)):not(.v3warn){display:none}
   body.kpapp .kpviz .v3calc>div.v3warn{max-width:none;flex:1 1 100%;padding:3px 8px}
 }
+.kpplates .pl.locked,.kpplates .v3pop button.locked{opacity:.55;border-style:dashed}
+.kpdocs{margin:14px 0;padding:14px;border:1.5px solid #D9CFBD;border-radius:14px;background:#fff}
+.kpdocs h3{margin:0 0 6px;font-size:16px}.kpdocs-b{display:flex;flex-wrap:wrap;gap:8px}
+.kpdocs-b .btn{width:auto;padding:10px 16px}
+.kpdocs-b .btn.locked{opacity:.55;border-style:dashed}
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "GeneralContractor", "name": "РСК Групп", "url": "https://adamec1213-sketch.github.io/smm-bot/", "logo": "https://adamec1213-sketch.github.io/smm-bot/assets/img/logo-rsk-circle.jpg", "image": "https://adamec1213-sketch.github.io/smm-bot/assets/img/hero.jpg", "telephone": "+79819082297", "email": "rsk-47@bk.ru", "foundingDate": "2011", "areaServed": ["Москва", "Московская область", "Санкт-Петербург", "Ленинградская область"], "sameAs": ["https://instagram.com/prorab.artem", "https://t.me/rsk_grupp"]}</script>
 
@@ -1132,6 +1137,11 @@ body.kpapp #kpleft select{font-size:12.5px;padding-left:10px}
   </div>
   <p class="hint noprint" style="margin:0 0 12px">Ниже — коммерческое предложение. Кнопка «Скачать PDF» сохранит его презентацией.</p>
   <div class="deck" id="doc"></div>
+  <div class="kpdocs noprint" id="kpdocs">
+    <h3>Документы по вашему проекту</h3>
+    <p class="hint">Открылись после расчёта. Предварительные: не заменяют проект, их уточняет конструктор. Если измените параметры, документы снова станут доступны только после нового расчёта.</p>
+    <div class="kpdocs-b"><button type="button" class="btn ghost" data-a="km">КМ</button><button type="button" class="btn ghost" data-a="ar">АР</button><button type="button" class="btn ghost" data-a="kzh">КЖ</button><button type="button" class="btn ghost" data-a="mez" id="kpdmez">Проект антресоли</button><button type="button" class="btn ghost" data-a="kmd">КМД (PDF)</button><button type="button" class="btn ghost" data-a="kmdx">КМД (Excel)</button><button type="button" class="btn ghost" data-a="pdf">Отчёт PDF</button></div>
+  </div>
   <div class="actions noprint">
     <a class="btn ghost" id="call" style="text-align:center;text-decoration:none">Позвонить</a>
     <button class="btn ghost" id="again">Новый расчёт</button>
@@ -3014,7 +3024,7 @@ function init3d(){
     // Режим «приложение» на широком экране: плашки в шапке, слева прокручиваемая панель, справа модель на всё место.
     { const form = $('form'), plates = $('kpplates'), mq = window.matchMedia('(min-width:1300px)'); let pre = [], post = [], wrap = null;
       const res = $('result'), apply = () => { const noviz = form.classList.contains('noviz'), shown = !!res && !res.classList.contains('hidden'), on = mq.matches && !!ctl3d && !noviz && !shown, head = document.querySelector('.site-head .in'), fa = document.activeElement;
-        document.body.classList.toggle('kpnoviz', noviz); document.body.classList.toggle('kpresult', shown);
+        document.body.classList.toggle('kpnoviz', noviz); document.body.classList.toggle('kpresult', shown); if (shown && window.docsUnlock) window.docsUnlock();
         if (on && $('viz').classList.contains('full') && $('v3x')) $('v3x').click();
         document.body.classList.toggle('kpapp', on);
         if (on && !wrap) { const vz = $('viz'); pre = []; post = [];
@@ -3120,11 +3130,17 @@ function init3d(){
     window.RSKConfig = { undo() { clearTimeout(ht); record(); if (pos > 0) { pos--; goCfg(hist[pos]); } }, redo() { clearTimeout(ht); record(); if (pos < hist.length - 1) { pos++; goCfg(hist[pos]); } }, reset() { goCfg(base); hist = [base]; pos = 0; btns(); },
       save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([snap()], { type: 'application/json' })); a.download = 'angar-konfiguraciya.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
       load(file) { const fr = new FileReader(); fr.onload = () => { if (goCfg(String(fr.result))) setTimeout(record, 900); else setNote('Файл не подошёл: это не сохранённая конфигурация.'); }; fr.readAsText(file); } };
-    const mzb = () => { const b = $('v3btnmez'); if (b) b.disabled = !$('v_mez').checked; }; pane.addEventListener('change', mzb); mzb();
+    const mzb = () => { ['v3btnmez', 'kpdmez'].forEach(id => { const b = $(id); if (b) b.disabled = !$('v_mez').checked; }); }; pane.addEventListener('change', mzb); mzb();
     const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
-    const onBar2 = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
+    // Документы (КМ, АР, КЖ, антресоль, КМД, отчёт) открываются только после расчёта проекта (решение владельца 24.12.2026).
+    let docsSnap = null; const DOCA = /^(km|ar|kzh|mez|kmd|kmdx|pdf)$/;
+    const docsOpen = () => docsSnap !== null && snap() === docsSnap;
+    const docsUI = () => { const ok = docsOpen(); document.querySelectorAll('#kpplates [data-a], #kpdocs [data-a]').forEach(b => { if (DOCA.test(b.dataset.a)) { b.classList.toggle('locked', !ok); b.title = ok ? '' : 'Доступно после расчёта: укажите город, телефон и нажмите «Получить КП»'; } }); };
+    window.docsUnlock = () => { docsSnap = snap(); docsUI(); };
+    pane.addEventListener('input', docsUI); pane.addEventListener('change', docsUI); docsUI();
+    const onBar2 = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (DOCA.test(a) && !docsOpen()) { setNote('КМ, АР, КЖ, КМД и отчёт открываются после расчёта: заполните данные, укажите город и телефон и нажмите «Получить КП».'); const g = $('c_name') || $('go'); if (g) g.scrollIntoView({behavior: 'smooth', block: 'center'}); return; } { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
       if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs && window.RSKDocsData) window.RSKDocs.run(a, window.RSKDocsData()); else setNote('Документы строятся вместе с 3D-моделью: откройте страницу в браузере с поддержкой WebGL.'); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); };
-    ['v3bar', 'kpplates'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', onBar2); });
+    ['v3bar', 'kpplates', 'kpdocs'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', onBar2); });
     { const pg = $('plgo'); if (pg) pg.addEventListener('click', () => { const g = $('c_name') || $('go'), vz = $('viz'), x = $('v3x'); if (vz && vz.classList.contains('full') && x) x.click(); if (g) setTimeout(() => { g.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => g.focus({preventScroll: true}), 500); }, 150); }); }
     document.addEventListener('click', e => { document.querySelectorAll('.v3menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
     document.querySelectorAll('.v3menu').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.v3menu[open]').forEach(o => { if (o !== d) o.removeAttribute('open'); }); }));

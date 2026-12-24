@@ -239,3 +239,8 @@ body.kpapp #kpleft select{font-size:12.5px;padding-left:10px}
   body.kpapp .kpviz .v3calc>div:not(:has(>span)):not(.v3warn){display:none}
   body.kpapp .kpviz .v3calc>div.v3warn{max-width:none;flex:1 1 100%;padding:3px 8px}
 }
+.kpplates .pl.locked,.kpplates .v3pop button.locked{opacity:.55;border-style:dashed}
+.kpdocs{margin:14px 0;padding:14px;border:1.5px solid #D9CFBD;border-radius:14px;background:#fff}
+.kpdocs h3{margin:0 0 6px;font-size:16px}.kpdocs-b{display:flex;flex-wrap:wrap;gap:8px}
+.kpdocs-b .btn{width:auto;padding:10px 16px}
+.kpdocs-b .btn.locked{opacity:.55;border-style:dashed}

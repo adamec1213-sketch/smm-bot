@@ -320,7 +320,7 @@ function init3d(){
     // Режим «приложение» на широком экране: плашки в шапке, слева прокручиваемая панель, справа модель на всё место.
     { const form = $('form'), plates = $('kpplates'), mq = window.matchMedia('(min-width:1300px)'); let pre = [], post = [], wrap = null;
       const res = $('result'), apply = () => { const noviz = form.classList.contains('noviz'), shown = !!res && !res.classList.contains('hidden'), on = mq.matches && !!ctl3d && !noviz && !shown, head = document.querySelector('.site-head .in'), fa = document.activeElement;
-        document.body.classList.toggle('kpnoviz', noviz); document.body.classList.toggle('kpresult', shown);
+        document.body.classList.toggle('kpnoviz', noviz); document.body.classList.toggle('kpresult', shown); if (shown && window.docsUnlock) window.docsUnlock();
         if (on && $('viz').classList.contains('full') && $('v3x')) $('v3x').click();
         document.body.classList.toggle('kpapp', on);
         if (on && !wrap) { const vz = $('viz'); pre = []; post = [];
@@ -426,11 +426,17 @@ function init3d(){
     window.RSKConfig = { undo() { clearTimeout(ht); record(); if (pos > 0) { pos--; goCfg(hist[pos]); } }, redo() { clearTimeout(ht); record(); if (pos < hist.length - 1) { pos++; goCfg(hist[pos]); } }, reset() { goCfg(base); hist = [base]; pos = 0; btns(); },
       save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([snap()], { type: 'application/json' })); a.download = 'angar-konfiguraciya.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
       load(file) { const fr = new FileReader(); fr.onload = () => { if (goCfg(String(fr.result))) setTimeout(record, 900); else setNote('Файл не подошёл: это не сохранённая конфигурация.'); }; fr.readAsText(file); } };
-    const mzb = () => { const b = $('v3btnmez'); if (b) b.disabled = !$('v_mez').checked; }; pane.addEventListener('change', mzb); mzb();
+    const mzb = () => { ['v3btnmez', 'kpdmez'].forEach(id => { const b = $(id); if (b) b.disabled = !$('v_mez').checked; }); }; pane.addEventListener('change', mzb); mzb();
     const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
-    const onBar2 = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
+    // Документы (КМ, АР, КЖ, антресоль, КМД, отчёт) открываются только после расчёта проекта (решение владельца 24.12.2026).
+    let docsSnap = null; const DOCA = /^(km|ar|kzh|mez|kmd|kmdx|pdf)$/;
+    const docsOpen = () => docsSnap !== null && snap() === docsSnap;
+    const docsUI = () => { const ok = docsOpen(); document.querySelectorAll('#kpplates [data-a], #kpdocs [data-a]').forEach(b => { if (DOCA.test(b.dataset.a)) { b.classList.toggle('locked', !ok); b.title = ok ? '' : 'Доступно после расчёта: укажите город, телефон и нажмите «Получить КП»'; } }); };
+    window.docsUnlock = () => { docsSnap = snap(); docsUI(); };
+    pane.addEventListener('input', docsUI); pane.addEventListener('change', docsUI); docsUI();
+    const onBar2 = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (DOCA.test(a) && !docsOpen()) { setNote('КМ, АР, КЖ, КМД и отчёт открываются после расчёта: заполните данные, укажите город и телефон и нажмите «Получить КП».'); const g = $('c_name') || $('go'); if (g) g.scrollIntoView({behavior: 'smooth', block: 'center'}); return; } { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
       if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs && window.RSKDocsData) window.RSKDocs.run(a, window.RSKDocsData()); else setNote('Документы строятся вместе с 3D-моделью: откройте страницу в браузере с поддержкой WebGL.'); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); };
-    ['v3bar', 'kpplates'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', onBar2); });
+    ['v3bar', 'kpplates', 'kpdocs'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', onBar2); });
     { const pg = $('plgo'); if (pg) pg.addEventListener('click', () => { const g = $('c_name') || $('go'), vz = $('viz'), x = $('v3x'); if (vz && vz.classList.contains('full') && x) x.click(); if (g) setTimeout(() => { g.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => g.focus({preventScroll: true}), 500); }, 150); }); }
     document.addEventListener('click', e => { document.querySelectorAll('.v3menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
     document.querySelectorAll('.v3menu').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.v3menu[open]').forEach(o => { if (o !== d) o.removeAttribute('open'); }); }));
