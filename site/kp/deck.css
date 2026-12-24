@@ -46,7 +46,7 @@
 .d-contact .r span{color:var(--g);font-weight:700;font-size:calc(1*var(--u))}
 
 /* цифры */
-.d-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(1.6*var(--u))}
+.d-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:calc(1.6*var(--u))}
 .d-kpis div{border:1px solid var(--bd);border-radius:calc(1.2*var(--u));padding:calc(1.6*var(--u)) calc(1.8*var(--u));box-shadow:0 calc(.2*var(--u)) calc(.8*var(--u)) rgba(0,0,0,.04)}
 .d-kpis div.dark{background:#141414;border-color:#141414}
 .d-kpis small{display:block;font-size:calc(.8*var(--u));font-weight:700;color:var(--mut);letter-spacing:calc(.05*var(--u))}

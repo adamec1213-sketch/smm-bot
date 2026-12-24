@@ -1,6 +1,6 @@
 <div id="form">
   <h1>Расчёт стоимости <b>за 2 минуты</b></h1>
-  <p class="lead">Укажите параметры и контакты. Коммерческое предложение по нашей смете откроется сразу, его можно скачать в PDF.</p>
+  <p class="lead">Укажите параметры и контакты: коммерческое предложение откроется сразу.</p>
 
   <div class="tabs" role="tablist">
     <button class="tab on" data-t="angar">Ангар под ключ<small>склад, цех, автосервис</small></button>
@@ -8,46 +8,211 @@
     <button class="tab" data-t="mk">Металло&shy;конструкции<small>производство</small></button>
   </div>
 
+  <aside class="kpviz card" id="viz" aria-label="Схема вашего ангара">
+    <div class="viz-head"><h2>Ваш ангар</h2><div class="viz-area"><b id="viz_area">540</b> м²</div></div>
+    <div class="viz-stage">
+      <svg id="viz_svg" viewBox="0 0 560 380" role="img" aria-label="Схема ангара по введённым размерам"></svg>
+      <div id="viz3d" class="viz3d" hidden aria-label="3D-модель ангара: вращайте, приближайте, заходите внутрь"></div>
+      <button type="button" class="v3full" id="v3full" aria-label="Развернуть 3D на весь экран">Развернуть</button>
+      <button type="button" class="v3x" id="v3x">Закрыть ✕</button>
+      <div class="v3hint" id="v3hint" hidden></div>
+      <div class="v3cap" id="v3cap">Нажмите «Развернуть», чтобы покрутить модель и зайти внутрь</div>
+    </div>
+    <div class="v3bar" id="v3bar" hidden>
+      <div class="v3row v3top"><button type="button" data-a="undo" id="v3undo" disabled>↶ Назад</button><button type="button" data-a="redo" id="v3redo" disabled>↷ Вперёд</button><button type="button" data-a="save">Сохранить</button><button type="button" data-a="load">Загрузить</button><button type="button" data-a="rst">Сброс</button>
+        <details class="v3menu"><summary>Скачать ▾</summary><div class="v3pop"><button type="button" data-a="km">Скачать КМ</button><button type="button" data-a="ar">Скачать АР</button><button type="button" data-a="kzh">Скачать КЖ</button><button type="button" data-a="mez" id="v3btnmez" disabled>Проект антресоли</button><button type="button" data-a="kmd">КМД (PDF)</button><button type="button" data-a="kmdx">КМД (Excel)</button><button type="button" data-a="pdf">Отчёт PDF</button></div></details>
+        <details class="v3menu"><summary>Ещё ▾</summary><div class="v3pop"><button type="button" data-a="top">Вид сверху</button><button type="button" data-a="gate">Вид у ворот</button><button type="button" data-a="side">Вдоль стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="cut">Фундамент в разрезе</button><button type="button" data-a="pdir">Панели: вертикально</button><button type="button" data-a="studio">Показать окружение</button>
+          <div class="v3row" id="v3rowe" style="display:contents"><button type="button" data-a="edit" id="v3edit">Расставить ворота и двери</button><button type="button" data-a="reset" id="v3reset" hidden>Расставить заново</button></div></div></details>
+        <input type="file" id="v3file" accept=".json,application/json" hidden></div>
+      <div class="v3row v3ovl l"><button type="button" data-a="out">3D снаружи</button><button type="button" data-a="in">Внутри</button><button type="button" data-a="front">Фасад</button><button type="button" data-a="end">Торец</button><button type="button" data-a="plan">План</button></div>
+      <div class="v3row v3ovl r"><button type="button" data-a="walls">Оболочка</button><button type="button" data-a="frame">Только каркас</button><button type="button" data-a="axes">Оси</button><button type="button" data-a="nodes">Узлы</button><button type="button" data-a="marks">Марки</button></div>
+      <div class="v3row" id="v3rowc" hidden><span class="v3lbl">Кран</span>
+        <button type="button" class="hold" data-h="x-">Вдоль ◀</button><button type="button" class="hold" data-h="x+">Вдоль ▶</button><button type="button" class="hold" data-h="z-">Поперёк ◀</button><button type="button" class="hold" data-h="z+">Поперёк ▶</button><button type="button" class="hold" data-h="up">Крюк ▲</button><button type="button" class="hold" data-h="down">Крюк ▼</button>
+        <button type="button" data-a="grab" id="v3grab">Взять / поставить груз</button><button type="button" data-a="crane" id="v3crane">Показать работу</button></div>
+    </div>
+    <div class="v3note" id="v3note" hidden></div>
+    <div class="v3leg" id="v3leg" hidden><span><i style="background:#5b6168"></i>каркас</span><span><i style="background:#A0742C"></i>оси и узлы</span><span><i style="background:#802028"></i>марки</span><span><i style="background:#e8b04a"></i>выбранный элемент</span></div>
+    <div class="v3calc" id="v3calc" hidden></div>
+    <ul class="viz-caps" id="viz_caps"></ul>
+    <div class="hint">Схема примерная: меняется вместе с полями слева. Точный расчёт — в коммерческом предложении.</div>
+  </aside>
+
   <section class="card">
     <h2>Где объект <span class="req" title="Обязательное поле">*</span></h2>
     <div class="cityac"><input type="text" id="c_city" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Выберите город" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="c_city_list" required><button type="button" class="accaret" id="c_city_btn" aria-label="Показать все города" tabindex="-1"></button><ul id="c_city_list" class="aclist" role="listbox" hidden></ul></div>
     <div class="hint" id="c_city_hint">Обязательное поле. В списке все города России. Если объект в посёлке, выберите ближайший город.</div>
   </section>
 
-  <!-- ===== АНГАР (поля листа «Ввод») ===== -->
+  <!-- ===== АНГАР: состав и порядок плашек как в образце ===== -->
   <div data-pane="angar">
   <section class="card">
-    <h2>Геометрия</h2>
+    <h2>1. Объект и геометрия</h2>
     <div class="grid3">
-      <div><label class="f">Длина, м</label><input type="number" id="a_len" value="30" min="6" max="300" inputmode="decimal"></div>
-      <div><label class="f">Ширина, м</label><input type="number" id="a_wid" value="18" min="12" max="36" inputmode="decimal"></div>
-      <div><label class="f">Высота, м</label><input type="number" id="a_h" value="6" min="4" max="14" inputmode="decimal"></div>
-    </div>
-    <div class="hint" id="a_area_hint">Ширина (пролёт) 12–36 м, высота до карниза 4–14 м</div>
-    <div class="grid" style="margin-top:16px">
+      <div><label class="f">Тип объекта</label><select id="v_objType"><option value="prod">Производственное</option><option value="store">Складское</option><option value="sport">Спортивное</option><option value="shop">Торговое</option><option value="office">Офисное</option></select><div class="hint">Подпись, на расчёт не влияет.</div></div>
       <div><label class="f">Назначение</label><select id="a_use"><option>Склад</option><option>Производство / цех</option><option>Автосервис</option><option>Торговый объект</option><option>Сельское хозяйство</option><option>Другое</option></select></div>
+      <div><label class="f">Длина, м</label><input type="number" id="a_len" value="30" min="6" max="300" inputmode="decimal"></div>
+      <div><label class="f">Ширина, м</label><input type="number" id="a_wid" value="18" min="6" max="80" inputmode="decimal"></div>
+      <div><label class="f">Высота, м</label><input type="number" id="a_h" value="6" min="2.5" max="30" inputmode="decimal"></div>
+      <div><label class="f">Режим сетки</label><select id="v_gridMode"><option value="gab">По габаритам и шагу</option><option value="axes">Произвольные оси (пока считаем по габаритам)</option></select><div class="hint">Произвольные оси пока не считаем.</div></div>
+      <div><label class="f">Шаг рам по длине, м</label><input type="number" id="v_frame" value="6" min="3" max="18" step="0.1" inputmode="decimal"></div>
+      <div><label class="f">Шаг линий по ширине, м</label><input type="number" id="v_cross" value="12" min="3" max="24" step="0.1" inputmode="decimal"></div>
+      <div><label class="f">Этажей</label><select id="v_floors"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+      <div><label class="f">Кровля</label><select id="v_roofType"><option value="gable">Двускатная</option><option value="mono">Односкатная</option><option value="flat">Плоская</option></select></div>
+      <div><label class="f">Уклон кровли, °</label><input type="number" id="v_slope" value="10" min="0" max="25" inputmode="decimal"></div>
+    </div>
+    <div class="hint" id="a_area_hint">Ширина (пролёт) 6–80 м, высота до карниза 2,5–30 м</div>
+  </section>
+
+  <section class="card">
+    <h2>1.1 Офисный пристрой</h2>
+    <label class="check" style="margin-top:16px"><input type="checkbox" id="a_ext"><span>Нужна пристройка к длинной стене (склад, бытовки, офис)</span></label>
+    <div id="a_ext_box" class="hidden" style="margin-top:14px">
+      <div class="grid3">
+        <div><label class="f">Длина, м</label><input type="number" id="a_ext_len" value="12" min="3" max="100" inputmode="decimal"></div>
+        <div><label class="f">Глубина, м</label><input type="number" id="a_ext_dep" value="6" min="2" max="15" inputmode="decimal"></div>
+        <div><label class="f">Высота, м</label><input type="number" id="a_ext_h" value="4" min="2.5" max="12" inputmode="decimal"></div>
+        <div><label class="f">Форма пристроя</label><select id="a_ext_shape"><option value="">Прямоугольный</option><option value="L">Г-образный (есть второе крыло)</option></select></div>
+        <div><label class="f">Длина второго крыла, м</label><input type="number" id="a_ext_leg" value="6" min="2" max="40" inputmode="decimal"><div class="hint">Только для Г-образной формы; ширина крыла равна глубине</div></div>
+        <div><label class="f">Этажей в пристрое</label><select id="a_ext_fl"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><div class="hint">Высота подгоняется под этажи, не выше здания</div></div>
+      </div>
+      <div style="margin-top:14px"><label class="f">Где пристроить</label><div class="seg"><label><input type="radio" name="a_ext_side" value="left" checked><span>У левого торца</span></label><label><input type="radio" name="a_ext_side" value="right"><span>У правого торца</span></label></div></div>
+    </div>
+    <div class="grid3">
+      <div><label class="check" style="margin-top:28px"><input type="checkbox" id="v_liftOn"><span>Добавить лифт в пристрое</span></label></div>
+      <div><label class="f">Вариант лифта</label><select id="v_lift"><option value="1">Снаружи, стеклянная шахта</option><option value="2">Снаружи, глухая шахта</option></select></div>
+      <div><label class="f">Сторона установки</label><select id="v_lift_wall"><option value="N">Задняя длинная стена</option><option value="S">Передняя длинная стена</option></select></div>
+      <div><label class="f">Смещение вдоль стены, м (0 = по центру)</label><input type="number" id="v_lift_u" value="0" min="-150" max="150" inputmode="decimal"></div>
+      <div><label class="f">Размер шахты, м</label><input type="number" id="v_lift_s" value="2.1" min="1.6" max="3" step="0.1" inputmode="decimal"></div>
+      <div><label class="f">Нагрузка на плиту пристроя, т/м²</label><input type="number" id="v_annex_load" value="0.5" min="0.2" max="15" step="0.1" inputmode="decimal"><div class="hint">Влияет на металл и фундамент пристроя</div></div>
+    </div>
+  </section>
+
+  <section class="card" id="v3load">
+    <h2>2. Район, нагрузки и грунты</h2>
+    <div class="hint" style="margin-bottom:12px">По умолчанию — Санкт-Петербург. Эти поля меняют предварительный расчёт металла, фундаментов и бетона под моделью. На цену коммерческого предложения и заявку они не влияют. Поля с пометкой «Не влияет на расчёт» только сохраняются в отчёте.</div>
+    <div class="grid3">
+<div><label class="f">Регион / населённый пункт</label><input type="text" id="v_region" value="" maxlength="80" placeholder="например, Санкт-Петербург"><div class="hint">Подпись в отчёте, на расчёт не влияет</div></div>
+<div><label class="f">Снеговой район</label><select id="v_snowReg"><option value="0.5">I</option><option value="1.0">II</option><option value="1.5">III</option><option value="2.0">IV</option><option value="2.5">V</option><option value="3.0">VI</option><option value="3.5">VII</option><option value="4.0">VIII</option></select></div>
+<div><label class="f">Ветровой район</label><select id="v_windReg"><option value="0.23">I</option><option value="0.30">II</option><option value="0.38">III</option><option value="0.48">IV</option><option value="0.60">V</option><option value="0.73">VI</option><option value="0.85">VII</option></select></div>
+<div><label class="f">Снеговая нагрузка, кПа</label><input type="number" id="v_snow" value="1.5" min="0.5" max="8" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Ветровое давление, кПа</label><input type="number" id="v_wind" value="0.30" min="0.1" max="3" step="0.05" inputmode="decimal"></div>
+<div><label class="f">Сейсмичность</label><select id="v_seis"><option value="6">6 баллов и менее</option><option value="7">7 баллов</option><option value="8">8 баллов</option><option value="9">9 баллов</option></select><div class="hint">Не влияет на расчёт</div></div>
+<div><label class="f">Полезная нагрузка перекрытий, кПа</label><input type="number" id="v_floorLoad" value="4" min="0" max="15" step="0.5" inputmode="decimal"></div>
+<div><label class="f">Коэффициент надёжности по нагрузке γf</label><input type="number" id="v_gamma" value="1.2" min="1" max="1.6" step="0.05" inputmode="decimal"></div>
+<div><label class="f">Тип грунта</label><select id="v_soil"><option value="loam">Суглинок</option><option value="rock">Скальный</option><option value="gravel">Крупнообломочный</option><option value="sand_coarse">Песок крупный</option><option value="sand_medium">Песок средней крупности</option><option value="sand_fine">Песок мелкий</option><option value="sand_silty">Песок пылеватый</option><option value="sandy_loam">Супесь</option><option value="clay">Глина</option><option value="fill">Насыпной грунт</option><option value="peat">Торф / слабый водонасыщенный</option></select></div>
+<div><label class="f">Состояние грунта</label><select id="v_soilState"><option value="mid">Средней плотности</option><option value="unknown">Неизвестно</option><option value="dense">Плотный / твёрдый</option><option value="loose">Рыхлый / мягкопластичный</option></select></div>
+<div><label class="f">Уровень грунтовых вод</label><select id="v_gw"><option value="unknown">Неизвестно</option><option value="gt5">Ниже 5 м</option><option value="3to5">3–5 м</option><option value="1to3">1–3 м</option><option value="lt1">Менее 1 м</option></select></div>
+<div><label class="f">Пучинистость</label><select id="v_heave"><option value="unknown">Неизвестно</option><option value="none">Непучинистый</option><option value="weak">Слабопучинистый</option><option value="medium">Среднепучинистый</option><option value="strong">Сильнопучинистый</option><option value="excessive">Чрезмернопучинистый</option></select></div>
+<div><label class="f">Расчётное сопротивление R, кПа (0 = по типу грунта)</label><input type="number" id="v_soilR" value="0" min="0" max="1500" step="10" inputmode="decimal"></div>
+<div><label class="f">Глубина промерзания, м</label><input type="number" id="v_frost" value="1.4" min="0" max="4" step="0.1" inputmode="decimal"></div>
+<div><label class="f">Глубина несущего слоя, м</label><input type="number" id="v_bearing" value="0" min="0" max="30" step="0.5" inputmode="decimal"></div>
+<div><label class="f">Рельеф</label><select id="v_terrain"><option value="flat">Ровная площадка</option><option value="slight">Небольшой уклон</option><option value="steep">Выраженный уклон</option></select><div class="hint">Не влияет на расчёт</div></div>
+<div><label class="f">Площадь участка, м²</label><input type="number" id="v_land" value="0" min="0" max="1000000" step="1" inputmode="decimal"><div class="hint">Не влияет на расчёт</div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>3. Несущий каркас и связи</h2>
+    <div class="grid3">
+      <div><label class="f">Режим подбора</label><select id="v_mode"><option value="auto">Автоматический по нагрузкам</option><option value="manual">Ручной / проверочный</option></select><div class="hint">Профили можно выбрать вручную ниже.</div></div>
+      <div><label class="f">Конструктивная схема</label><select id="v_scheme"><option value="frame">Стальная рамная</option><option value="multi">Многопролётная рамная</option></select><div class="hint">Многопролётность задаётся шагом линий по ширине.</div></div>
+      <div><label class="f">Колонны, профиль</label><select id="v_colProf"><option value="">подобрать автоматически</option><option>20Б1</option><option>20Б2</option><option>20Б3</option><option>20ДБ1</option><option>20ДБ2</option><option>20К1</option><option>20К2</option><option>20К3</option><option>20К4</option><option>20К5</option><option>20К6</option><option>20К7</option><option>20К8</option><option>20Ш0</option><option>20Ш1</option><option>20Ш2</option><option>20Ш3</option><option>20Ш4</option><option>20Ш5</option><option>20Ш6</option><option>25Б1</option><option>25Б2</option><option>25Б3</option><option>25Б4</option><option>25ДБ1</option><option>25ДБ2</option><option>25ДБ3</option><option>25ДБ4</option><option>25ДБ5</option><option>25ДБ6</option><option>25К1</option><option>25К10</option><option>25К2</option><option>25К3</option><option>25К4</option><option>25К5</option><option>25К6</option><option>25К7</option><option>25К8</option><option>25К9</option><option>25Ш0</option><option>25Ш1</option><option>25Ш2</option><option>25Ш3</option><option>25Ш4</option><option>25Ш5</option><option>25Ш6</option><option>30Б1</option><option>30Б2</option><option>30Б3</option><option>30Б4</option><option>30ДБ1</option><option>30ДБ2</option><option>30ДБ3</option><option>30ДБ4</option><option>30ДБ5</option><option>30ДБ6</option><option>30ДБ7</option><option>30ДБ8</option><option>30К1</option><option>30К2</option><option>30К3</option><option>30К4</option><option>30К5</option><option>30К6</option><option>30К7</option><option>30Ш0</option><option>30Ш1</option><option>30Ш2</option><option>30Ш3</option><option>30Ш4</option><option>30Ш5</option><option>30Ш6</option><option>35Б1</option><option>35Б2</option><option>35Б3</option><option>35Б4</option><option>40Б1</option><option>40Б2</option><option>40Б3</option><option>40К1</option><option>40К2</option><option>45Б1</option><option>45Б2</option><option>45Б3</option><option>45Б4</option><option>50Б1</option><option>50Б2</option><option>50Б3</option><option>50Б4</option><option>50Б5</option><option>55Б1</option><option>55Б2</option><option>55Б3</option><option>55Б4</option><option>60Б1</option><option>60Б2</option><option>60Б3</option><option>60Б4</option><option>70Б1</option><option>70Б2</option><option>70Б3</option><option>70Б4</option><option>12Б1</option><option>14Б1</option><option>16Б1</option><option>18Б1</option><option>35Ш1</option><option>35Ш2</option><option>40Ш1</option><option>40Ш2</option><option>35К1</option><option>35К2</option><option>35К3</option><option>40К3</option><option>40К4</option><option>40К5</option><option>45Ш1</option><option>45Ш2</option><option>50Ш1</option><option>50Ш2</option><option>50Ш3</option><option>60Ш1</option><option>60Ш2</option><option>60Ш3</option><option>70Ш1</option><option>70Ш2</option><option>70Ш3</option><option>70Ш4</option><option>70Ш5</option></select></div>
+      <div><label class="f">Ригели, профиль</label><select id="v_rafProf"><option value="">подобрать автоматически</option><option>20Б1</option><option>20Б2</option><option>20Б3</option><option>20ДБ1</option><option>20ДБ2</option><option>20К1</option><option>20К2</option><option>20К3</option><option>20К4</option><option>20К5</option><option>20К6</option><option>20К7</option><option>20К8</option><option>20Ш0</option><option>20Ш1</option><option>20Ш2</option><option>20Ш3</option><option>20Ш4</option><option>20Ш5</option><option>20Ш6</option><option>25Б1</option><option>25Б2</option><option>25Б3</option><option>25Б4</option><option>25ДБ1</option><option>25ДБ2</option><option>25ДБ3</option><option>25ДБ4</option><option>25ДБ5</option><option>25ДБ6</option><option>25К1</option><option>25К10</option><option>25К2</option><option>25К3</option><option>25К4</option><option>25К5</option><option>25К6</option><option>25К7</option><option>25К8</option><option>25К9</option><option>25Ш0</option><option>25Ш1</option><option>25Ш2</option><option>25Ш3</option><option>25Ш4</option><option>25Ш5</option><option>25Ш6</option><option>30Б1</option><option>30Б2</option><option>30Б3</option><option>30Б4</option><option>30ДБ1</option><option>30ДБ2</option><option>30ДБ3</option><option>30ДБ4</option><option>30ДБ5</option><option>30ДБ6</option><option>30ДБ7</option><option>30ДБ8</option><option>30К1</option><option>30К2</option><option>30К3</option><option>30К4</option><option>30К5</option><option>30К6</option><option>30К7</option><option>30Ш0</option><option>30Ш1</option><option>30Ш2</option><option>30Ш3</option><option>30Ш4</option><option>30Ш5</option><option>30Ш6</option><option>35Б1</option><option>35Б2</option><option>35Б3</option><option>35Б4</option><option>40Б1</option><option>40Б2</option><option>40Б3</option><option>40К1</option><option>40К2</option><option>45Б1</option><option>45Б2</option><option>45Б3</option><option>45Б4</option><option>50Б1</option><option>50Б2</option><option>50Б3</option><option>50Б4</option><option>50Б5</option><option>55Б1</option><option>55Б2</option><option>55Б3</option><option>55Б4</option><option>60Б1</option><option>60Б2</option><option>60Б3</option><option>60Б4</option><option>70Б1</option><option>70Б2</option><option>70Б3</option><option>70Б4</option><option>12Б1</option><option>14Б1</option><option>16Б1</option><option>18Б1</option><option>35Ш1</option><option>35Ш2</option><option>40Ш1</option><option>40Ш2</option><option>35К1</option><option>35К2</option><option>35К3</option><option>40К3</option><option>40К4</option><option>40К5</option><option>45Ш1</option><option>45Ш2</option><option>50Ш1</option><option>50Ш2</option><option>50Ш3</option><option>60Ш1</option><option>60Ш2</option><option>60Ш3</option><option>70Ш1</option><option>70Ш2</option><option>70Ш3</option><option>70Ш4</option><option>70Ш5</option></select></div>
+      <div><label class="f">Краевые балки, профиль</label><select id="v_edgeProf"><option value="">подобрать автоматически</option><option>20Б1</option><option>20Б2</option><option>20Б3</option><option>20ДБ1</option><option>20ДБ2</option><option>20К1</option><option>20К2</option><option>20К3</option><option>20К4</option><option>20К5</option><option>20К6</option><option>20К7</option><option>20К8</option><option>20Ш0</option><option>20Ш1</option><option>20Ш2</option><option>20Ш3</option><option>20Ш4</option><option>20Ш5</option><option>20Ш6</option><option>25Б1</option><option>25Б2</option><option>25Б3</option><option>25Б4</option><option>25ДБ1</option><option>25ДБ2</option><option>25ДБ3</option><option>25ДБ4</option><option>25ДБ5</option><option>25ДБ6</option><option>25К1</option><option>25К10</option><option>25К2</option><option>25К3</option><option>25К4</option><option>25К5</option><option>25К6</option><option>25К7</option><option>25К8</option><option>25К9</option><option>25Ш0</option><option>25Ш1</option><option>25Ш2</option><option>25Ш3</option><option>25Ш4</option><option>25Ш5</option><option>25Ш6</option><option>30Б1</option><option>30Б2</option><option>30Б3</option><option>30Б4</option><option>30ДБ1</option><option>30ДБ2</option><option>30ДБ3</option><option>30ДБ4</option><option>30ДБ5</option><option>30ДБ6</option><option>30ДБ7</option><option>30ДБ8</option><option>30К1</option><option>30К2</option><option>30К3</option><option>30К4</option><option>30К5</option><option>30К6</option><option>30К7</option><option>30Ш0</option><option>30Ш1</option><option>30Ш2</option><option>30Ш3</option><option>30Ш4</option><option>30Ш5</option><option>30Ш6</option><option>35Б1</option><option>35Б2</option><option>35Б3</option><option>35Б4</option><option>40Б1</option><option>40Б2</option><option>40Б3</option><option>40К1</option><option>40К2</option><option>45Б1</option><option>45Б2</option><option>45Б3</option><option>45Б4</option><option>50Б1</option><option>50Б2</option><option>50Б3</option><option>50Б4</option><option>50Б5</option><option>55Б1</option><option>55Б2</option><option>55Б3</option><option>55Б4</option><option>60Б1</option><option>60Б2</option><option>60Б3</option><option>60Б4</option><option>70Б1</option><option>70Б2</option><option>70Б3</option><option>70Б4</option><option>12Б1</option><option>14Б1</option><option>16Б1</option><option>18Б1</option><option>35Ш1</option><option>35Ш2</option><option>40Ш1</option><option>40Ш2</option><option>35К1</option><option>35К2</option><option>35К3</option><option>40К3</option><option>40К4</option><option>40К5</option><option>45Ш1</option><option>45Ш2</option><option>50Ш1</option><option>50Ш2</option><option>50Ш3</option><option>60Ш1</option><option>60Ш2</option><option>60Ш3</option><option>70Ш1</option><option>70Ш2</option><option>70Ш3</option><option>70Ш4</option><option>70Ш5</option></select></div>
+      <div><label class="f">Сталь</label><select id="v_steel"><option value="S355">С355</option><option value="S255">С255</option></select></div>
+      <div><label class="f">Прогоны кровли</label><select id="v_purlin"><option value="Z300">Z300</option><option value="Z250">Z250</option></select><div class="hint">Не влияет на расчёт</div></div>
+      <div><label class="f">Шаг прогонов, м</label><input type="number" id="v_purlinStep" value="1.5" min="0.8" max="3" step="0.1" inputmode="decimal"><div class="hint">Не влияет на расчёт</div></div>
+      <div><label class="f">Система связей</label><select id="v_braces"><option value="full">Полная система</option><option value="vert">Только вертикальные</option><option value="none">Без связей</option></select><div class="hint">Не влияет на расчёт</div></div>
+    </div>
+    <div class="hint" style="margin-top:10px">Профили можно выбрать вручную или оставить автоматический подбор по нагрузкам. Расчёт подсказывает, если выбранный профиль не проходит.</div>
+  </section>
+
+  <section class="card">
+    <h2>4. Антресоль</h2>
+<label class="check" style="margin-top:10px"><input type="checkbox" id="v_mez"><span>Антресоль (второй уровень внутри)</span></label>
+    <div class="grid3" style="margin-top:8px">
+      <div><label class="f">Длина антресоли, м</label><input type="number" id="v_mez_len" value="12" min="1" max="240" inputmode="decimal"></div>
+      <div><label class="f">Ширина, м (0 = на всю ширину)</label><input type="number" id="v_mez_wid" value="0" min="0" max="80" inputmode="decimal"></div>
+      <div><label class="f">Отметка пола, м</label><input type="number" id="v_mez_h" value="3" min="2" max="15" inputmode="decimal"></div>
+      <div><label class="f">Нагрузка, кг/м²</label><input type="number" id="v_mez_load" value="400" min="100" max="3000" step="50" inputmode="decimal"></div>
     </div>
   </section>
 
   <section class="card">
-    <h2>Стены и кровля</h2>
-    <div class="hint" style="margin:-6px 0 14px">Сэндвич-панели: утеплитель, толщина и цвет — на выбор</div>
-    <div class="grid">
+    <h2>4А. Балкон</h2>
+<label class="check" style="margin-top:14px"><input type="checkbox" id="v_bal"><span>Балкон (консольная площадка снаружи)</span></label>
+    <div class="grid3" style="margin-top:8px">
+      <div><label class="f">Сторона основного каркаса</label><select id="v_bal_wall"><option value="S">Передняя длинная</option><option value="N">Задняя длинная</option><option value="E">Торец у ворот</option><option value="W">Дальний торец</option></select></div>
+      <div><label class="f">Длина балкона, м</label><input type="number" id="v_bal_len" value="6" min="1" max="240" inputmode="decimal"></div>
+      <div><label class="f">Вылет балкона, м</label><input type="number" id="v_bal_pr" value="2" min="0.8" max="12" inputmode="decimal"></div>
+      <div><label class="f">Отметка пола, м</label><input type="number" id="v_bal_h" value="3.5" min="2" max="25" inputmode="decimal"></div>
+      <div><label class="f">Отступ вдоль стены, м</label><input type="number" id="v_bal_u" value="0" min="-150" max="150" inputmode="decimal"></div>
+      <div><label class="f">Нагрузка, кг/м²</label><input type="number" id="v_bal_load" value="400" min="100" max="1500" step="50" inputmode="decimal"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5. Кран и подкрановые пути</h2>
+    <div class="grid3">
+      <div><label class="f">Кран</label><select id="a_crane"><option value="none">Не нужен</option><option value="beam">Подвесная кран-балка</option><option value="bridge">Мостовой опорный кран</option></select></div>
+      <div id="a_craneT_box" class="hidden"><label class="f">Грузоподъёмность, т</label><select id="a_craneT"><option>1</option><option>2</option><option selected>3.2</option><option>5</option><option>10</option></select></div>
+      <div><label class="f">Количество кранов</label><select id="v_craneN"><option value="1">1</option><option value="2">2</option></select><div class="hint">Не влияет на расчёт</div></div>
+      <div><label class="f">Отметка головки рельса, м</label><input type="number" id="v_craneRail" value="8.5" min="3" max="25" step="0.1" inputmode="decimal"><div class="hint">Не влияет на расчёт</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>6. Сэндвич-панели</h2>
+    <div class="grid3">
       <div><label class="f">Утеплитель панелей</label><select id="a_core"><option value="минвата">Минвата (не горит)</option><option value="пенопласт">Пенопласт</option><option value="КОМБИ">КОМБИ</option></select></div>
-      <div><label class="f">Цвет панелей (RAL)</label><select id="a_ral"></select></div>
       <div><label class="f">Стеновые панели, мм</label><select id="a_wallThk"></select></div>
       <div><label class="f">Кровельные панели, мм</label><select id="a_roofThk"></select></div>
+      <div><label class="f">Монтажная ширина, мм</label><select id="v_panelW"><option value="1000">1000</option><option value="1190">1190</option></select><div class="hint">Не влияет на расчёт</div></div>
+      <div><label class="f">Цветовое решение</label><select id="v_preset"><option value="">выбрать вручную</option><option value="rsk">РСК: графит, бордовые доборы</option><option value="grey">Светло-серый, графитовые доборы</option><option value="green">Зелёный, белые доборы</option><option value="sand">Песочный, коричневые доборы</option></select><div class="hint">Меняет цвет панелей, кровли и доборов сразу</div></div>
+      <div><label class="f">Цвет панелей (RAL)</label><select id="a_ral"></select></div>
+      <div><label class="f">Цвет кровли</label><select id="v_roof"><option value="">как у стен</option></select></div>
+      <div><label class="f">Цвет доборов</label><select id="v_trim"><option value="">бордовый РСК (стандарт)</option></select></div>
+    </div>
+    <div class="hint" style="margin-top:10px">Раскладка панелей (горизонтально или вертикально) переключается кнопкой под моделью.</div>
+  </section>
+
+  <section class="card">
+    <h2>6А. Внутренние перегородки</h2>
+    <div class="grid3">
+      <div><label class="f">Количество перегородок</label><select id="v_part"><option value="0">нет</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+      <div><label class="f">Высота перегородок, м (0 — до потолка)</label><input type="number" id="v_part_h" value="0" min="0" max="30" step="0.1"></div>
+      <div><label class="f">Длина перегородки, м (0 — на всю ширину)</label><input type="number" id="v_part_len" value="0" min="0" max="100" step="0.5"></div>
     </div>
   </section>
 
   <section class="card">
-    <h2>Фундамент и пол</h2>
-    <div><label class="f">Фундамент</label><div class="seg"><label><input type="radio" name="a_fund" value="монолит" checked><span>Монолитный</span></label><label><input type="radio" name="a_fund" value="винтовые сваи"><span>Винтовые сваи</span></label></div></div>
-    <div class="grid" style="margin-top:16px">
-      <div id="a_piles_box"><label class="f">Свай под одну колонну, шт</label><input type="number" id="a_piles" data-f placeholder="2" step="1" inputmode="decimal" value="2"></div>
+    <h2>6Б. Освещение</h2>
+<label class="check" style="margin-top:14px"><input type="checkbox" id="v_light" checked><span>Линейные светильники под фермами</span></label>
+    <div class="grid3" style="margin-top:10px"><div><label class="f">Шаг светильников вдоль здания, м (0 — по шагу рам)</label><input type="number" id="v_light_step" value="0" min="0" max="18" step="0.5"></div><div><label class="f">Подвес от кровли, м</label><input type="number" id="v_light_hang" value="0.65" min="0.2" max="3" step="0.05"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>7. Окна, двери, ворота и витражи</h2>
+    <div class="grid3">
+      <div><label class="f">Ворота, шт</label><input type="number" id="a_gates" value="1" min="0" max="30" inputmode="numeric"></div>
+      <div><label class="f">Размер ворот, м</label><select id="a_gsize"><option value="2x2.5">2 × 2,5</option><option value="3x3">3 × 3</option><option value="4x4">4 × 4</option><option value="5x4.5">5 × 4,5</option></select></div>
+      <div><label class="f">Двери, шт</label><input type="number" id="a_doors" value="1" min="0" max="30" inputmode="numeric"></div>
+      <div><label class="f">Окна, м²</label><input type="number" id="a_win" value="0" min="0" max="2000" inputmode="numeric"></div>
+      <div><label class="f">Витражи, шт.</label><input type="number" id="v_vit" value="0" min="0" max="10" inputmode="numeric"></div>
+      <div><label class="f">Окна по одному, шт.</label><input type="number" id="v_win1" value="0" min="0" max="30" inputmode="numeric"></div>
+      <div><label class="f">Ширина окна, м</label><input type="number" id="v_win1w" value="1.5" min="0.6" max="4" step="0.1" inputmode="decimal"></div>
+    </div>
+    <div class="hint">Ворота, двери, витражи и окна по одному можно переставить мышью на модели: «Расставить ворота и двери».</div>
+  </section>
+
+  <section class="card">
+    <h2>8. Цоколь, плита и фундамент</h2>
+    <label class="check"><input type="checkbox" id="v_plinth"><span>Цоколь</span></label>
+    <div class="grid3" style="margin-top:8px">
+      <div><label class="f">Высота цоколя, м</label><input type="number" id="v_plinth_h" value="0.6" min="0" max="2.5" step="0.1" inputmode="decimal"></div>
+      <div><label class="f">Толщина цоколя, м</label><input type="number" id="v_plinth_w" value="0.2" min="0.12" max="0.8" step="0.01" inputmode="decimal"></div>
     </div>
     <div style="margin-top:16px"><div><label class="f">Пол</label><div class="seg"><label><input type="radio" name="a_floor" value="монолитная плита" checked><span>Бетонный</span></label><label><input type="radio" name="a_floor" value="плиты ПАГ"><span>Плиты ПАГ</span></label><label><input type="radio" name="a_floor" value="нет"><span>Не нужен</span></label></div></div></div>
-    <div id="a_slab_box">
+<div id="a_slab_box">
       <div style="margin-top:16px"><label class="f">Толщина бетонной плиты, мм</label><div class="seg">
         <label><input type="radio" name="a_slabT" value="180" checked><span>180</span></label>
         <label><input type="radio" name="a_slabT" value="200"><span>200</span></label>
@@ -55,19 +220,29 @@
         <label><input type="radio" name="a_slabT" value="300"><span>300</span></label>
       </div><div class="hint">Песчаная и щебёночная подушка входит в цену плиты.</div></div>
     </div>
-  </section>
-
-  <section class="card">
-    <h2>Проёмы и комплектация</h2>
-    <div class="grid3">
-      <div><label class="f">Ворота, шт</label><input type="number" id="a_gates" value="1" min="0" max="30" inputmode="numeric"></div>
-      <div><label class="f">Окна, м²</label><input type="number" id="a_win" value="0" min="0" max="2000" inputmode="numeric"></div>
-      <div><label class="f">Двери, шт</label><input type="number" id="a_doors" value="1" min="0" max="30" inputmode="numeric"></div>
+    <div class="grid3" style="margin-top:16px">
+      <div style="grid-column:1/-1" class="hint">Предварительно, не расчёт по СП: толщина и армирование уточняются расчётом по СП с нагрузками от стеллажей и погрузчиков и коэффициентом постели.</div>
+      <div><label class="f">Нагрузка на плиту пола, т/м²</label><input type="number" id="v_slabLoad" value="1.0" min="0.2" max="15" step="0.1" inputmode="decimal"></div>
+      <div><label class="f">Инженерный режим плиты: нагрузка от стеллажей, т/м²</label><input type="number" id="v_slab_rack" value="" min="0" max="15" step="0.1" placeholder="пусто"><div class="hint">Не влияет на расчёт</div></div>
+      <div><label class="f">Нагрузка от погрузчика, т</label><input type="number" id="v_slab_lift" value="" min="0" max="40" step="0.5" placeholder="пусто"><div class="hint">Не влияет на расчёт: толщина плиты выбрана выше</div></div>
+      <div><label class="f">Коэффициент постели, МН/м³</label><input type="number" id="v_slab_kbed" value="" min="0" max="200" step="1" placeholder="пусто"><div class="hint">Не влияет на расчёт: толщина плиты выбрана выше</div></div>
+      <div><label class="f">Песчаная подушка, мм</label><input type="number" id="v_sand" value="120" min="0" max="1000" step="10"><div class="hint">Не влияет: расчёт подбирает подушку сам (см. спецификацию плиты в результате)</div></div>
+      <div><label class="f">Щебёночная подготовка, мм</label><input type="number" id="v_gravel" value="180" min="0" max="1000" step="10"><div class="hint">Не влияет: расчёт подбирает подушку сам (см. спецификацию плиты в результате)</div></div>
+      <div><label class="f">Утеплитель XPS под плитой, мм</label><input type="number" id="v_xps" value="50" min="0" max="300" step="10"><div class="hint">Не влияет: расчёт подбирает подушку сам (см. спецификацию плиты в результате)</div></div>
     </div>
-    <div class="hint">Ворота секционные 2 × 2,5 м. Другие размеры — уточним при звонке.</div>
+    <div style="margin-top:16px"><div><label class="f">Фундамент</label><div class="seg"><label><input type="radio" name="a_fund" value="монолит" checked><span>Монолитный</span></label><label><input type="radio" name="a_fund" value="винтовые сваи"><span>Винтовые сваи</span></label></div></div></div>
+    <div class="grid" style="margin-top:16px">
+      <div id="a_piles_box"><label class="f">Свай под одну колонну, шт</label><input type="number" id="a_piles" data-f placeholder="2" min="1" max="4" step="1" inputmode="decimal" value="2"></div>
+    </div>
   </section>
 
+  <div class="v3off" id="v3legacy" aria-hidden="true">
+    <div><label class="f">Вид ферм</label><select id="a_truss"><option value="sploshnye">Двускатные сплошные (двутавр)</option><option value="reshetchatye">Двускатные решётчатые</option><option value="odnoskatnye">Односкатные</option><option value="arochnye">Арочные</option></select></div>
+    <div><label class="f">Тип ворот</label><select id="a_gtype"><option value="sectional">Секционные (уходят вверх под потолок)</option><option value="swing">Распашные</option><option value="slide">Откатные</option><option value="roll">Рулонные</option></select></div>
   </div>
+  </div>
+
+
 
   <!-- ===== ПАНЕЛИ ===== -->
   <section class="card hidden" data-pane="panel">
@@ -183,11 +358,11 @@
   </section>
 
   <!-- ===== КОНТАКТЫ ===== -->
-  <section class="card">
+  <section class="card v3off" id="v3vat">
     <h2>НДС в цене</h2>
     <div class="seg" id="vat_box">
       <label><input type="radio" name="vat" value="без НДС"><span>Без НДС</span></label>
-      <label><input type="radio" name="vat" value="22 %"><span>С НДС 22 %</span></label>
+      <label><input type="radio" name="vat" value="22 %" checked><span>С НДС 22 %</span></label>
     </div>
     <div class="hint">Выберите, с каким НДС вам нужна цена: от этого зависит стоимость работ.</div>
   </section>

@@ -125,10 +125,22 @@ def page(p):
   <div class="bottom"><span>© 2011–2026 РСК Групп</span><span>Информация на сайте не является публичной офертой</span></div>
 </div></footer>
 {fab}
-{contact_script}{p.get('foot','')}
+{contact_script}{p.get('foot','')}{'' if p['path'] == 'kp/' else REVEAL}
 </body>
 </html>
 '''
+
+
+REVEAL = '''<script>
+(() => {
+  // Появление блоков при прокрутке. Без JS или при «уменьшить движение» всё видно сразу.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const els = document.querySelectorAll('main .tile, main .stat, main .obj, main .steps li, main .faq, main .dir, main .type, main .kp-mock, main .head-row, main .checks > *');
+  document.documentElement.classList.add('rv-on');
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const t = e.target; t.classList.add('rv-in'); io.unobserve(t); setTimeout(() => { t.classList.remove('rv', 'rv-in'); t.style.removeProperty('--rv-d'); }, 1000); } }), {rootMargin: '0px 0px -8% 0px', threshold: 0.08});
+  els.forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--rv-d', (i % 4) * 70 + 'ms'); io.observe(el); });
+})();
+</script>'''
 
 
 CONTACT_SCROLL = '''<script>
@@ -151,6 +163,7 @@ CONTACT_SCROLL = '''<script>
 def main():
     os.makedirs(os.path.join(OUT, 'assets'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'site.css'), os.path.join(OUT, 'assets', 'site.css'))
+    shutil.copy(os.path.join(ROOT, 'kp', 'vendor', 'viz3d.min.js'), os.path.join(OUT, 'assets', 'viz3d.min.js'))
     urls = []
     for p in PAGES:
         d = os.path.join(OUT, p['path'])
