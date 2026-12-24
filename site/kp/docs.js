@@ -3,7 +3,7 @@
    Чего расчёт не определяет (узлы, армирование, профили) — «по проекту конструктора». */
 (function () {
   'use strict';
-  var DISC = function () { var t = 'Эскиз. Не для строительства, требуется проверка конструктором'; try { if (document.getElementById('a_ext') && document.getElementById('a_ext').checked) t += '. Итог без панелей и бетона пристроя'; } catch (e) {} return t; };
+  var DISC = function () { return 'Эскиз. Не для строительства, требуется проверка конструктором'; };
   var LET = 'АБВГДЕЖИКЛМНПРСТУ';
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
   var fmt = function (x, d) { return (x == null || !isFinite(x)) ? '—' : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: d == null ? 1 : d }); };
@@ -266,7 +266,7 @@
     sh.push(['Разрез', b]);
     // спецификация
     b = T(14, 30, 'Ведомость объёмов бетона (предварительная)', { sz: 5, b: 1 }) + table(14, 36, [['Позиция', 100], ['Объём / масса', 80], ['Примечание', 90]], [
-      ['Плита пола', c.slabM3 != null ? fmt(c.slabM3) + ' м³' : '—', s.slab ? 'толщина ' + fmt(s.slabT, 0) + ' мм' : 'не монолитная'], ['Цоколь', c.plinthM3 != null ? fmt(c.plinthM3) + ' м³' : '—', ''], ['Фундаменты', c.foundationM3 != null ? fmt(c.foundationM3) + ' м³' : BYC, s.piles ? 'сваи — по проекту' : (r.foundations && r.foundations.type) || ''], ['Фундаменты, расчёт конструктора', c.foundationEngineerM3 != null ? fmt(c.foundationEngineerM3) + ' м³' : '—', ''], ['Арматура фундаментов', c.foundationRebarT != null ? fmt(c.foundationRebarT, 2) + ' т' : BYC, 'укрупнённо'], ['Бетон всего', r.concreteM3 != null ? fmt(r.concreteM3) + ' м³' : '—', '']], { rh: 8, sz: 3.2 });
+      ['Плита пола', c.slabM3 != null ? fmt(c.slabM3) + ' м³' : '—', s.slab ? 'толщина ' + fmt(s.slabT, 0) + ' мм' : 'не монолитная'], ['Цоколь', c.plinthM3 != null ? fmt(c.plinthM3) + ' м³' : '—', ''], ['Фундаменты', c.foundationM3 != null ? fmt(c.foundationM3) + ' м³' : BYC, s.piles ? 'сваи — по проекту' : (r.foundations && r.foundations.type) || ''], ['Фундаменты, расчёт конструктора', c.foundationEngineerM3 != null ? fmt(c.foundationEngineerM3) + ' м³' : '—', ''], ['Арматура фундаментов', c.foundationRebarT != null ? fmt(c.foundationRebarT, 2) + ' т' : BYC, 'укрупнённо'], ].concat(c.annexM3 ? [['Бетон пристроя', fmt(c.annexM3) + ' м³', 'предварительно']] : [], [['Бетон всего', r.concreteM3 != null ? fmt(r.concreteM3) + ' м³' : '—', '']]), { rh: 8, sz: 3.2 });
     sh.push(['Ведомость', b]);
     return sh;
   }
