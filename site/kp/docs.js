@@ -165,11 +165,12 @@
   function kmGroups(D, g) {
     var raw = D.calc && D.calc.raw, sp = (raw && raw.steel_parts) || (g.raw && g.raw.steelParts) || null, st = g.raw && g.raw.steel, rows = [], tot = 0;
     var m = function (k) { return sp && sp[k] != null ? sp[k] : 0; };
-    var colH = st ? 'сечение, высота ' + fmt(st.columnSectionH, 0) + ' мм, ' : '', rafH = st ? 'сечение, высота ' + fmt(st.rafterSectionH, 0) + ' мм, ' : '';
+    var rw = raw || {}, weld = !!(g.raw && (g.raw.profileSource === 'welded_fallback' || g.raw.weldedFallback)), tail = weld ? ' (сварной аналог, требует подтверждения конструктором)' : ' (предварительно, подтверждает конструктор)';
+    var colH = rw.column_profile ? rw.column_profile + tail + '; ' : (st ? 'сечение, высота ' + fmt(st.columnSectionH, 0) + ' мм, ' : ''), rafH = rw.rafter_profile ? rw.rafter_profile + tail + '; ' : (st ? 'сечение, высота ' + fmt(st.rafterSectionH, 0) + ' мм, ' : '');
     var frames = m('frames'), nCol = g.cols, nRaf = (g.nF + 1) * (g.roof === 'gable' ? 2 : (g.roof === 'mono' ? 1 : g.n)), lCol = D.s.H + g.rise / 2, lRaf = (g.roof === 'flat' ? g.sp : g.W / (g.roof === 'gable' ? 2 : 1)) / g.cos;
     var tl = nCol * lCol + nRaf * lRaf, add = function (mark, name, prof, cnt, len, kg) { rows.push({ mark: mark, name: name, profile: prof, cnt: cnt, len: len, kg: kg }); tot += kg; };
-    add('К1,К2', 'Колонны рам', colH + BYC, nCol, lCol, frames * nCol * lCol / tl);
-    add('Р1', 'Ригели рам', rafH + BYC, nRaf, lRaf, frames * nRaf * lRaf / tl);
+    add('К1,К2', 'Колонны рам', colH + (rw.column_profile ? '' : BYC), nCol, lCol, frames * nCol * lCol / tl);
+    add('Р1', 'Ригели рам', rafH + (rw.rafter_profile ? '' : BYC), nRaf, lRaf, frames * nRaf * lRaf / tl);
     var pr = g.roof === 'gable' ? 2 : 1, perSlope = Math.max(2, Math.round(g.W / (g.roof === 'gable' ? 2 : 1) / g.cos / Math.max(1, D.f.purlin)) + 1);
     add('П1', 'Прогоны кровли', BYC, pr * perSlope, D.s.L, m('purlins'));
     var gr = Math.max(1, Math.floor(D.s.H / 1.5));

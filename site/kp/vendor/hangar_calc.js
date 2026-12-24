@@ -10,16 +10,24 @@
       var b = Math.min(Math.max(Math.round(h * 0.35 / 10) * 10, 160), 500), hw = h - 2 * tf, A = 2 * b * tf + hw * tw;
       var Ix = (tw * Math.pow(hw, 3) / 12 + 2 * (b * Math.pow(tf, 3) / 12 + b * tf * Math.pow((h - tf) / 2, 2))) / 1e4;
       var Iy = (2 * tf * Math.pow(b, 3) / 12 + hw * Math.pow(tw, 3) / 12) / 1e4;
-      P.push({h:h, A:A/100, Ix:Ix, W:Ix/(h/20), m:A*7850/1e6, ix:Math.sqrt(Ix/(A/100)), iy:Math.sqrt(Iy/(A/100)), wt:hw/tw, ft:(b/2)/tf});
+      P.push({h:h, A:A/100, Ix:Ix, W:Ix/(h/20), m:A*7850/1e6, ix:Math.sqrt(Ix/(A/100)), iy:Math.sqrt(Iy/(A/100)), wt:hw/tw, ft:(b/2)/tf, b:b});
     }); });
     P.sort(function (a, b) { return a.m - b.m; });
+    P.forEach(function (q) { q.n = 'сварной'; });
+    // Сортамент ГОСТ Р 57837-2017 (двутавры Б, Ш, К): [имя, h, b, s, t, F, m, Ix, Wx]; iy по геометрии сечения
+    var CAT = [["20Б1", 200.0, 100.0, 5.5, 8.0, 27.13, 21.3, 1842.3, 184.2], ["20Б2", 203.0, 101.0, 6.5, 9.5, 32.23, 25.3, 2221.6, 218.9], ["20Б3", 208.0, 102.0, 8.0, 12.0, 40.25, 31.6, 2853.8, 274.4], ["20ДБ1", 207.0, 133.0, 5.8, 8.4, 33.89, 26.6, 2581.6, 249.4], ["20ДБ2", 210.0, 134.0, 6.4, 10.2, 40.0, 31.4, 3139.9, 299.0], ["20К1", 196.0, 199.0, 6.5, 10.0, 52.74, 41.4, 3849.4, 392.8], ["20К2", 200.0, 200.0, 8.0, 12.0, 63.57, 49.9, 4718.1, 471.8], ["20К3", 204.0, 201.0, 9.0, 14.0, 73.63, 57.8, 5606.6, 549.7], ["20К4", 210.0, 201.0, 10.5, 17.0, 88.28, 69.3, 6963.2, 663.2], ["20К5", 214.0, 202.0, 12.0, 19.0, 99.36, 78.0, 7972.6, 745.1], ["20К6", 220.0, 202.0, 14.0, 22.0, 115.03, 90.3, 9492.4, 862.9], ["20К7", 226.0, 203.0, 16.0, 25.0, 131.08, 102.9, 11134.6, 985.4], ["20К8", 234.0, 203.0, 18.0, 29.0, 150.83, 118.4, 13372.4, 1142.9], ["20Ш0", 190.0, 149.0, 5.0, 7.0, 31.08, 24.4, 2077.6, 218.7], ["20Ш1", 194.0, 150.0, 6.0, 9.0, 38.98, 30.6, 2687.6, 277.1], ["20Ш2", 199.0, 151.0, 7.5, 11.5, 49.43, 38.8, 3505.3, 352.3], ["20Ш3", 204.0, 152.0, 9.0, 14.0, 59.87, 47.0, 4363.5, 427.8], ["20Ш4", 211.0, 155.0, 11.0, 17.5, 75.03, 58.9, 5694.7, 539.8], ["20Ш5", 218.0, 157.0, 13.0, 21.0, 90.32, 70.9, 7120.9, 653.3], ["20Ш6", 228.0, 159.0, 16.0, 26.0, 112.36, 88.2, 9317.3, 817.3], ["25Б1", 248.0, 124.0, 5.0, 8.0, 32.74, 25.7, 3544.9, 285.9], ["25Б2", 250.0, 125.0, 6.0, 9.0, 37.71, 29.6, 4058.1, 324.6], ["25Б3", 255.0, 126.0, 7.5, 11.5, 47.64, 37.4, 5241.5, 411.1], ["25Б4", 260.0, 127.0, 9.0, 14.0, 57.71, 45.3, 6484.8, 498.8], ["25ДБ1", 251.0, 146.0, 6.0, 8.6, 39.62, 31.1, 4392.8, 350.0], ["25ДБ2", 256.0, 146.0, 6.3, 10.9, 47.13, 37.0, 5530.9, 432.1], ["25ДБ3", 260.0, 147.0, 7.2, 12.7, 54.78, 43.0, 6561.6, 504.7], ["25ДБ4", 258.0, 146.0, 6.1, 9.1, 41.66, 32.7, 4882.0, 378.5], ["25ДБ5", 262.0, 147.0, 6.6, 11.2, 49.3, 38.7, 6015.6, 459.2], ["25ДБ6", 266.0, 148.0, 7.6, 13.0, 57.2, 44.9, 7105.5, 534.2], ["25К1", 246.0, 249.0, 8.0, 12.0, 79.75, 62.6, 9173.8, 745.8], ["25К10", 298.0, 261.0, 23.0, 38.0, 251.59, 197.5, 36109.4, 2423.4], ["25К2", 250.0, 250.0, 9.0, 14.0, 92.23, 72.4, 10838.2, 867.1], ["25К3", 253.0, 251.0, 10.0, 15.5, 102.17, 80.2, 12148.7, 960.4], ["25К4", 257.0, 252.0, 11.0, 17.5, 114.78, 90.1, 13922.5, 1083.5], ["25К5", 262.0, 253.0, 12.5, 20.0, 131.21, 103.0, 16250.7, 1240.5], ["25К6", 267.0, 253.0, 14.0, 22.5, 147.13, 115.5, 18593.8, 1392.8], ["25К7", 274.0, 258.0, 16.0, 26.0, 171.85, 134.9, 22413.1, 1636.0], ["25К8", 281.0, 259.0, 18.0, 29.5, 195.03, 153.1, 26176.7, 1863.1], ["25К9", 288.0, 260.0, 20.0, 33.0, 218.22, 171.3, 30130.7, 2092.4], ["25Ш0", 240.0, 174.0, 6.0, 9.0, 46.88, 36.8, 4985.6, 415.5], ["25Ш1", 244.0, 175.0, 7.0, 11.0, 56.31, 44.2, 6128.7, 502.3], ["25Ш2", 249.0, 176.0, 8.5, 13.5, 68.54, 53.8, 7618.7, 611.9], ["25Ш3", 256.0, 177.0, 10.5, 17.0, 85.73, 67.3, 9824.3, 767.5], ["25Ш4", 264.0, 182.0, 13.0, 21.0, 107.52, 84.4, 12753.3, 966.2], ["25Ш5", 274.0, 184.0, 16.0, 26.0, 133.38, 104.7, 16475.7, 1202.6], ["25Ш6", 286.0, 186.0, 19.0, 32.0, 163.44, 128.3, 21290.0, 1488.8], ["30Б1", 298.0, 149.0, 5.5, 8.0, 40.76, 32.0, 6311.4, 423.6], ["30Б2", 300.0, 150.0, 6.5, 9.0, 46.75, 36.7, 7203.8, 480.3], ["30Б3", 305.0, 151.0, 8.0, 11.5, 58.73, 46.1, 9252.1, 606.7], ["30Б4", 310.0, 152.0, 9.5, 14.0, 70.83, 55.6, 11386.4, 734.6], ["30ДБ1", 309.0, 102.0, 6.0, 8.9, 36.18, 28.4, 5437.5, 351.9], ["30ДБ2", 313.0, 102.0, 6.6, 10.8, 41.78, 32.8, 6500.8, 415.4], ["30ДБ3", 310.0, 165.0, 5.8, 9.7, 49.55, 38.9, 8546.9, 551.4], ["30ДБ4", 313.0, 166.0, 6.6, 11.2, 57.07, 44.8, 9965.7, 636.8], ["30ДБ5", 317.0, 167.0, 7.6, 13.2, 66.88, 52.5, 11878.1, 749.4], ["30ДБ6", 303.0, 165.0, 6.0, 10.2, 51.34, 40.3, 8485.6, 560.1], ["30ДБ7", 307.0, 166.0, 6.7, 11.8, 58.85, 46.2, 9944.8, 647.9], ["30ДБ8", 310.0, 167.0, 7.9, 13.7, 68.79, 54.0, 11673.2, 753.1], ["30К1", 298.0, 299.0, 9.0, 14.0, 110.83, 87.0, 18852.8, 1265.3], ["30К2", 300.0, 300.0, 10.0, 15.0, 119.75, 94.0, 20403.9, 1360.3], ["30К3", 300.0, 305.0, 15.0, 15.0, 134.78, 105.8, 21534.2, 1435.6], ["30К4", 304.0, 301.0, 11.0, 17.0, 134.78, 105.8, 23372.9, 1537.7], ["30К5", 308.0, 301.0, 12.0, 19.0, 149.55, 117.4, 26361.5, 1711.8], ["30К6", 312.0, 302.0, 13.0, 21.0, 164.71, 129.3, 29507.2, 1891.5], ["30К7", 316.0, 302.0, 14.5, 23.0, 180.89, 142.0, 32738.9, 2072.1], ["30Ш0", 290.0, 199.0, 7.0, 10.0, 61.53, 48.3, 9437.4, 650.9], ["30Ш1", 294.0, 200.0, 8.0, 12.0, 72.36, 56.8, 11333.9, 771.0], ["30Ш2", 300.0, 201.0, 9.0, 15.0, 87.39, 68.6, 14210.6, 947.4], ["30Ш3", 306.0, 203.0, 11.0, 18.0, 105.61, 82.9, 17462.4, 1141.3], ["30Ш4", 314.0, 206.0, 13.0, 22.0, 128.54, 100.9, 21969.2, 1399.3], ["30Ш5", 326.0, 208.0, 16.0, 28.0, 162.42, 127.5, 29030.6, 1781.0], ["30Ш6", 342.0, 210.0, 20.0, 36.0, 208.03, 163.3, 39322.7, 2299.6], ["35Б1", 346.0, 174.0, 6.0, 9.0, 52.74, 41.4, 11108.7, 642.1], ["35Б2", 350.0, 175.0, 7.0, 11.0, 63.18, 49.6, 13569.6, 775.4], ["35Б3", 355.0, 176.0, 8.5, 13.5, 77.07, 60.5, 16793.8, 946.1], ["35Б4", 361.0, 177.0, 10.0, 16.5, 92.87, 72.9, 20713.0, 1147.5], ["40Б1", 396.0, 199.0, 7.0, 11.0, 72.1, 56.6, 20000.3, 1010.1], ["40Б2", 400.0, 200.0, 8.0, 13.0, 84.08, 66.0, 23690.7, 1184.5], ["40Б3", 406.0, 201.0, 9.5, 16.0, 102.04, 80.1, 29349.2, 1445.8], ["40К1", 394.0, 398.0, 11.0, 18.0, 186.88, 146.7, 56163.6, 2850.9], ["40К2", 400.0, 400.0, 13.0, 21.0, 218.73, 171.7, 66630.1, 3331.5], ["45Б1", 446.0, 199.0, 8.0, 12.0, 84.33, 66.2, 28709.7, 1287.4], ["45Б2", 450.0, 200.0, 9.0, 14.0, 96.82, 76.0, 33473.2, 1487.7], ["45Б3", 456.0, 201.0, 10.5, 17.0, 115.41, 90.6, 40702.9, 1785.2], ["45Б4", 462.0, 202.0, 12.0, 20.0, 134.27, 105.4, 48216.6, 2087.3], ["50Б1", 492.0, 199.0, 8.8, 12.0, 92.36, 72.5, 36830.7, 1497.2], ["50Б2", 496.0, 199.0, 9.0, 14.0, 101.27, 79.5, 41868.8, 1688.3], ["50Б3", 500.0, 200.0, 10.0, 16.0, 114.27, 89.7, 47863.2, 1914.5], ["50Б4", 508.0, 201.0, 12.0, 20.0, 140.0, 109.9, 59956.5, 2360.5], ["50Б5", 516.0, 202.0, 15.0, 24.0, 170.57, 133.9, 73334.4, 2842.4], ["55Б1", 543.0, 220.0, 9.5, 13.5, 113.38, 89.0, 55683.7, 2051.0], ["55Б2", 547.0, 220.0, 10.0, 15.5, 124.71, 97.9, 62764.3, 2294.9], ["55Б3", 553.0, 221.0, 12.0, 18.5, 148.66, 116.7, 75337.9, 2724.7], ["55Б4", 560.0, 222.0, 14.0, 22.0, 174.9, 137.3, 89931.3, 3211.8], ["60Б1", 596.0, 199.0, 10.0, 15.0, 120.51, 94.6, 68757.1, 2307.3], ["60Б2", 600.0, 200.0, 11.0, 17.0, 134.39, 105.5, 77616.7, 2587.2], ["60Б3", 604.0, 201.0, 12.5, 19.0, 151.34, 118.8, 87511.8, 2897.7], ["60Б4", 612.0, 202.0, 15.0, 23.0, 182.04, 142.9, 106557.2, 3482.3], ["70Б1", 691.0, 260.0, 12.0, 15.5, 164.71, 129.3, 125889.3, 3643.7], ["70Б2", 697.0, 260.0, 12.5, 18.5, 183.64, 144.16, 145902.1, 4186.6], ["70Б3", 702.0, 261.0, 14.5, 21.0, 210.32, 165.1, 167140.3, 4761.8], ["70Б4", 710.0, 262.0, 17.0, 25.0, 248.15, 194.8, 199688.0, 5625.0], ["12Б1", 117.6, 64.0, 3.8, 5.1, 11.03, 8.7, 257.36, 43.8], ["14Б1", 137.4, 73.0, 3.8, 5.6, 13.39, 10.5, 434.86, 63.3], ["16Б1", 157.0, 82.0, 4.0, 5.9, 16.18, 12.7, 689.28, 87.8], ["18Б1", 177.0, 91.0, 4.3, 6.5, 19.58, 15.4, 1062.74, 120.1], ["35Ш1", 334.0, 249.0, 8.0, 11.0, 83.17, 65.3, 17107.05, 1024.4], ["35Ш2", 340.0, 250.0, 9.0, 14.0, 101.51, 79.7, 21676.5, 1275.1], ["40Ш1", 383.0, 299.0, 9.5, 12.5, 112.91, 88.6, 30554.32, 1595.5], ["40Ш2", 390.0, 300.0, 10.0, 16.0, 135.95, 106.7, 38674.1, 1983.3], ["35К1", 342.0, 348.0, 10.0, 15.0, 139.03, 109.1, 31247.91, 1827.4], ["35К2", 350.0, 350.0, 12.0, 19.0, 173.87, 136.5, 40295.09, 2302.6], ["35К3", 355.0, 351.0, 13.5, 21.5, 196.48, 154.2, 46230.77, 2604.6], ["40К3", 406.0, 403.0, 16.0, 24.0, 254.87, 200.1, 78039.22, 3844.3], ["40К4", 414.0, 405.0, 18.0, 28.0, 295.39, 231.9, 92771.14, 4481.7], ["40К5", 429.0, 400.0, 23.0, 35.5, 370.49, 290.8, 120290.27, 5607.9], ["45Ш1", 440.0, 300.0, 11.0, 18.0, 157.38, 123.6, 56069.13, 2548.6], ["45Ш2", 446.0, 302.0, 13.0, 21.0, 184.3, 144.7, 66379.08, 2976.6], ["50Ш1", 482.0, 300.0, 11.0, 15.0, 145.52, 114.2, 60366.76, 2504.8], ["50Ш2", 487.0, 300.0, 14.5, 17.5, 176.34, 138.4, 71863.01, 2951.3], ["50Ш3", 493.0, 300.0, 15.5, 20.5, 198.86, 156.1, 83437.19, 3384.9], ["60Ш1", 582.0, 300.0, 12.0, 17.0, 174.49, 137.0, 102709.98, 3529.6], ["60Ш2", 589.0, 300.0, 16.0, 20.5, 217.41, 170.7, 126193.28, 4285.0], ["60Ш3", 597.0, 300.0, 18.0, 24.5, 252.37, 198.1, 150035.32, 5026.3], ["70Ш1", 692.0, 300.0, 13.0, 20.0, 211.49, 166.0, 172424.05, 4983.4], ["70Ш2", 698.0, 300.0, 15.0, 23.0, 242.53, 190.4, 198779.77, 5695.7], ["70Ш3", 707.0, 300.0, 18.0, 27.5, 289.09, 226.9, 239021.1, 6761.6], ["70Ш4", 715.0, 300.0, 20.5, 31.5, 329.39, 258.6, 275127.01, 7695.9], ["70Ш5", 725.0, 300.0, 23.0, 36.5, 375.69, 294.9, 319781.96, 8821.6]];
+    var C = CAT.map(function (r) { var h = r[1], b = r[2], s = r[3], t = r[4], A = r[5], m = r[6], Ix = r[7], Wx = r[8];
+      var Iy = (2 * t * Math.pow(b, 3) + (h - 2 * t) * Math.pow(s, 3)) / 12 / 1e4;
+      return {n:r[0], h:h, A:A, Ix:Ix, W:Wx, m:m, ix:Math.sqrt(Ix / A), iy:Math.sqrt(Iy / A), wt:(h - 2 * t) / s, ft:(b / 2) / t, b:b}; });
+    C.sort(function (a, b) { return a.m - b.m; });
+    P = C.concat(P);
   })();
   function num(x, d) { var v = parseFloat(x); return isNaN(v) ? (d === undefined ? 0 : d) : v; }
   function chi(lam, Ry) { var lb = lam * Math.sqrt(Ry / E), Ph = 0.5 * (1 + 0.34 * (lb - 0.2) + lb * lb);
     return 1 / (Ph + Math.sqrt(Math.max(Ph * Ph - lb * lb, 1e-9))); }
-  function pickRafter(M, I, Ry) { var k = Math.sqrt(E / Ry);
+  function pickRafter(M, I, Ry, Lef) { var k = Math.sqrt(E / Ry); Lef = Lef || 0;
     for (var i = 0; i < P.length; i++) { var s = P[i];
-      if (s.W >= M / (Ry * .95) && s.Ix >= I && s.wt <= 5 * k && s.ft <= 0.5 * k) return [i, false]; }
+      if (s.iy * 200 >= Lef && s.W >= M / (Ry * .95) && s.Ix >= I && s.wt <= 5 * k && s.ft <= 0.5 * k) return [i, false]; }
     return [P.length - 1, true]; }
   function pickColumn(N, M, I, h, Ry) { var k = Math.sqrt(E / Ry);
     for (var i = 0; i < P.length; i++) { var s = P[i];
@@ -44,7 +52,7 @@
     var mPurl = pm * length * (span * 1.02 / 1.5 + 1);
     var mCb = crane > 0 ? 2 * length * (25 + 6 * crane) * (step / 6) : 0;
     var mBr = 0;
-    return {colN:N, rafEach:P[ir].m * span * 1.02, colEach:P[ic].m * hc, mPurl:mPurl, mCb:mCb, other:mPurl + mCb + mBr, frames:nf, colH:P[ic].h, rafH:P[ir].h,
+    return {colN:N, rafEach:P[ir].m * span * 1.02, colEach:P[ic].m * hc, mPurl:mPurl, mCb:mCb, other:mPurl + mCb + mBr, frames:nf, colH:P[ic].h, rafH:P[ir].h, ic:ic, ir:ir,
             uplift:Math.max(1.4 * wind * step * span * 0.3 - 0.9 * g * span * step / 2, 0), bad:b1 || b2};
   }
 
@@ -55,8 +63,8 @@
     var rows = Math.ceil(hc / 1.5), girt = mg * rows * 2 * (L + B);
     var nposts = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mp = wq * 6 * (hc + rise) * (hc + rise) / 8 * 100, ip = pickRafter(Mp, 0, ry)[0];
     var posts = nposts * P[ip].m * (hc + rise / 2);
-    var q = (1.2 * g + 1.4 * s0) * 0.75, Me = q * step * step / 8 * 100, ie = pickRafter(Me, 0, ry)[0];
-    var edge = (2 + (n - 1)) * L * P[ie].m;
+    var q = (1.2 * g + 1.4 * s0) * 0.75, Me = q * step * step / 8 * 100, ie = pickRafter(Me, 0, ry, step * 100)[0];
+    var edge = 2 * L * P[ie].m;
     var blocks = Math.ceil(L / 60), F = wq * B * (hc + rise / 2) / 2;
     var Ad = F / Math.cos(Math.atan(B / step)) / (ry * .9), mdiag = Math.max(15, 0.785 * Ad);
     var roofBr = blocks * 2 * 2 * mdiag * Math.sqrt(B * B + step * step);
@@ -67,7 +75,7 @@
   function openingFrames(ng, gw, gh, nd, dw, dh, nw, ww, wh, wind, ry) {
     var wq = 1.4 * wind * 0.8, tot = 0;
     [[ng, gw, gh], [nd, dw, dh], [nw, ww, wh]].forEach(function (a) { var n = a[0], w = a[1], h = a[2]; if (n <= 0) return;
-      var ip = pickRafter(wq * (w / 2 + 1.5) * h * h / 8 * 100, 0, ry)[0], ih = pickRafter(wq * 1.5 * w * w / 8 * 100, 0, ry)[0];
+      var ip = pickRafter(wq * (w / 2 + 1.5) * h * h / 8 * 100, 0, ry, h * 100)[0], ih = pickRafter(wq * 1.5 * w * w / 8 * 100, 0, ry, w * 100)[0];
       tot += n * (2 * P[ip].m * h + P[ih].m * w); });
     return tot;
   }
@@ -108,7 +116,7 @@
     var ng = Math.trunc(num(p.gates)), nd = Math.trunc(num(p.doors)), nw = Math.trunc(num(p.windows));
     var openA = ng * sz(p.gate_size, 12) + nd * sz(p.door_size, 1.8) + nw * sz(p.window_size, 3.6);
     var plH = p.plinth ? num(p.plinth_h) : 0, net = gross - openA - plH * 2 * (L + B);
-    var rf = {gable:0, mono:1, flat:2}[roof], cs = num(p.cross_step), n = cs > 0 ? Math.max(1, Math.round(B / cs)) : 1;
+    var rf = {gable:0, mono:1, flat:2}[roof], cs = num(p.cross_step), n = cs > 0 ? Math.max(1, Math.floor(B / cs + 0.5)) : 1;
     var hm = h + (roof === 'mono' ? B * t / 2 : 0);
     var s = steel(B / n, L, hm, snow / 0.7, wind, crane, step, roof === 'mono' ? 0 : rf, ry);
     var frame = n * s.rafEach + (2 + 1.5 * (n - 1)) * s.colEach;
@@ -117,13 +125,20 @@
     function wh(str, d1, d2) { var m = String(str).toLowerCase().replace('х', 'x').split('x'), a = parseFloat(m[0]), b = parseFloat(m[1]); return (isNaN(a) || isNaN(b)) ? [d1, d2] : [a, b]; }
     var gs = wh(p.gate_size, 4, 4), ds = wh(p.door_size, 0.9, 2.0), ws = wh(p.window_size, 2.4, 1.5);
     var mOpen = openingFrames(ng, gs[0], gs[1], nd, ds[0], ds[1], nw, ws[0], ws[1], wind, ry);
-    var parts = {columns: s.frames * (2 + 1.5 * (n - 1)) * s.colEach, rafters: s.frames * n * s.rafEach, purlins: n * s.mPurl, crane: n * s.mCb, girts: e.girt, end_posts: e.posts, edge_beams: e.edge, braces: e.brace, opening_frames: mOpen};
+    var mMid = 0;
+    if (n > 1) { var hk = [], kk0; for (kk0 = 1; kk0 < n; kk0++) hk.push(h + (roof === 'gable' ? Math.min(kk0 * B / n, B - kk0 * B / n) * t : (roof === 'mono' ? kk0 * B / n * t : 0)));
+      var hmax = Math.max.apply(null, hk), ic2 = pickColumn(2 * s.colN, 0, 0, hmax, ry)[0], sh = 0; hk.forEach(function (x) { sh += x; }); mMid = P[ic2].m * sh; }
+    var ext = P[s.ir].h / 2000, mcol = P[s.ic].m;
+    if (n > 1) mMid += mcol * ext * (n - 1);
+    var wtk = num(p.wall_panel_thk, 120) / 1000, wout = Math.max(P[s.ic].h, P[s.ic].b) / 2000 + 0.06 + wtk, ovE = wout + 0.20, ovN = wout + 0.15;
+    roofArea = (L + 2 * ovN) * (B + 2 * ovE) / (roof === 'flat' ? 1 : c);
+    var parts = {columns: s.frames * (2 * (s.colEach + mcol * ext) + mMid), rafters: s.frames * n * s.rafEach, purlins: n * s.mPurl, crane: n * s.mCb, girts: e.girt, end_posts: e.posts, edge_beams: e.edge, braces: e.brace, opening_frames: mOpen};
     var npost = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mb = 1.4 * wind * 0.8 * step * hm * hm / 2;
     var floors = Math.trunc(num(p.floors, 1)), q = num(p.floor_load, 4);
     var extraN = floors > 1 ? (floors - 1) * B * L * (1.2 * 3.0 + 1.4 * q) : 0;
     if (p.mezz) extraN += num(p.mezz_area) * (1.2 * 0.5 + 1.4 * num(p.mezz_load, 400) / 100);
     if (p.balcony) extraN += num(p.balcony_area) * (1.2 * 0.5 + 1.4 * num(p.balcony_load, 400) / 100);
-    var ncols = Math.max(1, 2 * s.frames + (n - 1) * s.frames);
+    var ncols = Math.max(1, 2 * s.frames * n);
     var fnd = foundations(p, s.colN + extraN / ncols, 2 * s.frames, (n - 1) * s.frames, s.colH, s.uplift, Mb, npost);
     if (p.annex) { var ka = 1 + num(p.annex_area) / (B * L); fnd.found_m3 *= ka; fnd.rebar_kg *= ka; }
     var need = []; if (floors > 1) need.push('этажи'); if (p.mezz) need.push('антресоль'); if (p.balcony) need.push('балкон'); if (num(p.crane_t) > 0) need.push('кран'); if (p.annex) need.push('пристрой');
@@ -134,11 +149,15 @@
     var massT = 0; for (var kk in parts) massT += parts[kk]; massT /= 1000;
     var area = L * B, th;
     if (p.slab_mode === 'manual') th = num(p.slab_th, 200);
-    else { var ql = num(p.slab_load, 1.5) * 10 + 25 * 0.2; th = Math.min(400, Math.max(120, Math.round((100 + 4 * ql) / 10) * 10)); }
+    else { var Ps = num(p.slab_load, 1.0) * 9.81 * 1.3, ks = Math.max(100 * fnd.R, 3000); th = 400;
+      if (num(p.slab_point_load) > 0) Ps = num(p.slab_point_load) * 1.3;
+      if (num(p.slab_kbed) > 0) ks = num(p.slab_kbed);
+      for (var h10 = 15; h10 <= 40; h10++) { var hh = h10 / 100, ll = Math.pow(30e6 * Math.pow(hh, 3) / (12 * (1 - 0.04) * ks), 0.25);
+        if (0.316 * Ps / (hh * hh) * (4 * Math.log(ll / 0.1) / Math.LN10 + 1.069) <= 1050 * 0.9) { th = h10 * 10; break; } } }
     var slab = area * th / 1000, plinth = p.plinth ? 2 * (L + B) * plH * num(p.plinth_w, 0.3) : 0;
     var res = {n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
       slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:fnd.found_m3, piles:fnd.piles, found_rebar_kg:fnd.rebar_kg, soil_R:fnd.R, piled:fnd.piled,
-      column_h:s.colH, rafter_h:s.rafH, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / (area * floors), out_of_table:s.bad, designer_required:need};
+      column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / (area * floors), out_of_table:s.bad, designer_required:need, welded_fallback:(P[s.ic].n==='сварной'||P[s.ir].n==='сварной')};
     return {raw: res, result: toResult(res, opts)};
   }
   function toResult(r, opts) {
@@ -161,7 +180,7 @@
       envelope: {wallGrossM2: round(r.wall_gross, 0), wallNetM2: round(r.wall_net, 0), roofM2: round(r.roof_area, 0), openingsM2: round(r.open_area, 1), openingsCount: r.open_count},
       concrete: {slabM3: round(r.slab_m3, 1), slabMm: r.slab_mm, plinthM3: round(r.plinth_m3, 1), foundationM3: round(r.found_m3, 1), foundationRebarT: round(r.found_rebar_kg / 1000, 2)},
       foundations: {type: r.piled ? 'свайные с ростверком' : 'отдельные', piles: r.piles, soilRkPa: r.R, upliftKnPerColumn: round(r.uplift_kN, 0)},
-      preliminary: true, warning: 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.', outOfTable: r.out_of_table, designerRequired: r.designer_required, designerNote: r.designer_required.length ? 'Нужен расчёт конструктора: ' + r.designer_required.join(', ') : '' };
+      preliminary: true, warning: 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.', outOfTable: r.out_of_table, designerRequired: r.designer_required, weldedFallback: r.welded_fallback, profileSource: r.welded_fallback ? 'welded_fallback' : 'gost', profileNote: r.welded_fallback ? 'сварной аналог, требует подтверждения конструктором' : '', slabNote: 'Предварительно, не расчёт по СП: толщина и армирование уточняются расчётом по СП с нагрузками от стеллажей/погрузчиков и коэффициентом постели', designerNote: r.designer_required.length ? 'Нужен расчёт конструктора: ' + r.designer_required.join(', ') : '' };
   }
   function round(x, d) { var k = Math.pow(10, d); return Math.round(x * k) / k; }
   root.RSKHangar = {calc: calc, version: '0.2-preliminary'};

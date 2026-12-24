@@ -2,12 +2,14 @@
 // Только показ: цен здесь нет. Вход — состояние из viz.js (readState).
 import {
   Group, Mesh, InstancedMesh, Object3D, Shape, Path, ExtrudeGeometry, BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, TorusGeometry,
-  Matrix4, Quaternion, Euler, Vector3, CanvasTexture, PlaneGeometry, MeshStandardMaterial, SRGBColorSpace
+  Matrix4, Quaternion, Euler, Vector3, CanvasTexture, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, AdditiveBlending, SRGBColorSpace
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { matFor, texInfo, texture, worldUV, isLow } from './tex.js';
 
 const SIGN = {};
+let POOL = null;
+function poolTex() { if (POOL) return POOL; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,236,200,.9)'); gr.addColorStop(0.45, 'rgba(255,230,190,.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); POOL = new CanvasTexture(c); return POOL; }
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const _m = new Matrix4(), _q = new Quaternion(), _e = new Euler(), _p = new Vector3(), _s = new Vector3(1, 1, 1);
@@ -457,8 +459,11 @@ export function buildModel(s, st) {
   if (s.lights !== false) { const rows = W > 16 ? 3 : W > 9 ? 2 : 1, zs = rows === 1 ? [0] : rows === 2 ? [-W * 0.25, W * 0.25] : [-W * 0.3, 0, W * 0.3];
     const lstep = s.lightStep >= 3 ? s.lightStep : 0, lxs = []; if (lstep) { const nl = Math.max(1, Math.floor((L - 2 * t - 1) / lstep) + 1); for (let i = 0; i < nl; i++) lxs.push((i - (nl - 1) / 2) * lstep); } else for (let i = 0; i < nF; i++) lxs.push((fx[i] + fx[i + 1]) / 2);
     const hang = clamp(s.lightHang || 0.65, 0.2, 3);
-    lxs.forEach(x => { zs.forEach(z => { const y = Math.max(2.6, Math.min(prof(z) - 0.1 - hang, prof(z) - 0.3));
-      cyl('lights', 'dark', x, y, z, 0.3, 0.22, 0, 0, 0, 0.2); cyl('lights', 'lamp', x, y - 0.13, z, 0.26, 0.04); cyl('lights', 'dark', x, (y + prof(z) - 0.1) / 2 + 0.05, z, 0.012, Math.max(0.1, prof(z) - 0.1 - y)); }); }); }
+    const pools = [];
+    lxs.forEach(x => { zs.forEach(z => { if (lxs.length * zs.length <= 400) pools.push([x, z]); const y = Math.max(2.6, Math.min(prof(z) - 0.1 - hang, prof(z) - 0.3));
+      cyl('lights', 'dark', x, y, z, 0.3, 0.22, 0, 0, 0, 0.2); cyl('lights', 'lamp', x, y - 0.13, z, 0.26, 0.04); cyl('lights', 'dark', x, (y + prof(z) - 0.1) / 2 + 0.05, z, 0.012, Math.max(0.1, prof(z) - 0.1 - y)); }); });
+    if (pools.length) { const R = Math.min(4.2, Math.max(2.2, hang * 2 + 2)); const gs = pools.map(([x, z]) => place(new PlaneGeometry(R * 2, R * 2), x, 0.035, z, -Math.PI / 2, 0, 0));
+      const pm = new Mesh(mergeGeometries(gs), new MeshBasicMaterial({ map: poolTex(), transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.55, toneMapped: false })); pm.userData.cat = 'lights'; pm.renderOrder = 2; extras.add(pm); } }
 
   // --- антресоль, балкон, перегородки, лифт (только вид) ---
   if (s.mez) {

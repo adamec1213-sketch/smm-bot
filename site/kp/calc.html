@@ -1,6 +1,6 @@
 <div id="form">
   <h1>Расчёт стоимости <b>за 2 минуты</b></h1>
-  <p class="lead">Укажите параметры и контакты. Коммерческое предложение по нашей смете откроется сразу, его можно скачать в PDF.</p>
+  <p class="lead">Укажите параметры и контакты: коммерческое предложение откроется сразу.</p>
 
   <div class="tabs" role="tablist">
     <button class="tab on" data-t="angar">Ангар под ключ<small>склад, цех, автосервис</small></button>
@@ -19,11 +19,13 @@
       <div class="v3cap" id="v3cap">Нажмите «Развернуть», чтобы покрутить модель и зайти внутрь</div>
     </div>
     <div class="v3bar" id="v3bar" hidden>
-      <div class="v3row"><span class="v3lbl">Вид</span><button type="button" data-a="out">Снаружи</button><button type="button" data-a="in">Зайти внутрь</button><button type="button" data-a="top">Сверху</button><button type="button" data-a="gate">У ворот</button><button type="button" data-a="side">Вдоль стены</button><button type="button" data-a="front">Фасад</button><button type="button" data-a="end">Торец</button><button type="button" data-a="plan">План</button></div>
-      <div class="v3row"><span class="v3lbl">Модель</span><button type="button" data-a="walls">Прозрачные стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="cut">Фундамент в разрезе</button><button type="button" data-a="pdir">Панели: вертикально</button><button type="button" data-a="studio">Показать окружение</button></div>
-      <div class="v3row"><span class="v3lbl">Чертёж</span><button type="button" data-a="frame">Только каркас</button><button type="button" data-a="axes">Оси</button><button type="button" data-a="nodes">Узлы</button><button type="button" data-a="marks">Марки</button></div>
-      <div class="v3row"><span class="v3lbl">Проект</span><button type="button" data-a="undo" id="v3undo" disabled>↶ Назад</button><button type="button" data-a="redo" id="v3redo" disabled>↷ Вперёд</button><button type="button" data-a="save">Сохранить конфигурацию</button><button type="button" data-a="load">Загрузить конфигурацию</button><button type="button" data-a="rst">Сброс</button><button type="button" data-a="km">Скачать КМ</button><button type="button" data-a="ar">Скачать АР</button><button type="button" data-a="kzh">Скачать КЖ</button><button type="button" data-a="mez" id="v3btnmez" disabled>Проект антресоли</button><button type="button" data-a="kmd">КМД (PDF)</button><button type="button" data-a="kmdx">КМД (Excel)</button><button type="button" data-a="pdf">Скачать отчёт PDF</button><input type="file" id="v3file" accept=".json,application/json" hidden></div>
-      <div class="v3row" id="v3rowe"><span class="v3lbl">Проёмы</span><button type="button" data-a="edit" id="v3edit">Расставить ворота и двери</button><button type="button" data-a="reset" id="v3reset" hidden>Расставить заново</button></div>
+      <div class="v3row v3top"><button type="button" data-a="undo" id="v3undo" disabled>↶ Назад</button><button type="button" data-a="redo" id="v3redo" disabled>↷ Вперёд</button><button type="button" data-a="save">Сохранить</button><button type="button" data-a="load">Загрузить</button><button type="button" data-a="rst">Сброс</button>
+        <details class="v3menu"><summary>Скачать ▾</summary><div class="v3pop"><button type="button" data-a="km">Скачать КМ</button><button type="button" data-a="ar">Скачать АР</button><button type="button" data-a="kzh">Скачать КЖ</button><button type="button" data-a="mez" id="v3btnmez" disabled>Проект антресоли</button><button type="button" data-a="kmd">КМД (PDF)</button><button type="button" data-a="kmdx">КМД (Excel)</button><button type="button" data-a="pdf">Отчёт PDF</button></div></details>
+        <details class="v3menu"><summary>Ещё ▾</summary><div class="v3pop"><button type="button" data-a="top">Вид сверху</button><button type="button" data-a="gate">Вид у ворот</button><button type="button" data-a="side">Вдоль стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="cut">Фундамент в разрезе</button><button type="button" data-a="pdir">Панели: вертикально</button><button type="button" data-a="studio">Показать окружение</button>
+          <div class="v3row" id="v3rowe" style="display:contents"><button type="button" data-a="edit" id="v3edit">Расставить ворота и двери</button><button type="button" data-a="reset" id="v3reset" hidden>Расставить заново</button></div></div></details>
+        <input type="file" id="v3file" accept=".json,application/json" hidden></div>
+      <div class="v3row v3ovl l"><button type="button" data-a="out">3D снаружи</button><button type="button" data-a="in">Внутри</button><button type="button" data-a="front">Фасад</button><button type="button" data-a="end">Торец</button><button type="button" data-a="plan">План</button></div>
+      <div class="v3row v3ovl r"><button type="button" data-a="walls">Оболочка</button><button type="button" data-a="frame">Только каркас</button><button type="button" data-a="axes">Оси</button><button type="button" data-a="nodes">Узлы</button><button type="button" data-a="marks">Марки</button></div>
       <div class="v3row" id="v3rowc" hidden><span class="v3lbl">Кран</span>
         <button type="button" class="hold" data-h="x-">Вдоль ◀</button><button type="button" class="hold" data-h="x+">Вдоль ▶</button><button type="button" class="hold" data-h="z-">Поперёк ◀</button><button type="button" class="hold" data-h="z+">Поперёк ▶</button><button type="button" class="hold" data-h="up">Крюк ▲</button><button type="button" class="hold" data-h="down">Крюк ▼</button>
         <button type="button" data-a="grab" id="v3grab">Взять / поставить груз</button><button type="button" data-a="crane" id="v3crane">Показать работу</button></div>
@@ -211,7 +213,11 @@
       </div><div class="hint">Песчаная и щебёночная подушка входит в цену плиты.</div></div>
     </div>
     <div class="grid3" style="margin-top:16px">
+      <div style="grid-column:1/-1" class="hint">Предварительно, не расчёт по СП: толщина и армирование уточняются расчётом по СП с нагрузками от стеллажей и погрузчиков и коэффициентом постели.</div>
       <div><label class="f">Нагрузка на плиту пола, т/м²</label><input type="number" id="v_slabLoad" value="1.0" min="0.2" max="15" step="0.1" inputmode="decimal"></div>
+      <div><label class="f">Инженерный режим плиты: нагрузка от стеллажей, т/м²</label><input type="number" id="v_slab_rack" value="" min="0" max="15" step="0.1" placeholder="пусто"><div class="hint">Расчёт пока не учитывает</div></div>
+      <div><label class="f">Нагрузка от погрузчика, т</label><input type="number" id="v_slab_lift" value="" min="0" max="40" step="0.5" placeholder="пусто"><div class="hint">Пусто — упрощённый расчёт</div></div>
+      <div><label class="f">Коэффициент постели, МН/м³</label><input type="number" id="v_slab_kbed" value="" min="0" max="200" step="1" placeholder="пусто"><div class="hint">Пусто — упрощённый расчёт</div></div>
       <div><label class="f">Песчаная подушка, мм</label><input type="number" id="v_sand" value="120" min="0" max="1000" step="10"><div class="hint">Расчёт пока не учитывает</div></div>
       <div><label class="f">Щебёночная подготовка, мм</label><input type="number" id="v_gravel" value="180" min="0" max="1000" step="10"><div class="hint">Расчёт пока не учитывает</div></div>
       <div><label class="f">Утеплитель XPS под плитой, мм</label><input type="number" id="v_xps" value="50" min="0" max="300" step="10"><div class="hint">Расчёт пока не учитывает</div></div>

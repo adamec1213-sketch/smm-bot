@@ -30,9 +30,16 @@
   .calc{max-width:1760px!important}
   #form{grid-template-columns:minmax(320px,380px) minmax(0,1fr);column-gap:16px}
   #form>.kpviz{top:64px;max-height:calc(100vh - 76px);display:flex;flex-direction:column;padding:12px}
-  .kpviz .viz-head{order:-2}.kpviz .v3bar{order:-1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 5px;margin-bottom:6px}
-  .kpviz .v3bar[hidden]{display:none}.kpviz .v3bar .v3row{display:contents}.kpviz .v3bar .v3lbl{display:none}
+  .kpviz{position:relative}
+  .kpviz .viz-head{order:-2}.kpviz .v3bar{order:-1;margin-bottom:6px}
+  .kpviz .v3bar .v3lbl{display:none}
   .kpviz .v3bar button{width:auto!important;flex:0 0 auto!important;font-size:12px;padding:5px 9px;min-height:0;line-height:1.2}
+  .kpviz .v3ovl{position:absolute;z-index:5;top:var(--ovtop,110px);display:flex;gap:4px;flex-wrap:wrap;margin:0;max-width:46%}
+  .kpviz .v3ovl.l{left:24px}.kpviz .v3ovl.r{right:24px;justify-content:flex-end}
+  .kpviz .v3ovl button{background:rgba(255,255,255,.88);backdrop-filter:blur(4px)}
+  #form>h1{font-size:26px;margin:0 0 4px}#form>.lead{display:none}
+  #form .grid3{grid-template-columns:1fr 1fr}
+}
   .kpviz .viz3d{aspect-ratio:auto;height:calc(100vh - 300px);min-height:380px}
 }
 @media(max-width:699px){
@@ -102,3 +109,13 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
 .v3leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;font-size:11px;color:#5a4521}.v3leg[hidden]{display:none!important}.v3leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .v3bar button:disabled{opacity:.4;cursor:default}
 .v3off{display:none!important}
+
+.v3prof{grid-column:1/-1;font-size:12px;color:#6b6660}
+.v3calc{grid-template-columns:repeat(5,1fr)}@media(max-width:560px){.v3calc{grid-template-columns:repeat(2,1fr)}}
+
+.v3top{display:flex;flex-wrap:wrap;gap:4px 5px;align-items:center}
+.v3menu{position:relative}.v3menu summary{list-style:none;cursor:pointer;font:700 12px Montserrat,sans-serif;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:5px 9px;color:var(--txt)}
+.v3menu summary::-webkit-details-marker{display:none}.v3menu[open] summary{border-color:var(--gold);color:var(--gold)}
+.v3pop{position:absolute;z-index:30;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.v3pop button{text-align:left}
+@media(max-width:560px){#form .grid3{grid-template-columns:1fr 1fr}}
