@@ -65,8 +65,8 @@ const DRAW = {
   },
   asphalt() {
     const c = cv(256, 256), g = c.getContext('2d'); g.fillStyle = '#d2d2d2'; g.fillRect(0, 0, 256, 256);
-    noise(g, 256, 256, 9000, 51, 0.5, 0.4, 2);
-    const r = rng(53); for (let i = 0; i < 14; i++) blob(g, 256, 256, r() * 256, r() * 256, 20 + r() * 40, 'rgba(0,0,0,.12)');
+    noise(g, 256, 256, 9000, 51, 0.5, 0.22, 2);
+    const r = rng(53); for (let i = 0; i < 10; i++) blob(g, 256, 256, r() * 256, r() * 256, 30 + r() * 50, 'rgba(0,0,0,.04)');
     return c;
   },
   gravel() {

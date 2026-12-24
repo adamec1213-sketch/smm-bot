@@ -45,7 +45,7 @@ export function create(box) {
   const sunDir = new Vector3(0.7, 1.1, 0.55).normalize();
   const sky = makeSky(renderer, sunDir); scene.background = sky.background; scene.environment = sky.env; scene.environmentIntensity = 0.7;
   scene.fog = new FogExp2(HORIZON, 0.0016);
-  const hemi = new HemisphereLight(0xdde8f5, 0xd2b98e, 0.45); scene.add(hemi);
+  const hemi = new HemisphereLight(0xdde8f5, 0xd2b98e, 0.45); scene.add(hemi); const fill = new DirectionalLight(0xffffff, 0); fill.position.set(0.6, 0.5, 1); scene.add(fill);
   const sun = new DirectionalLight(0xfff0d8, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(LOWQ ? 2048 : 4096, LOWQ ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
   const grass = texture('grass'); grass.repeat.set(1 / 18, 1 / 18); const asphaltTex = texture('asphalt'); asphaltTex.repeat.set(1 / 5, 1 / 5);
   const groundMat = new MeshStandardMaterial({ color: 0x86a266, roughness: 1, map: grass }), soilMat = new MeshStandardMaterial({ color: 0xb09a78, roughness: 1, side: DoubleSide, map: texture('soil') });
@@ -55,7 +55,7 @@ export function create(box) {
     studioOn = studio;
     groundMat.color.copy(studio ? studioCol : grassCol); groundMat.map = studio ? asphaltTex : grass; groundMat.needsUpdate = true;
     scene.background = studio ? studioBg : sky.background; if (studio) scene.fog.color.copy(studioBg); scene.fog.density = studio ? 0.0035 : Math.min(0.0016, 0.6 / controls.maxDistance);
-    hemi.intensity = studio ? 0.75 : 0.45; scene.environmentIntensity = studio ? 0.16 : 0.7; sun.intensity = studio ? 3.4 : 3.1; sun.shadow.radius = studio ? 4 : 2; hemi.color.set(studio ? 0xffffff : 0xcfe0ff); hemi.groundColor.set(studio ? 0x77746f : 0x6b5a3c); if (env) env.g.visible = !studio;
+    hemi.intensity = studio ? 0.6 : 0.45; scene.environmentIntensity = studio ? 0.3 : 0.7; sun.intensity = studio ? 3.4 : 3.1; sun.shadow.radius = studio ? 4 : 2; fill.intensity = studio ? 0.9 : 0; hemi.color.set(studio ? 0xffffff : 0xcfe0ff); hemi.groundColor.set(studio ? 0x77746f : 0x6b5a3c); if (env) env.g.visible = !studio;
     if (model && cur) set(cur, { quiet: true }); ask();
   }
   let cutOn = false, cutTimer = 0;
@@ -133,9 +133,9 @@ export function create(box) {
   function setBounds(s) {
     const f = model.foot, fk = [s.L, s.W, s.ext ? model.eD : 0, cutOn].concat([f.x0, f.x1, f.z0, f.z1]).join();
     if (fk !== groundKey) { groundKey = fk; rebuildGround(f); }
-    controls.maxDistance = Math.max(s.L, s.W * 1.3, s.H * 2) * 3.5 + 30; scene.fog.density = studio ? 0.0035 : Math.min(0.0016, 0.6 / controls.maxDistance);
-    const d = Math.max(s.L, s.W) * 0.8 + 10;
-    const sd = studio ? studioDir : sunDir; sun.position.set(sd.x * d * 1.6, sd.y * d * 1.6, sd.z * d * 1.6); sun.target.position.set(0, 0, 0);
+    const fx0 = model.foot ? model.foot.x1 - model.foot.x0 : s.L, fz0 = model.foot ? model.foot.z1 - model.foot.z0 : s.W; controls.maxDistance = Math.max(s.L, fx0, s.W * 1.3, fz0 * 1.3, s.H * 2) * 3.5 + 30; scene.fog.density = studio ? 0.0035 : Math.min(0.0016, 0.6 / controls.maxDistance);
+    const d = Math.max(s.L, s.W, fx0 - 6, fz0) * 0.8 + 10, fcz = model.foot ? (model.foot.z0 + model.foot.z1) / 2 : 0;
+    const sd = studio ? studioDir : sunDir; sun.position.set(sd.x * d * 1.6, sd.y * d * 1.6, sd.z * d * 1.6 + fcz); sun.target.position.set(0, 0, fcz);
     const c = sun.shadow.camera; c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.near = 1; c.far = d * 5; c.updateProjectionMatrix();
     const ek = [s.L, s.W, model.ext ? [model.eD, model.ex0, model.ex1].join() : 0].join();
     if (!env || env.k !== ek) {
@@ -208,7 +208,7 @@ export function create(box) {
     const prev = cur; cur = s; st.gatesOpen = gatesOpen;
     const was = model;
     model = buildModel(s, st);
-    scene.add(model.group); applyOpaque(); setBounds(s); if (studio && !studioOn) { applyStudio(); studioOn = true; groundMat.color.copy(studioCol); groundMat.map = asphaltTex; groundMat.needsUpdate = true; scene.background = studioBg; scene.fog.density = 0; hemi.intensity = 0.3; scene.environmentIntensity = 0.6; sun.intensity = 3.4; if (env) env.g.visible = false; } if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
+    scene.add(model.group); applyOpaque(); setBounds(s); if (studio && !studioOn) { applyStudio(); studioOn = true; } if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
     if (onCrane) { const a = model.crane && model.crane.userData.api; onCrane(!!a, !!(a && a.canLoad)); }
     if (opt.quiet) { if (was) { scene.remove(was.group); dispose(was); } refreshEdit(); ask(); return; }
     if (!prev) {   // первый показ: здание вырастает, камера подъезжает
@@ -237,15 +237,23 @@ export function create(box) {
   }
 
   // ---------- камера ----------
+  function frameView(dirv, up0) {
+    const ft = (model && model.foot) || {x0: -cur.L / 2 - 1, x1: cur.L / 2 + 5.6, z0: -cur.W / 2 - 1, z1: cur.W / 2 + 1}, H = cur.H;
+    const xs = [ft.x0 + 1, ft.x1 - 5.6], zs = [ft.z0 + 1, ft.z1 - 1], c = new Vector3((xs[0] + xs[1]) / 2, H * 0.35, (zs[0] + zs[1]) / 2);
+    const dir = dirv.clone().normalize(), fwd = dir.clone().negate(), right = new Vector3().crossVectors(fwd, up0).normalize(), upv = new Vector3().crossVectors(right, fwd).normalize();
+    const asp = Math.max(0.3, camera.aspect || 1), ty = Math.tan(camera.fov * Math.PI / 360) * (asp < 0.8 ? 0.78 : 0.9), tx = Math.tan(camera.fov * Math.PI / 360) * asp * 0.92;
+    let dist = 5; xs.forEach(x => zs.forEach(z => [0, H * 1.08].forEach(y => { const p = new Vector3(x, y, z).sub(c); dist = Math.max(dist, Math.abs(p.dot(right)) / tx + p.dot(dir), Math.abs(p.dot(upv)) / ty + p.dot(dir)); })));
+    dist = Math.min(dist * 1.04 + 1, controls.maxDistance * 0.98);
+    return { pos: c.clone().add(dir.multiplyScalar(dist)), c };
+  }
   function view(name) {
-    if (!cur) return; const f = fit(cur), L = cur.L, W = cur.W, H = cur.H, ft = (model && model.foot) || {z0: -W / 2, z1: W / 2, x0: -L / 2, x1: L / 2}, zc = (ft.z0 + ft.z1) / 2, WW = Math.max(W, ft.z1 - ft.z0 - 2);
-    if (name === 'out') { tweenCam(new Vector3(0.95, 0.55, 1).normalize().multiplyScalar(f.dist).add(f.target), f.target, 1000); return; }
-    if (name === 'top') { tweenCam(new Vector3(L * 0.04, Math.max(f.dist * 0.95, (ft.z1 - ft.z0) / 2 / Math.tan(camera.fov * Math.PI / 360) * 1.2), W * 0.22 + zc), new Vector3(0, 0, zc), 1100); return; }
-    if (name === 'gate') { tweenCam(new Vector3(L / 2 + Math.max(15, W * 1.05), 2.6, W * 0.02), new Vector3(L / 2, H * 0.32, 0), 1100); return; }
-    const tf = Math.tan(camera.fov * Math.PI / 360), dd = (hw, hh) => Math.min(controls.maxDistance * 0.9, Math.max(hh / tf, hw / (tf * Math.max(0.3, camera.aspect))) * 1.15 + 4);
-    if (name === 'front') { tweenCam(new Vector3(0, H * 0.5, ft.z1 + dd(L / 2, H * 0.7) * (ft.z1 > W / 2 + 1.5 ? 0.9 : 1)), new Vector3(0, H * 0.45, 0), 1100); return; }
-    if (name === 'end') { tweenCam(new Vector3(L / 2 + dd(W / 2, H * 0.7), H * 0.5, 0), new Vector3(0, H * 0.45, 0), 1100); return; }
-    if (name === 'plan') { tweenCam(new Vector3(0, Math.max(f.dist * 1.05, (ft.z1 - ft.z0) / 2 / Math.tan(camera.fov * Math.PI / 360) * 1.2), zc + 0.001), new Vector3(0, 0, zc), 1100); return; }
+    if (!cur) return; const f = fit(cur), L = cur.L, W = cur.W, H = cur.H, Y = new Vector3(0, 1, 0), ZN = new Vector3(0, 0, -1);
+    if (name === 'out') { const q = frameView(new Vector3(0.95, 0.55, 1), Y); tweenCam(q.pos, q.c, 1000); return; }
+    if (name === 'top') { const q = frameView(new Vector3(0.03, 1, 0.16), Y); tweenCam(q.pos, q.c, 1100); return; }
+    if (name === 'gate') { const q = frameView(new Vector3(1, 0.05, 0.03), Y); tweenCam(q.pos, q.c, 1100); return; }
+    if (name === 'front') { const q = frameView(new Vector3(0, 0.12, 1), Y); tweenCam(q.pos, q.c, 1100); return; }
+    if (name === 'end') { const q = frameView(new Vector3(1, 0.12, 0), Y); tweenCam(q.pos, q.c, 1100); return; }
+    if (name === 'plan') { const q = frameView(new Vector3(0, 1, 0.0005), ZN); tweenCam(q.pos, q.c, 1100); return; }
     if (name === 'side') { tweenCam(new Vector3(L * 0.1, Math.min(4, H * 0.6), W / 2 + Math.min(L * 1.0 + 8, 160)), new Vector3(0, H * 0.4, W / 2), 1100); return; }
   }
   function enter() { if (!cur) return; const x0 = -cur.L / 2 + Math.min(5, cur.L * 0.2), eye = Math.min(1.7, cur.H - 1); let az = model ? model.aisleZ : 0; if (cur.nsp > 1 && !az) az = -cur.W / 2 + cur.W * 0.5 / Math.min(8, cur.nsp);
