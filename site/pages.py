@@ -15,6 +15,7 @@ CONTACTS = {
     'instagram': 'https://instagram.com/prorab.artem',
 }
 C = CONTACTS
+from trust import CASES, REVIEWS
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -144,6 +145,51 @@ def objects(up, I, only=None):
     return '<div class="objs">' + ''.join(out) + '</div>'
 
 
+def esc(t):
+    return t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+
+
+def trust(up, I):
+    """Сданные объекты и отзывы (данные — site/trust.py). Пусто — блока нет."""
+    if not CASES and not REVIEWS:
+        return ''
+    parts = []
+    if CASES:
+        out = []
+        for o in CASES:
+            ph = ''.join(img(up, n, esc(a), sizes='(max-width:860px) 100vw, 50vw') for n, a in o['photos'])
+            one = ' one' if len(o['photos']) == 1 else ''
+            txt = ''.join(f'<p><b>{k}</b> {esc(o[f])}</p>' for f, k in (('task', 'Задача:'), ('done', 'Сделали:')) if o.get(f))
+            dl = ''.join(f'<dt>{esc(k)}</dt><dd>{esc(v)}</dd>' for k, v in o.get('rows', []))
+            out.append(f'<article class="obj case"><div class="ph{one}">{ph}</div>'
+                       f'<div class="tx"><span class="tag">{esc(o["tag"])}</span><h3>{esc(o["name"])}</h3>{txt}'
+                       f'{"<dl>" + dl + "</dl>" if dl else ""}</div></article>')
+        parts.append('<div class="objs">' + ''.join(out) + '</div>')
+    if REVIEWS:
+        out = []
+        for r in REVIEWS:
+            extra = ''
+            if r.get('letter'):
+                n = r['letter']
+                extra += (f'<a class="letter" href="{up}assets/img/{n}.jpg" target="_blank" rel="noopener">'
+                          f'<img src="{up}assets/img/{n}-s.jpg" alt="Благодарственное письмо: {esc(r["who"])}" loading="lazy" decoding="async">'
+                          f'<span>Письмо заказчика</span></a>')
+            if r.get('link'):
+                extra += f'<a class="src" href="{esc(r["link"])}" target="_blank" rel="noopener">Отзыв на картах {I["arrow"]}</a>'
+            case = f'<span class="rv-case">{esc(r["case"])}</span>' if r.get('case') else ''
+            role = f'<small>{esc(r["role"])}</small>' if r.get('role') else ''
+            out.append(f'<figure class="rv">{case}<blockquote>{esc(r["text"])}</blockquote>'
+                       f'<figcaption><b>{esc(r["who"])}</b>{role}</figcaption>{extra}</figure>')
+        parts.append('<div class="rvs">' + ''.join(out) + '</div>')
+    head = ('Сданные объекты <em>и отзывы</em>' if CASES and REVIEWS else
+            'Сданные <em>объекты</em>' if CASES else 'Что говорят <em>заказчики</em>')
+    return f'''
+<section class="s" id="otzyvy"><div class="in">
+  <div class="head-row"><div><span class="kicker">Работы и отзывы</span><h2>{head}</h2></div></div>
+  {''.join(parts)}
+</div></section>'''
+
+
 def stages(I):
     return '<ol class="steps">' + ''.join(f'<li><div><b>{t}</b><span>{d}</span></div></li>' for t, d in STAGES) + '</ol>'
 
@@ -241,6 +287,7 @@ def home(up, I):
   <a class="chip" href="{C['instagram']}" target="_blank" rel="noopener">{I['ig']}Стройка в Instagram</a></div>
   {objects(up, I)}
 </div></section>
+{trust(up, I)}
 
 <section class="s" id="voprosy"><div class="in">
   <div class="head-row"><div><span class="kicker">Вопросы</span><h2>Что спрашивают <em>до начала стройки</em></h2></div></div>
