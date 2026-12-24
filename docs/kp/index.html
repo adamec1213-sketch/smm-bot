@@ -1994,9 +1994,11 @@ hints();
     var th = siteSlabMm(pp), slab = d.footprint * th / 1000, plinth = p.plinth ? perim * plH * plW : 0, q = num(p.annex_load, 2);
     var sn = annexSnow(p, snow, hallH), Nline = d.fl * (3.0 * (1.2 * 3.0 + 1.4 * q)) + 3.0 * 1.4 * sn.s_eff + 0.16 * d.H * 1.2, bw = Math.min(2.0, Math.max(0.6, Nline * 1.25 / Math.max(70, R)));
     var noSlab = p.no_slab || ['pag', 'other'].indexOf(String(p.floor_type || '')) >= 0;
-    var aslab = siteSlabSpec(p, d.footprint, noSlab ? 0 : th), net = perim * (p.plinth ? plH : 0), ac = net * plW;
+    var pa = {}; for (var kk in p) pa[kk] = p[kk]; pa.slab_mode = 'auto'; pa.slab_point_load = 0; pa.slab_kbed = 0;
+    var aslab = siteSlabSpec(pa, d.footprint, noSlab ? 0 : th); if (aslab.edge_tape_m > 0) aslab.edge_tape_m = perim;
+    var net = perim * (p.plinth ? plH : 0), ac = net * plW;
     var apl = p.plinth ? {concrete_m3:ac, formwork_m2:2 * net, xps_m2:net, waterproofing_m2:net > 0 ? net + perim * plW : 0, rebar_kg:ac * 110, wire_kg:ac * 110 * 0.012} : {};
-    return {slab_spec:aslab, plinth_spec:apl, snow_kpa:sn.s_eff, snow_bag_mu:sn.mu, snow_bag_dh:sn.dh, preliminary:true, rebar_kg:perim * bw * 0.5 * 90, wall_m2:wall, roof_m2:roof, slab_m3:slab, slab_mm:th, plinth_m3:plinth, foundation_m3:perim * bw * 0.5, footprint_m2:d.footprint, floor_area_m2:d.floor_area,
+    return {slab_spec:aslab, plinth_spec:apl, snow_kpa:sn.s_eff, snow_bag_mu:sn.mu, snow_bag_dh:sn.dh, preliminary:true, rebar_kg:perim * bw * 0.5 * 90, wall_m2:wall, roof_m2:roof, slab_m3:slab, slab_mm:noSlab ? 0 : th, plinth_m3:plinth, foundation_m3:perim * bw * 0.5, footprint_m2:d.footprint, floor_area_m2:d.floor_area,
       note:'Предварительно: проёмы пристроя не вычтены (допущение); снег района и мешок у стены ангара учтены упрощённо, мешок требует расчёта конструктора; общая стена с ангаром без панелей; фундамент ленточный по нагрузке этажей, требует расчёта конструктором'};
   }
   function siteSlabMm(p) {
