@@ -151,7 +151,7 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
 .kpplates .pl:disabled{opacity:.4;cursor:default;pointer-events:none}
 .kpplates .pl-m{display:flex}.kpplates .pl-m summary{width:100%}
 .kpplates .v3pop{z-index:60}
-@media(max-width:700px){
+@media(max-width:1299px){
   .kpplates{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 -4px 10px;padding:2px 4px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .kpplates::-webkit-scrollbar{display:none}
   .kpplates>*{flex:0 0 auto}
@@ -162,7 +162,7 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
 }
 
 /* ===== Режим «приложение» (компьютер, ≥1020 px): как в образце ===== */
-@media(min-width:1020px){
+@media(min-width:1300px){
   body.kpapp .site-head{z-index:60}
   body.kpapp .site-head .in{max-width:none;height:64px;gap:10px;padding:0 10px}
   body.kpapp .site-head .brand img.lockup{height:40px;width:auto}
@@ -206,17 +206,23 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
   body.kpapp footer,body.kpapp .site-foot{margin-top:0}
 }
 /* плашки остаются и в полноэкранном режиме (телефон и планшет) */
-@media(max-width:1019px){
+@media(max-width:1299px){
   html.viz-lock #kpplates{position:fixed;top:0;left:0;right:0;z-index:320;margin:0;padding:6px 8px;background:#F6F0E4;box-shadow:0 2px 10px rgba(0,0,0,.15)}
   html.viz-lock #viz.full .viz-stage,html.viz-lock #viz.full .viz3d{top:54px;height:calc(100dvh - 54px)}
   html.viz-lock #viz.full .v3note,html.viz-lock #viz.full .v3hint{top:calc(env(safe-area-inset-top,0px) + 110px)}
 }
-@media(min-width:1020px){
+@media(min-width:1300px){
   body.kpapp .kpviz .viz-head{bottom:auto;top:52px;left:12px}
   body.kpapp .kpplates .v3menu summary.pl{white-space:nowrap}
   body.kpapp .kpviz .v3note{top:96px}
 }
-@media(min-width:1020px){body.kpapp .calc.in{max-width:none!important}}
-@media(min-width:700px) and (max-width:1019px){#form .grid3,#form .grid3:has(select){grid-template-columns:1fr 1fr}}
+@media(min-width:1300px){body.kpapp .calc.in{max-width:none!important}}
+@media(min-width:700px) and (max-width:1299px){#form .grid3:has(select),#form .grid:has(select){grid-template-columns:1fr}#form .grid3{grid-template-columns:1fr 1fr}}
 #form select{text-overflow:clip}
-@media(max-width:1019px){html.viz-lock #viz.full .v3x{top:calc(env(safe-area-inset-top,0px) + 62px);z-index:330}}
+@media(max-width:1299px){html.viz-lock #viz.full .v3x{top:calc(env(safe-area-inset-top,0px) + 62px);z-index:330}}
+
+body.kpnoviz #kpplates,body.kpresult #kpplates,#form.noviz #kpplates{display:none!important}
+.kpplates .v3pop button{font:700 12.5px Montserrat,sans-serif;border:1.5px solid #D9CFBD;background:#fff;color:#211F24;border-radius:10px;padding:8px 11px;cursor:pointer;text-align:left}
+.kpplates .v3pop button:hover{border-color:#A0742C}.kpplates .v3pop button.on{background:#F8EFDD;border-color:#A0742C;color:#A0742C}
+.kpplates .v3pop button:disabled{opacity:.4;cursor:default}.kpplates .v3pop button[hidden]{display:none!important}
+body.kpapp #kpleft select{font-size:12.5px;padding-left:10px}

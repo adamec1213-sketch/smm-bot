@@ -318,15 +318,19 @@ function init3d(){
     ctl3d = c; window.RSKViz = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; { const kp = $('kpplates'); if (kp) kp.hidden = false; } { const setTop = () => { const st = stage.getBoundingClientRect(), bx = box.getBoundingClientRect(); box.style.setProperty('--ovtop', Math.round(st.top - bx.top + box.scrollTop + 10) + 'px'); }; setTop(); if (window.ResizeObserver) { const ro = new ResizeObserver(setTop); ro.observe(box); ro.observe($('v3bar')); } window.addEventListener('resize', setTop); } $('v3hint').hidden = false;
 
     // Режим «приложение» на широком экране: плашки в шапке, слева прокручиваемая панель, справа модель на всё место.
-    { const form = $('form'), plates = $('kpplates'), mq = window.matchMedia('(min-width:1020px)'); let pre = [], post = [], wrap = null;
-      const apply = () => { const on = mq.matches && !!ctl3d, head = document.querySelector('.site-head .in');
+    { const form = $('form'), plates = $('kpplates'), mq = window.matchMedia('(min-width:1300px)'); let pre = [], post = [], wrap = null;
+      const res = $('result'), apply = () => { const noviz = form.classList.contains('noviz'), shown = !!res && !res.classList.contains('hidden'), on = mq.matches && !!ctl3d && !noviz && !shown, head = document.querySelector('.site-head .in'), fa = document.activeElement;
+        document.body.classList.toggle('kpnoviz', noviz); document.body.classList.toggle('kpresult', shown);
+        if (on && $('viz').classList.contains('full') && $('v3x')) $('v3x').click();
         document.body.classList.toggle('kpapp', on);
         if (on && !wrap) { const vz = $('viz'); pre = []; post = [];
           Array.from(form.children).forEach(n => { if (n === plates || n === vz) return; (vz.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING ? post : pre).push(n); });
           wrap = document.createElement('div'); wrap.id = 'kpleft'; pre.concat(post).forEach(n => wrap.appendChild(n)); form.appendChild(wrap);
           if (head && plates) head.insertBefore(plates, head.children[1] || null); }
         else if (!on && wrap) { const vz = $('viz'); pre.forEach(n => form.insertBefore(n, vz)); post.forEach(n => form.appendChild(n)); wrap.remove(); wrap = null; if (plates) form.insertBefore(plates, form.firstChild); }
+        if (fa && fa !== document.body && document.activeElement !== fa && document.body.contains(fa)) try { fa.focus({preventScroll: true}); } catch (e) {}
         window.dispatchEvent(new Event('resize')); };
+      if (window.MutationObserver) { const mo = new MutationObserver(apply); mo.observe(form, {attributes: true, attributeFilter: ['class']}); if (res) mo.observe(res, {attributes: true, attributeFilter: ['class']}); }
       mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply); apply(); }
     const note = $('v3note'), setNote = t => { note.textContent = t || ''; note.hidden = !t; };
     c.onCrane((has, canLoad) => { $('v3rowc').hidden = !has; $('v3grab').hidden = !has || !canLoad; });
@@ -413,7 +417,7 @@ function init3d(){
     const onBar2 = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
       if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs && window.RSKDocsData) window.RSKDocs.run(a, window.RSKDocsData()); else setNote('Документы строятся вместе с 3D-моделью: откройте страницу в браузере с поддержкой WebGL.'); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); };
     ['v3bar', 'kpplates'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', onBar2); });
-    { const pg = $('plgo'); if (pg) pg.addEventListener('click', () => { const g = $('c_name') || $('go'); if (g) { g.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => g.focus({preventScroll: true}), 500); } }); }
+    { const pg = $('plgo'); if (pg) pg.addEventListener('click', () => { const g = $('c_name') || $('go'), vz = $('viz'), x = $('v3x'); if (vz && vz.classList.contains('full') && x) x.click(); if (g) setTimeout(() => { g.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => g.focus({preventScroll: true}), 500); }, 150); }); }
     document.addEventListener('click', e => { document.querySelectorAll('.v3menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
     document.querySelectorAll('.v3menu').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.v3menu[open]').forEach(o => { if (o !== d) o.removeAttribute('open'); }); }));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { const op = document.querySelectorAll('.v3menu[open]'); if (op.length) { op.forEach(d => d.removeAttribute('open')); e.stopImmediatePropagation(); } } }, true);
