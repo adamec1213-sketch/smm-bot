@@ -2384,6 +2384,34 @@ hints();
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
+// Предварительные цены на мелкие позиции: открытые цены магазинов и складов (СПб, 24.12.2026), умноженные на 1,5 (решение владельца 24.12.2026).
+// Ставок владельца (металл, панели, бетон плиты и цоколя, монтаж) здесь НЕТ и быть не должно: они закрытые. Нет ставки = «цена уточняется».
+window.RSK_PUBLIC_RATES = {
+ "geotextile_per_m2": 73.02,
+ "membrane_per_m2": 56.7,
+ "xps_slab_per_m3": 15927.0,
+ "plinth_xps_per_m2": 800.0,
+ "slab_rebar_per_ton": 72000.0,
+ "rebar_per_ton": 72000.0,
+ "plinth_rebar_per_ton": 72000.0,
+ "slab_wire_per_kg": 520.5,
+ "plinth_wire_per_kg": 520.5,
+ "fixator_per_piece": 4.74,
+ "edge_tape_per_m": 56.1,
+ "slab_joint_sealing_per_m": 283.5,
+ "plinth_waterproofing_per_m2": 580.5,
+ "plinth_formwork_per_m2": 879.87,
+ "window_per_m2": 26041.5,
+ "door_per_piece": 32190.0,
+ "sand_per_m3": 600.0,
+ "gravel_per_m3": 1875.0,
+ "concrete_foundation_per_m3": 4770.0,
+ "screw_pile_per_piece": 3000.0,
+ "pag_slab_per_m2": 2749.5,
+ "gate_per_piece": 832650.0
+};
+</script>
+<script>
 /* Документы по ангару: КМ, АР, КЖ, антресоль, КМД (заготовка). Векторные листы SVG, печать «Сохранить как PDF».
    Всё своё: схемы строятся по выбранным размерам, массы — из предварительного расчёта.
    Чего расчёт не определяет (узлы, армирование, профили) — «по проекту конструктора». */
@@ -3112,7 +3140,7 @@ function init3d(){
           gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 3.6)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
           plinth: $('v_plinth').checked ? 1 : 0, plinth_h: N('v_plinth_h', 0.6, 0, 2.5), plinth_w: N('v_plinth_w', 0.2, 0.12, 0.8), slab_mode: 'manual', slab_th: slab, slab_load: N('v_slabLoad', 1, 0.2, 15),
           annex: s.ext ? 1 : 0, annex_len: s.ext ? Math.min(s.extL, s.L - 1) : 0, annex_dep: s.ext ? s.extD : 0, annex_h: s.ext ? Math.min(Math.max(s.extH, annexFloors(s) > 1 ? annexFloors(s) * 3.2 : 0), s.H - 0.5) : 0, annex_floors: annexFloors(s), annex_shape: s.ext && s.extShape ? 1 : 0, annex_leg: s.ext && s.extShape ? Math.min(s.extLeg, 40) : 0, annex_leg_w: s.ext && s.extShape ? Math.min(s.extD, Math.min(s.extL, s.L - 1)) : 0, annex_load: N('v_annex_load', 0.5, 0.2, 15), mezz: s.mez ? 1 : 0, mezz_area: s.mez ? Math.min(s.mezL, s.L) * Math.min(s.mezW || s.W, s.W) : 0, mezz_load: N('v_mez_load', 400, 100, 3000),
-          wall_panel_thk: +s.wallThk || 0, col_profile: ($('v_colProf') || {}).value || '', rafter_profile: ($('v_rafProf') || {}).value || '', edge_profile: ($('v_edgeProf') || {}).value || '', no_slab: false, floor_type: s.slab ? 'monolith' : s.pag ? 'pag' : 'other', piles_per_column: s.piles ? s.pilesN : 0, no_foundation: s.piles ? true : false, pile_rate_includes_material: false, gamma_f: N('v_gamma', 1.2, 1, 1.6), soil_state: (V('v_soilState') === 'dense' || V('v_soilState') === 'loose') ? V('v_soilState') : '', bearing_depth: N('v_bearing', 0, 0, 30), slab_point_load: N('v_slab_lift', 0, 0, 40) * 9.81, slab_kbed: N('v_slab_kbed', 0, 0, 200) * 1000, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0, balcony_load: N('v_bal_load', 400, 100, 1500) }, { priceVisible: false });
+          wall_panel_thk: +s.wallThk || 0, col_profile: ($('v_colProf') || {}).value || '', rafter_profile: ($('v_rafProf') || {}).value || '', edge_profile: ($('v_edgeProf') || {}).value || '', no_slab: false, floor_type: s.slab ? 'monolith' : s.pag ? 'pag' : 'other', piles_per_column: s.piles ? s.pilesN : 0, no_foundation: s.piles ? true : false, pile_rate_includes_material: false, gamma_f: N('v_gamma', 1.2, 1, 1.6), soil_state: (V('v_soilState') === 'dense' || V('v_soilState') === 'loose') ? V('v_soilState') : '', bearing_depth: N('v_bearing', 0, 0, 30), slab_point_load: N('v_slab_lift', 0, 0, 40) * 9.81, slab_kbed: N('v_slab_kbed', 0, 0, 200) * 1000, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0, balcony_load: N('v_bal_load', 400, 100, 1500) }, RSKHangar.applyPrices({ rates: window.RSK_PUBLIC_RATES || {} }, { priceVisible: document.body.classList.contains('kpresult') }));
         const res = r && r.result ? JSON.parse(JSON.stringify(r.result)) : null;
         if (!res) throw 0;
         const bad = (res.envelope && res.envelope.wallNetM2 <= 0) ? 'Проёмы не помещаются в стены: уменьшите число ворот, дверей или окон.' : r.outOfTable || res.outOfTable ? 'Для таких размеров и нагрузок нужен расчёт конструктора: сечение выходит за таблицу.' : '';
