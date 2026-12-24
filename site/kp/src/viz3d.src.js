@@ -47,15 +47,15 @@ export function create(box) {
   scene.fog = new FogExp2(HORIZON, 0.0016);
   const hemi = new HemisphereLight(0xdde8f5, 0xd2b98e, 0.45); scene.add(hemi);
   const sun = new DirectionalLight(0xfff0d8, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(LOWQ ? 2048 : 4096, LOWQ ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
-  const grass = texture('grass'); grass.repeat.set(1 / 18, 1 / 18);
+  const grass = texture('grass'); grass.repeat.set(1 / 18, 1 / 18); const asphaltTex = texture('asphalt'); asphaltTex.repeat.set(1 / 5, 1 / 5);
   const groundMat = new MeshStandardMaterial({ color: 0x86a266, roughness: 1, map: grass }), soilMat = new MeshStandardMaterial({ color: 0xb09a78, roughness: 1, side: DoubleSide, map: texture('soil') });
   let studioOn = false, studio = !/[?&]world\b/.test(location.search), ground = null, pit = null, groundKey = '';
-  const studioDir = new Vector3(-0.8, 0.6, 0.25).normalize(), studioBg = new Color(0xcdd6dc), grassCol = new Color(0x86a266), studioCol = new Color(0x8f9ca5);
+  const studioDir = new Vector3(-0.8, 0.6, 0.25).normalize(), studioBg = new Color(0xe3e6e8), grassCol = new Color(0x86a266), studioCol = new Color(0xa9a9ab);
   function applyStudio() {
     studioOn = studio;
-    groundMat.color.copy(studio ? studioCol : grassCol); groundMat.map = studio ? null : grass; groundMat.needsUpdate = true;
-    scene.background = studio ? studioBg : sky.background; scene.fog.density = studio ? 0 : Math.min(0.0016, 0.6 / controls.maxDistance);
-    hemi.intensity = studio ? 0.3 : 0.45; scene.environmentIntensity = studio ? 0.6 : 0.7; sun.intensity = studio ? 3.4 : 3.1; sun.shadow.radius = studio ? 1.2 : 2; if (env) env.g.visible = !studio;
+    groundMat.color.copy(studio ? studioCol : grassCol); groundMat.map = studio ? asphaltTex : grass; groundMat.needsUpdate = true;
+    scene.background = studio ? studioBg : sky.background; if (studio) scene.fog.color.copy(studioBg); scene.fog.density = studio ? 0.0035 : Math.min(0.0016, 0.6 / controls.maxDistance);
+    hemi.intensity = studio ? 0.75 : 0.45; scene.environmentIntensity = studio ? 0.16 : 0.7; sun.intensity = studio ? 3.4 : 3.1; sun.shadow.radius = studio ? 4 : 2; hemi.color.set(studio ? 0xffffff : 0xcfe0ff); hemi.groundColor.set(studio ? 0x77746f : 0x6b5a3c); if (env) env.g.visible = !studio;
     if (model && cur) set(cur, { quiet: true }); ask();
   }
   let cutOn = false, cutTimer = 0;
@@ -122,9 +122,9 @@ export function create(box) {
   if (window.ResizeObserver) new ResizeObserver(size).observe(box); else addEventListener('resize', size);
 
   const inside = () => { if (!cur) return false; const p = camera.position; return Math.abs(p.x) < cur.L / 2 && Math.abs(p.z) < cur.W / 2 && p.y < cur.H + 1; };
-  const fit = s => { const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); const hv = Math.tan(camera.fov * Math.PI / 360), hh = hv * Math.max(0.3, camera.aspect || 1), dg = Math.hypot(s.L, s.W), spanH = s.L * 0.8 + s.W * 0.55, spanV = s.H * 1.3 + dg * 0.32;
+  const fit = s0 => { const ft = (model && model.foot) || null, zr = ft ? ft.z1 - ft.z0 - 2 : s0.W, xr = ft ? ft.x1 - ft.x0 - 6.6 : s0.L, s = Object.assign({}, s0, { L: Math.max(s0.L, xr), W: Math.max(s0.W, zr) }), cx = ft ? (ft.x0 + ft.x1) / 2 - 2.3 : 0, cz = ft ? (ft.z0 + ft.z1) / 2 : 0; const d = Math.max(s.L, s.W * 1.3, s.H * 2.2), asp = Math.max(0.3, camera.aspect || 1); const hv = Math.tan(camera.fov * Math.PI / 360), hh = hv * Math.max(0.3, camera.aspect || 1), dg = Math.hypot(s.L, s.W), spanH = s.L * 0.8 + s.W * 0.55, spanV = s.H * 1.3 + dg * 0.32;
     const dS = Math.max(spanH / (1.5 * hh), spanV / (1.5 * hv)) + dg * 0.3;
-    return { dist: studio ? dS : (d * 1.25 + 12) * Math.max(1, 1.5 / asp), target: new Vector3(0, s.H * 0.3, 0) }; };
+    return { dist: studio ? dS : (d * 1.25 + 12) * Math.max(1, 1.5 / asp), target: new Vector3(cx * 0.5, s.H * 0.3, cz) }; };
   function tweenCam(toPos, toTarget, ms) {
     const p0 = camera.position.clone(), t0 = controls.target.clone();
     if (anim) anim.stop();
@@ -133,7 +133,7 @@ export function create(box) {
   function setBounds(s) {
     const f = model.foot, fk = [s.L, s.W, s.ext ? model.eD : 0, cutOn].concat([f.x0, f.x1, f.z0, f.z1]).join();
     if (fk !== groundKey) { groundKey = fk; rebuildGround(f); }
-    controls.maxDistance = Math.max(s.L, s.W * 1.3, s.H * 2) * 3.5 + 30; scene.fog.density = studio ? 0 : Math.min(0.0016, 0.6 / controls.maxDistance);
+    controls.maxDistance = Math.max(s.L, s.W * 1.3, s.H * 2) * 3.5 + 30; scene.fog.density = studio ? 0.0035 : Math.min(0.0016, 0.6 / controls.maxDistance);
     const d = Math.max(s.L, s.W) * 0.8 + 10;
     const sd = studio ? studioDir : sunDir; sun.position.set(sd.x * d * 1.6, sd.y * d * 1.6, sd.z * d * 1.6); sun.target.position.set(0, 0, 0);
     const c = sun.shadow.camera; c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.near = 1; c.far = d * 5; c.updateProjectionMatrix();
@@ -208,7 +208,7 @@ export function create(box) {
     const prev = cur; cur = s; st.gatesOpen = gatesOpen;
     const was = model;
     model = buildModel(s, st);
-    scene.add(model.group); applyOpaque(); setBounds(s); if (studio && !studioOn) { studioOn = true; groundMat.color.copy(studioCol); groundMat.map = null; groundMat.needsUpdate = true; scene.background = studioBg; scene.fog.density = 0; hemi.intensity = 0.3; scene.environmentIntensity = 0.6; sun.intensity = 3.4; if (env) env.g.visible = false; } if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
+    scene.add(model.group); applyOpaque(); setBounds(s); if (studio && !studioOn) { applyStudio(); studioOn = true; groundMat.color.copy(studioCol); groundMat.map = asphaltTex; groundMat.needsUpdate = true; scene.background = studioBg; scene.fog.density = 0; hemi.intensity = 0.3; scene.environmentIntensity = 0.6; sun.intensity = 3.4; if (env) env.g.visible = false; } if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
     if (onCrane) { const a = model.crane && model.crane.userData.api; onCrane(!!a, !!(a && a.canLoad)); }
     if (opt.quiet) { if (was) { scene.remove(was.group); dispose(was); } refreshEdit(); ask(); return; }
     if (!prev) {   // первый показ: здание вырастает, камера подъезжает
