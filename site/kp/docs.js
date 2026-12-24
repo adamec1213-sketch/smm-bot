@@ -3,7 +3,7 @@
    Чего расчёт не определяет (узлы, армирование, профили) — «по проекту конструктора». */
 (function () {
   'use strict';
-  var DISC = 'Эскиз. Не для строительства, требуется проверка конструктором';
+  var DISC = function () { var t = 'Эскиз. Не для строительства, требуется проверка конструктором'; try { if (document.getElementById('a_ext') && document.getElementById('a_ext').checked) t += '. Итог без панелей и бетона пристроя'; } catch (e) {} return t; };
   var LET = 'АБВГДЕЖИКЛМНПРСТУ';
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
   var fmt = function (x, d) { return (x == null || !isFinite(x)) ? '—' : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: d == null ? 1 : d }); };
@@ -28,7 +28,7 @@
   function sheet(ctx, no, title, body) {
     var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" width="420mm" height="297mm" font-family="Montserrat,Arial,sans-serif">';
     o += '<rect x="0" y="0" width="420" height="297" fill="#fff"/>' + Rc(10, 10, 400, 277, { w: 0.7 });
-    o += T(210, 17, DISC, { a: 'middle', sz: 3.6, b: 1, fill: BORD });
+    o += T(210, 17, DISC(), { a: 'middle', sz: 3.6, b: 1, fill: BORD });
     o += body;
     var sx = 225, sy = 247;
     o += Rc(sx, sy, 185, 40, { w: 0.5 }) + Ln(sx, sy + 14, sx + 185, sy + 14, '#211F24', 0.35) + Ln(sx + 120, sy + 14, sx + 120, sy + 40, '#211F24', 0.35) + Ln(sx, sy + 27, sx + 120, sy + 27, '#211F24', 0.35);
@@ -36,7 +36,7 @@
     o += T(sx + 3, sy + 22, title, { sz: 4.2, b: 1 }) + T(sx + 3, sy + 34, ctx.doc, { sz: 3 });
     o += T(sx + 123, sy + 20, 'Лист ' + no + ' из ' + ctx.total, { sz: 3.4, b: 1 }) + T(sx + 123, sy + 27 + 5, ctx.date, { sz: 2.9 });
     o += T(sx + 123, sy + 8, 'РСК Групп', { sz: 4, b: 1, fill: GOLD }) + T(sx + 123, sy + 12.2, '+7 981 908-22-97, rsk-47@bk.ru', { sz: 2.4 });
-    o += T(sx + 3, sy + 38.5, DISC, { sz: 2.3, fill: BORD });
+    o += T(sx + 3, sy + 38.5, DISC(), { sz: 2.3, fill: BORD });
     return o + '</svg>';
   }
 

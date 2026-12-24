@@ -238,14 +238,14 @@ export function create(box) {
 
   // ---------- камера ----------
   function view(name) {
-    if (!cur) return; const f = fit(cur), L = cur.L, W = cur.W, H = cur.H;
+    if (!cur) return; const f = fit(cur), L = cur.L, W = cur.W, H = cur.H, ft = (model && model.foot) || {z0: -W / 2, z1: W / 2, x0: -L / 2, x1: L / 2}, zc = (ft.z0 + ft.z1) / 2, WW = Math.max(W, ft.z1 - ft.z0 - 2);
     if (name === 'out') { tweenCam(new Vector3(0.95, 0.55, 1).normalize().multiplyScalar(f.dist).add(f.target), f.target, 1000); return; }
-    if (name === 'top') { tweenCam(new Vector3(L * 0.04, f.dist * 0.95, W * 0.22), new Vector3(0, 0, 0), 1100); return; }
+    if (name === 'top') { tweenCam(new Vector3(L * 0.04, Math.max(f.dist * 0.95, (ft.z1 - ft.z0) / 2 / Math.tan(camera.fov * Math.PI / 360) * 1.2), W * 0.22 + zc), new Vector3(0, 0, zc), 1100); return; }
     if (name === 'gate') { tweenCam(new Vector3(L / 2 + Math.max(15, W * 1.05), 2.6, W * 0.02), new Vector3(L / 2, H * 0.32, 0), 1100); return; }
     const tf = Math.tan(camera.fov * Math.PI / 360), dd = (hw, hh) => Math.min(controls.maxDistance * 0.9, Math.max(hh / tf, hw / (tf * Math.max(0.3, camera.aspect))) * 1.15 + 4);
-    if (name === 'front') { tweenCam(new Vector3(0, H * 0.5, W / 2 + dd(L / 2, H * 0.7)), new Vector3(0, H * 0.45, 0), 1100); return; }
+    if (name === 'front') { tweenCam(new Vector3(0, H * 0.5, ft.z1 + dd(L / 2, H * 0.7) * (ft.z1 > W / 2 + 1.5 ? 0.9 : 1)), new Vector3(0, H * 0.45, 0), 1100); return; }
     if (name === 'end') { tweenCam(new Vector3(L / 2 + dd(W / 2, H * 0.7), H * 0.5, 0), new Vector3(0, H * 0.45, 0), 1100); return; }
-    if (name === 'plan') { tweenCam(new Vector3(0, f.dist * 1.05, 0.001), new Vector3(0, 0, 0), 1100); return; }
+    if (name === 'plan') { tweenCam(new Vector3(0, Math.max(f.dist * 1.05, (ft.z1 - ft.z0) / 2 / Math.tan(camera.fov * Math.PI / 360) * 1.2), zc + 0.001), new Vector3(0, 0, zc), 1100); return; }
     if (name === 'side') { tweenCam(new Vector3(L * 0.1, Math.min(4, H * 0.6), W / 2 + Math.min(L * 1.0 + 8, 160)), new Vector3(0, H * 0.4, W / 2), 1100); return; }
   }
   function enter() { if (!cur) return; const x0 = -cur.L / 2 + Math.min(5, cur.L * 0.2), eye = Math.min(1.7, cur.H - 1); let az = model ? model.aisleZ : 0; if (cur.nsp > 1 && !az) az = -cur.W / 2 + cur.W * 0.5 / Math.min(8, cur.nsp);
