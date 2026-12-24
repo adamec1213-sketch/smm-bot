@@ -15,9 +15,12 @@ const svg = $('viz_svg'), caps = $('viz_caps'), areaEl = $('viz_area');
     const f = (n, u) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' ' + u;
     const cell = (k, val) => { const c = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = val; c.append(a, b); return c; };
     el.textContent = '';
-    el.append(cell('Металл', f(d.metalT, 'т')), cell('Металл, кг/м²', f(d.steel && d.steel.kgPerM2, 'кг/м²')), cell('Панели', f(d.panelsM2, 'м²')), cell('Бетон', f(d.concreteM3, 'м³')), cell('Цена', d.priceRub == null ? 'уточняется' : d.priceVisible === true ? f(d.priceRub, '₽') : 'после ввода контактов'));
-    { const raw = window.__lastCalc && window.__lastCalc.raw; if (raw && raw.column_profile) { const w = document.createElement('div'); w.className = 'v3prof'; const weld = d.profileSource === 'welded_fallback' || d.weldedFallback === true;
-      w.textContent = 'Предварительный подбор: колонна ' + raw.column_profile + ', ригель ' + raw.rafter_profile + (weld ? '. ' + (d.profileNote || 'Сварной аналог, требует подтверждения конструктором') + '.' : '. Подтверждает конструктор.'); el.append(w); } }
+    el.append(cell('Металл', f(d.metalT, 'т')), cell('Металл, кг/м²', f(d.steel && d.steel.kgPerM2, 'кг/м²')), cell('Панели', f(d.panelsM2, 'м²')), cell('Бетон плиты', f(d.concrete && d.concrete.slabM3, 'м³')), cell('Бетон цоколя', f(d.concrete && d.concrete.plinthM3, 'м³')), cell('Бетон фундаментов', f(d.concrete && d.concrete.foundationM3, 'м³')), cell('Арматура фундаментов', f(d.concrete && d.concrete.foundationRebarT, 'т')), cell('Бетон всего', f(d.concreteM3, 'м³')), cell('Цена', d.priceRub == null ? 'уточняется' : d.priceVisible === true ? f(d.priceRub, '₽') : 'после ввода контактов'));
+    { const pc = d.profileCheck || [], raw = window.__lastCalc && window.__lastCalc.raw;
+      if (pc.length || (raw && raw.column_profile)) { const w = document.createElement('div'); w.className = 'v3prof'; const parts = [];
+        const one = (name, prof, chk) => { let t = name + ' ' + prof; if (/сварн/i.test(prof)) t += ' (сварной аналог, требует подтверждения конструктором)'; if (chk && chk.ok === false) t += ' — выбранный профиль не проходит (' + (chk.reasons || []).join(', ') + '), расчёт подобрал ' + chk.auto; return t; };
+        if (pc.length) pc.forEach(c => parts.push(one(c.element, c.profile, c))); else { parts.push(one('колонна', raw.column_profile)); parts.push(one('ригель', raw.rafter_profile)); }
+        w.textContent = 'Профили (предварительно): ' + parts.join('; ') + '. Подтверждает конструктор.'; el.append(w); } }
     if (d.slabNote) { const w2 = document.createElement('div'); w2.className = 'v3prof'; w2.textContent = d.slabNote; el.append(w2); }
     if (d.designerRequired && d.designerNote) { const w3 = document.createElement('div'); w3.className = 'v3prof'; w3.textContent = d.designerNote; el.append(w3); }
     if (d.warning) { const w = document.createElement('div'); w.className = 'v3warn'; w.textContent = d.warning; el.append(w); }
@@ -276,6 +279,7 @@ function go(){
   $('a_craneT_box').classList.toggle('hidden', $('a_crane').value === 'none');
   const s = readState();
   chips(s);
+  areaEl.textContent = Math.round(s.L * s.W).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
   if (ctl3d) { ctl3d.set(s); return; }
   if (!cur) { cur = Object.assign({}, s, { H: 0.4, W: s.W * 0.6, L: s.L * 0.6, gates: 0, doors: 0, win: 0, slab: 0, pag: 0, piles: 0, mono: 0 }); }
   next = s;
@@ -306,7 +310,7 @@ function init3d(){
     const stage = $('viz3d'); let c = null;
     try { c = RSKViz3D.create(stage); } catch (e) { c = null; }
     if (!c) return;
-    ctl3d = c; window.RSKViz = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; { const setTop = () => { const st = stage.getBoundingClientRect(), bx = box.getBoundingClientRect(); box.style.setProperty('--ovtop', Math.round(st.top - bx.top + 10) + 'px'); }; setTop(); if (window.ResizeObserver) new ResizeObserver(setTop).observe(box); window.addEventListener('resize', setTop); } $('v3hint').hidden = false;
+    ctl3d = c; window.RSKViz = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; { const setTop = () => { const st = stage.getBoundingClientRect(), bx = box.getBoundingClientRect(); box.style.setProperty('--ovtop', Math.round(st.top - bx.top + box.scrollTop + 10) + 'px'); }; setTop(); if (window.ResizeObserver) { const ro = new ResizeObserver(setTop); ro.observe(box); ro.observe($('v3bar')); } window.addEventListener('resize', setTop); } $('v3hint').hidden = false;
     const note = $('v3note'), setNote = t => { note.textContent = t || ''; note.hidden = !t; };
     c.onCrane((has, canLoad) => { $('v3rowc').hidden = !has; $('v3grab').hidden = !has || !canLoad; });
     c.onInfo(m => { if (m === 'cut:on' || m === 'cut:off') { const b = document.querySelector('[data-a="cut"]'); if (b) { b.classList.toggle('on', m === 'cut:on'); b.textContent = m === 'cut:on' ? 'Убрать разрез' : 'Фундамент в разрезе'; } } else setNote(m); });
@@ -352,13 +356,13 @@ function init3d(){
           frost_depth: N('v_frost', 1.4, 0, 4), soil: V('v_soil'), soil_R: N('v_soilR', 0, 0, 1500), groundwater: V('v_gw'), heave: V('v_heave'),
           gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 3.6)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
           plinth: $('v_plinth').checked ? 1 : 0, plinth_h: N('v_plinth_h', 0.6, 0, 2.5), plinth_w: N('v_plinth_w', 0.2, 0.12, 0.8), slab_mode: 'manual', slab_th: slab, slab_load: N('v_slabLoad', 1, 0.2, 15),
-          annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, annex_load: N('v_annex_load', 0.5, 0.2, 15), mezz: s.mez ? 1 : 0, mezz_area: s.mez ? s.mezL * (s.mezW || s.W) : 0, mezz_load: N('v_mez_load', 400, 100, 3000),
-          wall_panel_thk: +s.wallThk || 0, slab_point_load: N('v_slab_lift', 0, 0, 40) * 9.81, slab_kbed: N('v_slab_kbed', 0, 0, 200) * 1000, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0, balcony_load: N('v_bal_load', 400, 100, 1500) }, { priceVisible: false });
+          annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, annex_load: N('v_annex_load', 0.5, 0.2, 15), mezz: s.mez ? 1 : 0, mezz_area: s.mez ? Math.min(s.mezL, s.L) * Math.min(s.mezW || s.W, s.W) : 0, mezz_load: N('v_mez_load', 400, 100, 3000),
+          wall_panel_thk: +s.wallThk || 0, col_profile: ($('v_colProf') || {}).value || '', rafter_profile: ($('v_rafProf') || {}).value || '', edge_profile: ($('v_edgeProf') || {}).value || '', slab_point_load: N('v_slab_lift', 0, 0, 40) * 9.81, slab_kbed: N('v_slab_kbed', 0, 0, 200) * 1000, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0, balcony_load: N('v_bal_load', 400, 100, 1500) }, { priceVisible: false });
         const res = r && r.result ? JSON.parse(JSON.stringify(r.result)) : null;
         if (!res) throw 0;
         const bad = (res.envelope && res.envelope.wallNetM2 <= 0) ? 'Проёмы не помещаются в стены: уменьшите число ворот, дверей или окон.' : r.outOfTable || res.outOfTable ? 'Для таких размеров и нагрузок нужен расчёт конструктора: сечение выходит за таблицу.' : '';
         if (bad) { res.metalT = null; res.panelsM2 = null; res.concreteM3 = null; res.steel = null; res.envelope = null; res.concrete = null; res.warning = bad; }
-        else if (s.piles && res.concrete) { res.concreteM3 = (res.concreteM3 || 0) - (res.concrete.foundationM3 || 0); res.concrete.foundationM3 = null; res.foundations = { type: 'винтовые сваи (объём уточняется)' }; }
+        else if (s.piles && res.concrete) { res.concreteM3 = (res.concreteM3 || 0) - (res.concrete.foundationM3 || 0); res.concrete.foundationM3 = null; res.concrete.foundationRebarT = null; res.foundations = { type: 'винтовые сваи (объём уточняется)' }; }
         window.__lastCalc = { result: res, raw: r.raw }; window.RSKCalcResult(res);
       } catch (e) { window.__lastCalc = null; window.RSKCalcResult(null); }
     };
@@ -387,6 +391,9 @@ function init3d(){
     const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
     const bar = $('v3bar'); if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
       if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs && window.RSKDocsData) window.RSKDocs.run(a, window.RSKDocsData()); else setNote('Документы строятся вместе с 3D-моделью: откройте страницу в браузере с поддержкой WebGL.'); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
+    document.addEventListener('click', e => { document.querySelectorAll('.v3menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
+    document.querySelectorAll('.v3menu').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.v3menu[open]').forEach(o => { if (o !== d) o.removeAttribute('open'); }); }));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.v3menu[open]').forEach(d => d.removeAttribute('open')); });
     const vf = $('v3file'); if (vf) vf.addEventListener('change', () => { if (vf.files[0]) RSKConfig.load(vf.files[0]); vf.value = ''; });
     // Отчёт PDF: открывается окно печати, «Сохранить как PDF». Цены только при priceVisible === true.
     window.RSKDocsData = () => { runCalc(); const g = window.RSKViz && RSKViz.geometry ? RSKViz.geometry() : null; const sel = id => (($(id) || {}).value); return { s: readState(), calc: window.__lastCalc, geo: g, f: { step: numv('v_frame', 6, 3, 18), cross: numv('v_cross', 12, 3, 24), slope: numv('v_slope', 10, 0, 25), roof: sel('v_roofType') || 'gable', purlin: parseFloat(sel('v_purlinStep')) || 3, snow: numv('v_snow', 1.5, 0.5, 8), wind: numv('v_wind', 0.3, 0.1, 3), steel: sel('v_steel') || 'S245', mezLoad: numv('v_mez_load', 400, 100, 3000), plinth: $('v_plinth').checked ? numv('v_plinth_h', 0.6, 0, 2.5) : 0, plinthW: numv('v_plinth_w', 0.2, 0.12, 0.8), frost: numv('v_frost', 1.4, 0, 4), floorLoad: numv('v_slabLoad', 1, 0.2, 15) } }; };

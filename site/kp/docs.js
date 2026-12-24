@@ -48,11 +48,11 @@
     g.n = Math.max(1, Math.min(8, Math.round(s.W / (f.cross || 12)))); g.sp = s.W / g.n;
     g.nF = Math.max(1, Math.round(s.L / f.step)); g.fs = s.L / g.nF;
     g.rise = g.roof === 'gable' ? g.W / 2 * g.t : (g.roof === 'mono' ? g.W * g.t : 0);
-    g.rz = (g.roof === 'gable' || g.roof === 'mono') ? [0, g.W] : g.az; g.rn = g.rz.length - 1;
     g.hAt = function (z) { return g.roof === 'mono' ? g.H + g.rise * z / g.W : (g.roof === 'gable' ? g.H + Math.min(z, g.W - z) * g.t : g.H); };
     g.ridgeH = g.H + g.rise;
     g.ax = []; for (var i = 0; i <= g.nF; i++) g.ax.push(i * g.fs);
     g.az = []; for (var j = 0; j <= g.n; j++) g.az.push(j * g.sp);
+    g.rz = (g.roof === 'gable' || g.roof === 'mono') ? [0, g.W] : g.az; g.rn = g.rz.length - 1;
     g.cols = (g.n + 1) * (g.nF + 1);
     g.items = ((D.geo && D.geo.items) || []).concat((D.geo && D.geo.wins) || []);
     g.raw = D.calc && D.calc.result;
@@ -163,26 +163,33 @@
 
   /* группы металла: общая основа для КМ и КМД */
   function kmGroups(D, g) {
-    var raw = D.calc && D.calc.raw, sp = (raw && raw.steel_parts) || (g.raw && g.raw.steelParts) || null, st = g.raw && g.raw.steel, rows = [], tot = 0;
-    var m = function (k) { return sp && sp[k] != null ? sp[k] : 0; };
-    var rw = raw || {}, weld = !!(g.raw && (g.raw.profileSource === 'welded_fallback' || g.raw.weldedFallback)), tail = weld ? ' (сварной аналог, требует подтверждения конструктором)' : ' (предварительно, подтверждает конструктор)';
-    var colH = rw.column_profile ? rw.column_profile + tail + '; ' : (st ? 'сечение, высота ' + fmt(st.columnSectionH, 0) + ' мм, ' : ''), rafH = rw.rafter_profile ? rw.rafter_profile + tail + '; ' : (st ? 'сечение, высота ' + fmt(st.rafterSectionH, 0) + ' мм, ' : '');
-    var frames = m('frames'), nCol = g.cols, nRaf = (g.nF + 1) * (g.roof === 'gable' ? 2 : (g.roof === 'mono' ? 1 : g.n)), lCol = D.s.H + g.rise / 2, lRaf = (g.roof === 'flat' ? g.sp : g.W / (g.roof === 'gable' ? 2 : 1)) / g.cos;
-    var tl = nCol * lCol + nRaf * lRaf, add = function (mark, name, prof, cnt, len, kg) { rows.push({ mark: mark, name: name, profile: prof, cnt: cnt, len: len, kg: kg }); tot += kg; };
-    add('К1,К2', 'Колонны рам', colH + (rw.column_profile ? '' : BYC), nCol, lCol, frames * nCol * lCol / tl);
-    add('Р1', 'Ригели рам', rafH + (rw.rafter_profile ? '' : BYC), nRaf, lRaf, frames * nRaf * lRaf / tl);
-    var pr = g.roof === 'gable' ? 2 : 1, perSlope = Math.max(2, Math.round(g.W / (g.roof === 'gable' ? 2 : 1) / g.cos / Math.max(1, D.f.purlin)) + 1);
+    var raw = D.calc && D.calc.raw, sp = (raw && raw.steel_parts) || {}, res = g.raw || {}, kmd = res.kmd, pc = res.profileCheck || [], rows = [], tot = 0;
+    var m = function (k) { return sp[k] != null ? sp[k] : 0; };
+    var weldTail = function (p) { return /сварн/i.test(p || '') ? ' (сварной аналог, требует подтверждения конструктором)' : ''; };
+    var add = function (mark, name, prof, cnt, len, kg) { rows.push({ mark: mark, name: name, profile: prof, cnt: cnt, len: len, kg: kg }); tot += kg; };
+    var chk = function (el) { var c = pc.filter(function (q) { return q.element === el; })[0]; return c && c.ok === false ? ' [не проходит, подобран ' + c.auto + ']' : ''; };
+    var used = 0;
+    if (kmd && kmd.columns) {
+      kmd.columns.forEach(function (q, i) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add(i === 0 ? 'К1' : 'К' + (i + 1), 'Колонны (' + q.role + ')', q.profile + weldTail(q.profile) + chk('колонна'), q.count, q.length_m, kg); });
+      (kmd.rafters || []).forEach(function (q) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add('Р1', 'Ригели рам', q.profile + weldTail(q.profile) + chk('ригель'), q.count, q.length_m, kg); });
+      (kmd.edge_beams || []).forEach(function (q) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add('Б1', 'Краевые балки', q.profile + weldTail(q.profile), q.count, q.length_m, kg); });
+      (kmd.end_posts || []).forEach(function (q) { var kg = q.count * q.length_m * q.kg_per_m; used += kg; add('Ф1', 'Стойки фахверка торцов', q.profile + weldTail(q.profile), q.count, q.length_m, kg); });
+    } else {
+      var rw = res, st = res.steel, colP = raw && raw.column_profile, rafP = raw && raw.rafter_profile;
+      var nCol = g.cols, nRaf = (g.nF + 1) * (g.roof === 'gable' ? 2 : (g.roof === 'mono' ? 1 : g.n)), lCol = D.s.H + g.rise / 2, lRaf = (g.roof === 'flat' ? g.sp : g.W / (g.roof === 'gable' ? 2 : 1)) / g.cos;
+      add('К1,К2', 'Колонны рам', (colP ? colP + weldTail(colP) : (st ? 'сечение, высота ' + fmt(st.columnSectionH, 0) + ' мм' : BYC)), nCol, lCol, m('columns'));
+      add('Р1', 'Ригели рам', (rafP ? rafP + weldTail(rafP) : (st ? 'сечение, высота ' + fmt(st.rafterSectionH, 0) + ' мм' : BYC)), nRaf, lRaf, m('rafters')); used = m('columns') + m('rafters');
+      add('Б1', 'Краевые балки', BYC, null, null, m('edge_beams')); add('Ф1', 'Стойки фахверка торцов', BYC, null, null, m('end_posts')); used += m('edge_beams') + m('end_posts');
+    }
+    var pr = g.roof === 'gable' ? 2 : 1, perSlope = Math.max(2, Math.round(g.W / (g.roof === 'gable' ? 2 : 1) / g.cos / Math.max(1, D.f.purlin)) + 1), gr = Math.max(1, Math.floor(D.s.H / 1.5));
     add('П1', 'Прогоны кровли', BYC, pr * perSlope, D.s.L, m('purlins'));
-    var gr = Math.max(1, Math.floor(D.s.H / 1.5));
-    add('Г1', 'Прогоны (ригели) стен', BYC, gr * 2, D.s.L, m('girts') * (D.s.L / (D.s.L + D.s.W)) );
+    add('Г1', 'Прогоны (ригели) стен', BYC, gr * 2, D.s.L, m('girts') * (D.s.L / (D.s.L + D.s.W)));
     add('Г2', 'Прогоны торцевых стен', BYC, gr * 2, D.s.W, m('girts') * (D.s.W / (D.s.L + D.s.W)));
-    add('Ф1', 'Стойки фахверка торцов', BYC, 2 * Math.max(Math.ceil(D.s.W / 6) - 1, 0), D.s.H, m('end_posts'));
-    add('Б1', 'Обвязочные балки', BYC, null, null, m('edge_beams'));
     add('С1', 'Связи', BYC, null, null, m('braces'));
     add('Пр1', 'Обрамление проёмов', BYC, null, null, m('opening_frames'));
     if (D.s.crane !== 'none') add('КБ1', 'Подкрановые балки', BYC, null, null, m('crane'));
-    var rawT = g.raw && g.raw.metalT != null ? g.raw.metalT * 1000 : null; if (rawT != null && rawT - tot > 1) add('Доп.', 'Антресоль, этажи, пристройка, балкон', BYC, null, null, rawT - tot);
-    return { rows: rows, total: tot, nCol: nCol, nRaf: nRaf, lCol: lCol, lRaf: lRaf };
+    var ex = m('floors') + m('annex') + m('mezz') + m('balcony'); if (ex > 1) add('Доп.', 'Этажи, пристройка, антресоль, балкон', BYC, null, null, ex);
+    return { rows: rows, total: tot };
   }
 
   /* ---------- листы АР ---------- */
@@ -312,8 +319,7 @@
     if (kind !== 'ar' && kind !== 'kzh' && kind !== 'mez' && !ok) { note('Документ недоступен: ' + ((D.calc && D.calc.result && D.calc.result.warning) || 'расчёт ещё не готов, подождите секунду.')); return; }
     if (kind === 'mez' && !D.s.mez) { note('Антресоль не включена в разделе 4.'); return; }
     var names = { km: 'КМ', ar: 'АР', kzh: 'КЖ', mez: 'Проект антресоли', kmd: 'КМД' }, sheets;
-    if (kind === 'kmdx') return kmdExcel(D);
-    if (kind === 'kmd') return printDoc('КМД — перечень деталей', kmdHtml(D), true);
+    try { if (kind === 'kmdx') return kmdExcel(D); if (kind === 'kmd') return printDoc('КМД — перечень деталей', kmdHtml(D), true); } catch (e) { note('Не удалось построить КМД: ' + (e && e.message)); return; }
     var fn = { km: kmSheets, ar: arSheets, kzh: kzhSheets, mez: mezSheets }[kind];
     try { var tmp = fn(D, ctxOf(D, names[kind], 1)); sheets = fn(D, ctxOf(D, names[kind], tmp.length)); } catch (e) { note('Не удалось построить документ: ' + (e && e.message)); return; }
     var ctx = ctxOf(D, names[kind] + ' (эскиз)', sheets.length);
