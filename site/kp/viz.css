@@ -126,3 +126,9 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
 @media(min-width:1020px){#form select{font-size:13px;padding-right:26px}}
 #viz.full .v3ovl{position:static;max-width:none}
 @media(max-width:699px){.kpviz .v3calc>div:nth-child(n+3){display:none}.kpviz .v3calc{grid-template-columns:repeat(2,1fr);margin-bottom:2px}}
+
+@media(min-width:1020px) and (hover:none){.kpviz .v3full{top:auto!important;bottom:14px;right:14px}}
+.v3calc>div{min-width:0}
+@media(max-width:1019px){.v3calc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v3menu:nth-of-type(2) .v3pop{right:0;left:auto}
+#viz.full .v3pop{bottom:130px}

@@ -154,6 +154,21 @@
     }
     return {m3: tot, piles: piles, R: R};
   }
+  function siteSlabSpec(p, area, th) {
+    var soil = String(p.soil || ''), state = String(p.soil_state || ''), gw = String(p.groundwater || ''), base = th;
+    if (soil === 'peat') base -= 60; else if (soil === 'fill' || state === 'loose') base -= 30;
+    var T = {120:[100,150,10,200,1],150:[100,150,10,200,1],180:[120,180,12,200,2],220:[150,200,12,150,2],260:[180,250,14,150,2],300:[200,300,16,150,2],350:[220,320,16,125,2]};
+    var key = 120, bd = 1e9; Object.keys(T).forEach(function (k) { var dd = Math.abs(+k - base); if (dd < bd) { bd = dd; key = +k; } });
+    var r = T[key], sand = r[0], grav = r[1], d = r[2], sp = r[3], lay = r[4];
+    if (soil === 'peat') { sand += 80; grav += 80; } else if (soil === 'fill' || state === 'loose') { sand += 50; grav += 50; }
+    if (gw === 'lt1') grav += 50;
+    sand = Math.min(sand, 400); grav = Math.min(grav, 500);
+    if (p.slab_mode === 'manual') { sand = num(p.sand_thickness, sand); grav = num(p.gravel_thickness, grav); if (th >= 200) { d = 12; sp = 150; lay = 2; } else { d = 10; sp = 200; lay = 1; } }
+    var xps = num(p.slab_xps, 50);
+    return {sand_mm:sand, gravel_mm:grav, sand_m3:area * sand / 1000 * 1.15, gravel_m3:area * grav / 1000 * 1.12, xps_m2:area, xps_m3:area * xps / 1000,
+      rebar_kg:area * (2 / (sp / 1000)) * (d * d / 162) * lay * 1.05, rebar:'Ø' + d + '/' + sp + ', ' + lay + ' сетк.',
+      note:'Таблица образца; подушки и армирование при ступени 150 мм и в ручном режиме приняты по умолчанию, требует подтверждения'};
+  }
   function sz(s, d) { var m = String(s).toLowerCase().replace('х', 'x').split('x'); var a = parseFloat(m[0]), b = parseFloat(m[1]); return (isNaN(a) || isNaN(b)) ? d : a * b; }
   function calc(p, opts) {
     opts = opts || {};
@@ -223,7 +238,7 @@
     var plinth = p.plinth ? Math.max(0, 2 * (L + B) * plH - cut) * num(p.plinth_w, 0.3) : 0;
     var nsp = Math.max(1, Math.floor(L / step + 0.5)), sf = siteFoundations(p, L, B, n, nsp + 1, L / nsp, massT, h), foundEngineer = fnd.found_m3;
     var res = {n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
-      slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3', piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
+      slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, needs_confirmation:(['rock','gravel','sand_coarse','sandy_loam'].indexOf(String(p.soil || '')) >= 0 && num(p.soil_R) <= 0 ? ['расчётное сопротивление грунта (таблица для этого грунта не подтверждена выборкой)'] : []).concat(sf.piles > 0 ? ['диаметр и длина свай'] : []), slab_spec:siteSlabSpec(p, area, th), found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3', piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
       column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / area, out_of_table:s.bad, designer_required:need, kmd:kmd, profile_check:pcheck, welded_fallback:(P[s.ic].n==='сварной'||P[s.ir].n==='сварной')};
     return {raw: res, result: toResult(res, opts)};
   }
@@ -245,7 +260,7 @@
       priceRub: anyRate ? Math.round(sum) : null, priceVisible: !!opts.priceVisible && anyRate, priceIncomplete: pending.length > 0, priceItems: list, pendingItems: pending,
       steel: {massT: round(r.mass_t, 2), kgPerM2: round(r.steel_kg_m2, 1), spans: r.spans, columnSectionH: r.column_h, rafterSectionH: r.rafter_h},
       envelope: {wallGrossM2: round(r.wall_gross, 0), wallNetM2: round(r.wall_net, 0), roofM2: round(r.roof_area, 0), openingsM2: round(r.open_area, 1), openingsCount: r.open_count},
-      concrete: {slabM3: round(r.slab_m3, 1), slabMm: r.slab_mm, plinthM3: round(r.plinth_m3, 1), foundationM3: round(r.found_m3, 1), foundationEngineerM3: round(r.found_engineer_m3, 1), foundationNote: r.found_note, totalM3: round(r.slab_m3 + r.plinth_m3 + r.found_m3, 1), foundationRebarT: round(r.found_rebar_kg / 1000, 2)},
+      concrete: {slabM3: round(r.slab_m3, 1), slabMm: r.slab_mm, plinthM3: round(r.plinth_m3, 1), foundationM3: round(r.found_m3, 1), foundationEngineerM3: round(r.found_engineer_m3, 1), foundationNote: r.found_note, slabSpec: r.slab_spec, needsConfirmation: r.needs_confirmation, totalM3: round(r.slab_m3 + r.plinth_m3 + r.found_m3, 1), foundationRebarT: round(r.found_rebar_kg / 1000, 2)},
       foundations: {type: r.piled ? 'свайные с ростверком' : 'отдельные', piles: r.piles, soilRkPa: r.R, upliftKnPerColumn: round(r.uplift_kN, 0)},
       preliminary: true, warning: 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.', outOfTable: r.out_of_table, designerRequired: r.designer_required, kmd: r.kmd, profileCheck: r.profile_check, weldedFallback: r.welded_fallback, profileSource: r.welded_fallback ? 'welded_fallback' : 'gost', profileNote: r.welded_fallback ? 'сварной аналог, требует подтверждения конструктором' : '', slabNote: 'Предварительно, не расчёт по СП: толщина и армирование уточняются расчётом по СП с нагрузками от стеллажей/погрузчиков и коэффициентом постели', designerNote: r.designer_required.length ? 'Нужен расчёт конструктора: ' + r.designer_required.join(', ') : '' };
   }
