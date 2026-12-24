@@ -315,7 +315,7 @@ function init3d(){
     const stage = $('viz3d'); let c = null;
     try { c = RSKViz3D.create(stage); } catch (e) { c = null; }
     if (!c) return;
-    ctl3d = c; window.RSKViz = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; { const setTop = () => { const st = stage.getBoundingClientRect(), bx = box.getBoundingClientRect(); box.style.setProperty('--ovtop', Math.round(st.top - bx.top + box.scrollTop + 10) + 'px'); }; setTop(); if (window.ResizeObserver) { const ro = new ResizeObserver(setTop); ro.observe(box); ro.observe($('v3bar')); } window.addEventListener('resize', setTop); } $('v3hint').hidden = false;
+    ctl3d = c; window.RSKViz = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; { const kp = $('kpplates'); if (kp) kp.hidden = false; } { const setTop = () => { const st = stage.getBoundingClientRect(), bx = box.getBoundingClientRect(); box.style.setProperty('--ovtop', Math.round(st.top - bx.top + box.scrollTop + 10) + 'px'); }; setTop(); if (window.ResizeObserver) { const ro = new ResizeObserver(setTop); ro.observe(box); ro.observe($('v3bar')); } window.addEventListener('resize', setTop); } $('v3hint').hidden = false;
     const note = $('v3note'), setNote = t => { note.textContent = t || ''; note.hidden = !t; };
     c.onCrane((has, canLoad) => { $('v3rowc').hidden = !has; $('v3grab').hidden = !has || !canLoad; });
     c.onInfo(m => { if (m === 'cut:on' || m === 'cut:off') { const b = document.querySelector('[data-a="cut"]'); if (b) { b.classList.toggle('on', m === 'cut:on'); b.textContent = m === 'cut:on' ? 'Убрать разрез' : 'Фундамент в разрезе'; } } else setNote(m); });
@@ -336,7 +336,7 @@ function init3d(){
       b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} c.craneHold(cmd, true); });
       ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(ev => b.addEventListener(ev, off));
       b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) c.craneHold(cmd, true); } }); b.addEventListener('keyup', off); });
-    $('v3bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+    const onBar1 = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
       if (a === 'out') c.outside(); else if (a === 'in') c.enter(); else if (a === 'top' || a === 'gate' || a === 'side' || a === 'front' || a === 'end' || a === 'plan') c.view(a);
       else if (a === 'frame' || a === 'axes' || a === 'marks' || a === 'nodes') b.classList.toggle('on', c.toggleDraft(a));
       else if (a === 'cut') { const o = c.toggleCut(); b.classList.toggle('on', o); b.textContent = o ? 'Убрать разрез' : 'Фундамент в разрезе'; }
@@ -347,7 +347,8 @@ function init3d(){
       else if (a === 'pdir') { const o = c.setPanelDir(!b.classList.contains('on')); b.classList.toggle('on', o); b.textContent = o ? 'Панели: горизонтально' : 'Панели: вертикально'; }
       else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
       else if (a === 'crane') c.demoCrane();
-      else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
+      else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } };
+    ['v3bar', 'kpplates'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', onBar1); });
     if (typeof PANEL_OPTS !== 'undefined') ['v_roof', 'v_trim'].forEach(id => { const el = $(id); PANEL_OPTS.colors.forEach(c => { const o = document.createElement('option'); o.value = c[0]; o.textContent = 'RAL ' + c[0] + ' — ' + c[1]; el.appendChild(o); }); });
     { const PS = {rsk: [7024, 7024, ''], grey: [7004, 7004, 7024], green: [6005, 6005, 9003], sand: [1014, 8017, 8017]}, pe = $('v_preset'); if (pe) ['a_ral', 'v_roof', 'v_trim'].forEach(id => { const el = $(id); if (el) el.addEventListener('change', e => { if (e.isTrusted) pe.value = ''; }); });
     if (pe) pe.addEventListener('change', () => { const p = PS[pe.value]; if (!p) return; [['a_ral', p[0]], ['v_roof', p[1]], ['v_trim', p[2]]].forEach(([id, val]) => { const el = $(id); if (!el) return; if (val === '' || [...el.options].some(o => String(o.value) === String(val))) { el.value = String(val); el.dispatchEvent(new Event('change', {bubbles: true})); } }); }); }
@@ -397,8 +398,10 @@ function init3d(){
       load(file) { const fr = new FileReader(); fr.onload = () => { if (goCfg(String(fr.result))) setTimeout(record, 900); else setNote('Файл не подошёл: это не сохранённая конфигурация.'); }; fr.readAsText(file); } };
     const mzb = () => { const b = $('v3btnmez'); if (b) b.disabled = !$('v_mez').checked; }; pane.addEventListener('change', mzb); mzb();
     const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
-    const bar = $('v3bar'); if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
-      if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs && window.RSKDocsData) window.RSKDocs.run(a, window.RSKDocsData()); else setNote('Документы строятся вместе с 3D-моделью: откройте страницу в браузере с поддержкой WebGL.'); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
+    const onBar2 = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
+      if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs && window.RSKDocsData) window.RSKDocs.run(a, window.RSKDocsData()); else setNote('Документы строятся вместе с 3D-моделью: откройте страницу в браузере с поддержкой WebGL.'); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); };
+    ['v3bar', 'kpplates'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', onBar2); });
+    { const pg = $('plgo'); if (pg) pg.addEventListener('click', () => { const g = $('c_name') || $('go'); if (g) { g.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => g.focus({preventScroll: true}), 500); } }); }
     document.addEventListener('click', e => { document.querySelectorAll('.v3menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
     document.querySelectorAll('.v3menu').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.v3menu[open]').forEach(o => { if (o !== d) o.removeAttribute('open'); }); }));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { const op = document.querySelectorAll('.v3menu[open]'); if (op.length) { op.forEach(d => d.removeAttribute('open')); e.stopImmediatePropagation(); } } }, true);

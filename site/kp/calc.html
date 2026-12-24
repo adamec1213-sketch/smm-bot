@@ -1,4 +1,16 @@
 <div id="form">
+  <div class="kpplates" id="kpplates" hidden aria-label="Действия с моделью и документы">
+    <button type="button" class="pl ghost" data-a="undo" id="v3undo" disabled>↶ Назад</button><button type="button" class="pl ghost" data-a="redo" id="v3redo" disabled>↷ Вперёд</button>
+    <button type="button" class="pl" data-a="save">Сохранить конфигурацию</button><button type="button" class="pl" data-a="load">Загрузить конфигурацию</button>
+    <button type="button" class="pl gold" data-a="km">Скачать КМ</button><button type="button" class="pl gold" data-a="ar">Скачать АР</button><button type="button" class="pl gold" data-a="kzh">Скачать КЖ</button><button type="button" class="pl gold" data-a="mez" id="v3btnmez" disabled>Проект антресоли</button>
+    <details class="v3menu pl-m"><summary class="pl">КМД ▾</summary><div class="v3pop"><button type="button" data-a="kmd">КМД (PDF)</button><button type="button" data-a="kmdx">КМД (Excel)</button></div></details>
+    <button type="button" class="pl" data-a="pdf">Отчёты</button>
+    <details class="v3menu pl-m"><summary class="pl">Ещё ▾</summary><div class="v3pop"><button type="button" data-a="top">Вид сверху</button><button type="button" data-a="gate">Вид у ворот</button><button type="button" data-a="side">Вдоль стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="cut">Фундамент в разрезе</button><button type="button" data-a="pdir">Панели: вертикально</button><button type="button" data-a="studio">Показать окружение</button>
+          <div class="v3row" id="v3rowe" style="display:contents"><button type="button" data-a="edit" id="v3edit">Расставить ворота и двери</button><button type="button" data-a="reset" id="v3reset" hidden>Расставить заново</button></div></div></details>
+    <button type="button" class="pl" data-a="rst">Сброс</button>
+    <button type="button" class="pl bord" id="plgo">Рассчитать стоимость</button>
+    <input type="file" id="v3file" accept=".json,application/json" hidden>
+  </div>
   <h1>Расчёт стоимости <b>за 2 минуты</b></h1>
   <p class="lead">Укажите параметры и контакты: коммерческое предложение откроется сразу.</p>
 
@@ -19,11 +31,6 @@
       <div class="v3cap" id="v3cap">Нажмите «Развернуть», чтобы покрутить модель и зайти внутрь</div>
     </div>
     <div class="v3bar" id="v3bar" hidden>
-      <div class="v3row v3top"><button type="button" data-a="undo" id="v3undo" disabled>↶ Назад</button><button type="button" data-a="redo" id="v3redo" disabled>↷ Вперёд</button><button type="button" data-a="save">Сохранить</button><button type="button" data-a="load">Загрузить</button><button type="button" data-a="rst">Сброс</button>
-        <details class="v3menu"><summary>Скачать ▾</summary><div class="v3pop"><button type="button" data-a="km">Скачать КМ</button><button type="button" data-a="ar">Скачать АР</button><button type="button" data-a="kzh">Скачать КЖ</button><button type="button" data-a="mez" id="v3btnmez" disabled>Проект антресоли</button><button type="button" data-a="kmd">КМД (PDF)</button><button type="button" data-a="kmdx">КМД (Excel)</button><button type="button" data-a="pdf">Отчёт PDF</button></div></details>
-        <details class="v3menu"><summary>Ещё ▾</summary><div class="v3pop"><button type="button" data-a="top">Вид сверху</button><button type="button" data-a="gate">Вид у ворот</button><button type="button" data-a="side">Вдоль стены</button><button type="button" data-a="gates">Открыть ворота и двери</button><button type="button" data-a="cut">Фундамент в разрезе</button><button type="button" data-a="pdir">Панели: вертикально</button><button type="button" data-a="studio">Показать окружение</button>
-          <div class="v3row" id="v3rowe" style="display:contents"><button type="button" data-a="edit" id="v3edit">Расставить ворота и двери</button><button type="button" data-a="reset" id="v3reset" hidden>Расставить заново</button></div></div></details>
-        <input type="file" id="v3file" accept=".json,application/json" hidden></div>
       <div class="v3row v3ovl l"><button type="button" data-a="out">3D снаружи</button><button type="button" data-a="in">Внутри</button><button type="button" data-a="front">Фасад</button><button type="button" data-a="end">Торец</button><button type="button" data-a="plan">План</button></div>
       <div class="v3row v3ovl r"><button type="button" data-a="walls">Оболочка</button><button type="button" data-a="frame">Только каркас</button><button type="button" data-a="axes">Оси</button><button type="button" data-a="nodes">Узлы</button><button type="button" data-a="marks">Марки</button></div>
       <div class="v3row" id="v3rowc" hidden><span class="v3lbl">Кран</span>

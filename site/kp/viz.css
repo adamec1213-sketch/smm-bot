@@ -21,9 +21,10 @@
 
 @media(min-width:700px){
   #form{grid-template-columns:minmax(0,1fr) minmax(280px,42%);column-gap:18px}
-  #form>.kpviz{grid-column:2;grid-row:1/span 40;position:sticky;top:84px;align-self:start;margin-bottom:0;max-height:calc(100vh - 100px);overflow-y:auto}
+  #form>.kpviz{grid-column:2;grid-row:2/span 40;position:sticky;top:84px;align-self:start;margin-bottom:0;max-height:calc(100vh - 100px);overflow-y:auto}
   .viz3d canvas{touch-action:none!important}
   #form>*:not(.kpviz){grid-column:1}
+  #form>.kpplates{grid-column:1/-1;grid-row:1}
   #form.noviz{grid-template-columns:minmax(0,800px);justify-content:center}
 }
 @media(min-width:1020px){
@@ -138,3 +139,24 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
 @media(max-width:699px){.kpviz .v3calc>div.v3warn{display:block}.kpviz .v3calc>div.v3warn{grid-column:1/-1}}
 
 #form input.bad{border-color:#b3261e;background:#fff5f4}.fielderr{color:#b3261e;font-size:12px;margin-top:4px;line-height:1.3}
+
+/* Плашки действий над моделью (как в образце: ряд крупных плашек сверху, под ним 3D) */
+.kpplates{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:stretch}
+.kpplates[hidden]{display:none!important}
+.kpplates .pl,.kpplates .v3menu summary.pl{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:6px 11px;border-radius:12px;border:1.5px solid #D9CFBD;background:#fff;color:#211F24;font:700 12.5px/1.2 Montserrat,sans-serif;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;box-sizing:border-box}
+.kpplates .pl:hover{border-color:#A0742C}.kpplates .pl:active{transform:translateY(1px)}
+.kpplates .pl.gold{background:#A0742C;border-color:#A0742C;color:#fff}.kpplates .pl.gold:hover{background:#8a6224}
+.kpplates .pl.bord{background:#802028;border-color:#802028;color:#fff;margin-left:auto}.kpplates .pl.bord:hover{background:#6a1a21}
+.kpplates .pl.ghost{background:transparent;color:#6f6a62;padding:6px 8px}
+.kpplates .pl:disabled{opacity:.4;cursor:default;pointer-events:none}
+.kpplates .pl-m{display:flex}.kpplates .pl-m summary{width:100%}
+.kpplates .v3pop{z-index:60}
+@media(max-width:700px){
+  .kpplates{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 -4px 10px;padding:2px 4px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .kpplates::-webkit-scrollbar{display:none}
+  .kpplates>*{flex:0 0 auto}
+  .kpplates .pl,.kpplates .v3menu summary.pl{min-height:40px;padding:4px 12px;font-size:12px;border-radius:10px;white-space:nowrap}
+  .kpplates .pl.bord{margin-left:0;order:-1}
+  .kpplates .pl.ghost{padding:4px 8px}
+  .kpplates .v3pop{position:fixed;left:10px;right:10px;top:auto;bottom:12px;z-index:400;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+}
