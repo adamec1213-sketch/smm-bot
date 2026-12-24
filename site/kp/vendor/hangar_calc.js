@@ -195,6 +195,7 @@
     return {m3: tot, piles: piles, R: R};
   }
   function siteSlabSpec(p, area, th) {
+    if (th <= 0 || area <= 0) return {sand_mm:0, gravel_mm:0, sand_m3:0, gravel_m3:0, xps_m2:0, xps_m3:0, rebar_kg:0, geotextile_m2:0, membrane_m2:0, wire_kg:0, rebar:'', fixators_pcs:0, edge_tape_m:0, pending_items:[], note:'Плита не считается (толщина 0 или флаг no_slab)'};
     var soil = String(p.soil || ''), state = String(p.soil_state || ''), gw = String(p.groundwater || ''), base = th;
     var tmode = p.slab_mode !== 'manual' && !(num(p.slab_point_load) > 0 || num(p.slab_kbed) > 0);
     if (tmode) { if (soil === 'peat') base -= 60; else if (soil === 'fill' || state === 'loose') base -= 30; }
@@ -295,10 +296,15 @@
       for (var h10 = 15; h10 <= 40; h10++) { var hh = h10 / 100, ll = Math.pow(30e6 * Math.pow(hh, 3) / (12 * (1 - 0.04) * ks), 0.25);
         if (0.316 * Ps / (hh * hh) * (4 * Math.log(ll / 0.1) / Math.LN10 + 1.069) <= 1050 * 0.9) { th = h10 * 10; break; } } }
     if (p.slab_mode !== 'manual' && !(num(p.slab_point_load) > 0 || num(p.slab_kbed) > 0)) th = siteSlabMm(p);
+    if (p.no_slab) th = 0;
     var slab = area * th / 1000, cut = (ng * gs[0] + nd * ds[0]) * plH;
     var plinth = p.plinth ? Math.max(0, 2 * (L + B) * plH - cut) * num(p.plinth_w, 0.3) : 0;
-    var sf = siteFoundations(p, L, B, n, nsp0 + 1, step, massT, h), foundEngineer = fnd.found_m3;
+    var nofd = !!(p.no_foundation || p.piles_only);
+    var sf = siteFoundations(p, L, B, n, nsp0 + 1, step, massT - (parts.annex || 0) / 1000, h), foundEngineer = nofd ? 0 : fnd.found_m3;
+    if (nofd) { sf.m3 = 0; sf.piles = 0; }
     var ann = siteAnnex(p, sf.R, plH, num(p.plinth_w, 0.3), snow, h);
+    if (ann && p.no_slab) ann.slab_m3 = 0;
+    if (ann && nofd) { ann.foundation_m3 = 0; ann.rebar_kg = 0; }
     var res = {annex:ann, n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
       slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, needs_confirmation:forcedRNotes(p).concat(edgeWarn).concat(roof === 'mono' ? ['односкатная кровля: колонны приняты одним профилем по высокой стороне, упрощение, требует проверки конструктором'] : []).concat(annexNotes(p, sf.piles > 0)).concat(String(p.soil || '') === 'gravel' ? ['грунт gravel (нет в выборке)'] : []).concat(sf.piles > 0 && num(p.bearing_depth) <= 0 ? ['длина свай (по умолчанию 6 м без глубины несущего слоя)'] : []), slab_spec:siteSlabSpec(p, area, th), plinth_spec:sitePlinthSpec(p, L, B, plH, num(p.plinth_w, 0.3), cut), found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3' + ((String(p.data_level || '') === 'none' || String(p.soil || 'unknown') === 'unknown') ? '. Нет данных грунта: инженерный расчёт взял меньшее из введённого R и 180 кПа' : ''), piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
       frames_n:nsp0 + 1, frame_step_actual:step, column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / area, out_of_table:s.bad, designer_required:need, kmd:kmd, profile_check:pcheck, welded_fallback:welded};
@@ -306,32 +312,39 @@
   }
   function specItems(r) {
     var s = r.slab_spec || {}, q = r.plinth_spec || {}, L = [], hasP = !!q.concrete_m3, A = r.annex;
-    if (A) L.push(['Пристрой: арматура фундаментов, т','rebar_per_ton',A.rebar_kg / 1000,'т'], ['Пристрой: стеновые панели, м²','wall_panel_per_m2',A.wall_m2,'м²'], ['Пристрой: кровельные панели, м²','roof_panel_per_m2',A.roof_m2,'м²'], ['Пристрой: плита пола, м³','concrete_slab_per_m3',A.slab_m3,'м³'], ['Пристрой: цоколь, м³','concrete_plinth_per_m3',A.plinth_m3,'м³'], ['Пристрой: фундаменты, м³','concrete_foundation_per_m3',A.foundation_m3,'м³']);
+    if (A) L.push(['Пристрой: металл, т','metal_per_ton',(r.steel_parts.annex || 0) / 1000,'т'], ['Пристрой: монтаж металла, т','installation_metal_per_ton',(r.steel_parts.annex || 0) / 1000,'т'], ['Пристрой: монтаж панелей, м²','installation_panels_per_m2',A.wall_m2 + A.roof_m2,'м²'], ['Пристрой: арматура фундаментов, т','rebar_per_ton',A.rebar_kg / 1000,'т'], ['Пристрой: стеновые панели, м²','wall_panel_per_m2',A.wall_m2,'м²'], ['Пристрой: кровельные панели, м²','roof_panel_per_m2',A.roof_m2,'м²'], ['Пристрой: плита пола, м³','concrete_slab_per_m3',A.slab_m3,'м³'], ['Пристрой: цоколь, м³','concrete_plinth_per_m3',A.plinth_m3,'м³'], ['Пристрой: фундаменты, м³','concrete_foundation_per_m3',A.foundation_m3,'м³']);
     [['Песок (подушка плиты)','sand_per_m3',s.sand_m3,'м³'], ['Щебень (подушка плиты)','gravel_per_m3',s.gravel_m3,'м³'], ['Геотекстиль','geotextile_per_m2',s.geotextile_m2,'м²'],
      ['ПЭ-мембрана','membrane_per_m2',s.membrane_m2,'м²'], ['XPS под плитой, м³','xps_slab_per_m3',s.xps_m3,'м³'], ['Арматура плиты, т','slab_rebar_per_ton',(s.rebar_kg || 0) / 1000,'т'],
      ['Проволока плиты, кг','slab_wire_per_kg',s.wire_kg,'кг'], ['Фиксаторы арматуры, шт','fixator_per_piece',s.fixators_pcs,'шт'], ['Краевая лента, м','edge_tape_per_m',s.edge_tape_m,'м'],
-     ['Герметизация швов плиты','slab_joint_sealing',null,''],
+     ['Герметизация швов плиты, м','slab_joint_sealing_per_m',s.edge_tape_m,'м'],
      ['Арматура цоколя, т','plinth_rebar_per_ton',(q.rebar_kg || 0) / 1000,'т',1], ['XPS цоколя, м²','plinth_xps_per_m2',q.xps_m2,'м²',1], ['Гидроизоляция цоколя, м²','plinth_waterproofing_per_m2',q.waterproofing_m2,'м²',1],
      ['Опалубка цоколя, м²','plinth_formwork_per_m2',q.formwork_m2,'м²',1], ['Проволока цоколя, кг','plinth_wire_per_kg',q.wire_kg,'кг',1]].forEach(function (x) { if (x[4] && !hasP) return; L.push(x.slice(0, 4)); });
     return L;
   }
+  function numOrNull(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    if (typeof v === 'string') { var t = v.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null; }
+    return null;
+  }
   function toResult(r, opts) {
     var rates = opts.rates || {}, items = [
-      ['Металлоконструкции','metal_per_ton',r.mass_t,'т'], ['Стеновые панели','wall_panel_per_m2',r.wall_net,'м²'],
+      ['Металлоконструкции','metal_per_ton',r.mass_t - (r.steel_parts.annex || 0) / 1000,'т'], ['Стеновые панели','wall_panel_per_m2',r.wall_net,'м²'],
       ['Кровельные панели','roof_panel_per_m2',r.roof_area,'м²'], ['Плита пола','concrete_slab_per_m3',r.slab_m3,'м³'],
       ['Цоколь','concrete_plinth_per_m3',r.plinth_m3,'м³'], ['Фундаменты','concrete_foundation_per_m3',r.found_m3,'м³'],
       ].concat(specItems(r), [
       ['Сваи','pile_per_piece',r.piles,'шт'], ['Арматура фундаментов','rebar_per_ton',r.found_rebar_kg / 1000,'т'], ['Ворота','gate_per_piece',r.n_gates,'шт'], ['Двери','door_per_piece',r.n_doors,'шт'], ['Окна','window_per_m2',r.window_m2,'м²'],
-      ['Монтаж металла','installation_metal_per_ton',r.mass_t,'т'], ['Монтаж панелей','installation_panels_per_m2',r.wall_net + r.roof_area + (r.annex ? r.annex.wall_m2 + r.annex.roof_m2 : 0),'м²']]);
+      ['Монтаж металла','installation_metal_per_ton',r.mass_t - (r.steel_parts.annex || 0) / 1000,'т'], ['Монтаж панелей','installation_panels_per_m2',r.wall_net + r.roof_area,'м²']]);
     var list = [], sum = 0, annexSum = 0, pending = [], annexPending = [];
-    items.forEach(function (it) { var rate = rates[it[1]]; var hasRate = it[2] !== null && it[2] !== undefined && rate !== null && rate !== undefined && rate !== '';
+    items.forEach(function (it) { if (it[2] === 0) return; var rate = numOrNull(rates[it[1]]); var hasRate = it[2] !== null && it[2] !== undefined && rate !== null && rate !== undefined && rate !== '';
       var grp = it[0].indexOf('Пристрой') === 0 ? 'annex' : 'main';
       if (hasRate) { var s = it[2] * rate; sum += s; if (grp === 'annex') annexSum += s; list.push({name:it[0], group:grp, qty:it[2], unit:it[3], rate:rate, sumRub:s}); }
       else { pending.push(it[0]); if (grp === 'annex') annexPending.push(it[0]); list.push({name:it[0], group:grp, qty:it[2], unit:it[3], rate:null, sumRub:null, note:'цена уточняется'}); } });
     var filled = sum, markupKeys = ['overheadPercent','profitPercent','vatPercent'];
-    var markupSet = markupKeys.every(function (k) { return opts[k] !== null && opts[k] !== undefined && opts[k] !== ''; });
-    if (markupSet) markupKeys.forEach(function (k) { sum *= 1 + opts[k] / 100; });
+    var markupSet = markupKeys.every(function (k) { return numOrNull(opts[k]) !== null; });
+    if (markupSet) markupKeys.forEach(function (k) { sum *= 1 + numOrNull(opts[k]) / 100; });
     var anyRate = list.some(function (x) { return x.rate !== null; });
+    var vis = !!opts.priceVisible;
+    if (!vis) { anyRate = false; list.forEach(function (x) { x.rate = null; x.sumRub = null; }); filled = 0; annexSum = 0; sum = 0; }
     return {
       metalT: round(r.mass_t, 1), panelsM2: Math.round(r.wall_net + r.roof_area + (r.annex ? r.annex.wall_m2 + r.annex.roof_m2 : 0)), concreteM3: round(r.slab_m3 + r.plinth_m3 + r.found_m3 + (r.annex ? r.annex.slab_m3 + r.annex.plinth_m3 + r.annex.foundation_m3 : 0), 1),
       annex: r.annex ? {preliminary:true, wallM2:round(r.annex.wall_m2, 1), roofM2:round(r.annex.roof_m2, 1), slabM3:round(r.annex.slab_m3, 1), slabMm:r.annex.slab_mm, plinthM3:round(r.annex.plinth_m3, 1), foundationM3:round(r.annex.foundation_m3, 1), footprintM2:round(r.annex.footprint_m2, 1), floorAreaM2:round(r.annex.floor_area_m2, 1), note:r.annex.note} : null,
