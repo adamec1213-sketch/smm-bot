@@ -47,7 +47,7 @@ export function create(box) {
   scene.fog = new FogExp2(HORIZON, 0.0016);
   const hemi = new HemisphereLight(0xdde8f5, 0xd2b98e, 0.45); scene.add(hemi); const fill = new DirectionalLight(0xffffff, 0); fill.position.set(0.6, 0.5, 1); scene.add(fill);
   const sun = new DirectionalLight(0xfff0d8, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(LOWQ ? 2048 : 4096, LOWQ ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
-  const grass = texture('grass'); grass.repeat.set(1 / 18, 1 / 18); const asphaltTex = texture('asphalt'); asphaltTex.repeat.set(1 / 5, 1 / 5);
+  const grass = texture('grass'); grass.repeat.set(1 / 18, 1 / 18); const asphaltTex = texture('asphalt'); asphaltTex.repeat.set(1 / 3.5, 1 / 3.5);
   const groundMat = new MeshStandardMaterial({ color: 0x86a266, roughness: 1, map: grass }), soilMat = new MeshStandardMaterial({ color: 0xb09a78, roughness: 1, side: DoubleSide, map: texture('soil') });
   let studioOn = false, studio = !/[?&]world\b/.test(location.search), ground = null, pit = null, groundKey = '';
   const studioDir = new Vector3(-0.8, 0.6, 0.25).normalize(), studioBg = new Color(0xe3e6e8), grassCol = new Color(0x86a266), studioCol = new Color(0xa9a9ab);
@@ -239,11 +239,12 @@ export function create(box) {
   // ---------- камера ----------
   function frameView(dirv, up0) {
     const ft = (model && model.foot) || {x0: -cur.L / 2 - 1, x1: cur.L / 2 + 5.6, z0: -cur.W / 2 - 1, z1: cur.W / 2 + 1}, H = cur.H;
-    const xs = [ft.x0 + 1, ft.x1 - 5.6], zs = [ft.z0 + 1, ft.z1 - 1], c = new Vector3((xs[0] + xs[1]) / 2, H * 0.35, (zs[0] + zs[1]) / 2);
+    const xs = [ft.x0 + 1, ft.x1 - 0.6], zs = [ft.z0 + 1, ft.z1 - 0.2], c = new Vector3((xs[0] + xs[1]) / 2, H * 0.35, (zs[0] + zs[1]) / 2);
     const dir = dirv.clone().normalize(), fwd = dir.clone().negate(), right = new Vector3().crossVectors(fwd, up0).normalize(), upv = new Vector3().crossVectors(right, fwd).normalize();
-    const asp = Math.max(0.3, camera.aspect || 1), ty = Math.tan(camera.fov * Math.PI / 360) * (asp < 0.8 ? 0.78 : 0.9), tx = Math.tan(camera.fov * Math.PI / 360) * asp * 0.92;
+    let ov = 0; try { const br = box.getBoundingClientRect(), bb = document.getElementById('v3bar'); if (bb) { const q = bb.getBoundingClientRect(); ov = Math.max(0, Math.min(0.4, (br.bottom - q.top) / br.height)); if (q.top < br.top + br.height * 0.3) ov = 0; } } catch (e) {}
+    const asp = Math.max(0.3, camera.aspect || 1), ty = Math.tan(camera.fov * Math.PI / 360) * (asp < 0.8 ? 0.78 : 0.9) * (1 - ov), tx = Math.tan(camera.fov * Math.PI / 360) * asp * 0.92;
     let dist = 5; xs.forEach(x => zs.forEach(z => [0, H * 1.08].forEach(y => { const p = new Vector3(x, y, z).sub(c); dist = Math.max(dist, Math.abs(p.dot(right)) / tx + p.dot(dir), Math.abs(p.dot(upv)) / ty + p.dot(dir)); })));
-    dist = Math.min(dist * 1.04 + 1, controls.maxDistance * 0.98);
+    dist = Math.min(dist * 1.04 + 1, controls.maxDistance * 0.98); if (ov > 0) c.sub(upv.clone().multiplyScalar(ov * dist * Math.tan(camera.fov * Math.PI / 360)));
     return { pos: c.clone().add(dir.multiplyScalar(dist)), c };
   }
   function view(name) {
