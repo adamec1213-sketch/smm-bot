@@ -170,7 +170,7 @@ export function buildModel(s, st) {
 
   // --- пристройка ---
   const ext = s.ext > 0.5;
-  const eL = Math.min(s.extL, L - 1), eD = s.extD, eFl = Math.max(1, Math.min(3, Math.round(s.extFl || 1))), eH = Math.min(Math.max(s.extH, eFl > 1 ? eFl * 3.2 : 0), H - 0.5), hl = eH - eD * 0.1;
+  const eL = Math.min(s.extL, L - 1), eD = s.extD, eFl0 = Math.max(1, Math.min(3, Math.round(s.extFl || 1))), eH = Math.min(Math.max(s.extH, eFl0 > 1 ? eFl0 * 3.2 : 0), H - 0.5), eFl = Math.max(1, Math.min(eFl0, Math.floor(eH / 2.5))), hl = eH - eD * 0.1;
   const ex0 = s.extSide ? L / 2 - eL : -L / 2, ex1 = ex0 + eL;
   const legL = ext && s.extShape ? Math.max(2, Math.min(40, s.extLeg || 6)) : 0, legW = Math.min(eD, eL), lx0 = s.extSide ? ex1 - legW : ex0, lx1 = lx0 + legW;
 
@@ -502,7 +502,7 @@ export function buildModel(s, st) {
   if (s.parts > 0 && phCap < 2.2) notes.push('Перегородки не показаны: под краном не хватает высоты.');
   if (s.parts > 0 && fx.length >= 3 && phCap >= 2.2) { const ph = s.partH > 2.2 ? Math.min(phCap, s.partH) : phCap, used = new Set();
     for (let k = 1; k <= s.parts; k++) { const ii = Math.max(1, Math.min(fx.length - 2, Math.round(k * (fx.length - 1) / (s.parts + 1)))); if (used.has(ii) || fx[ii] < mezEnd) continue; used.add(ii); const x = fx[ii];
-      const za = -zi + 0.2, zb = s.partLen > 1 ? Math.min(zi - 0.2, za + s.partLen) : zi - 0.2, gp = Math.min(0.5, (zb - za) / 4), zc = (za + zb) / 2;
+      const za = -zi + 0.2, zb = s.partLen > 0 ? Math.min(zi - 0.2, za + Math.max(1.5, s.partLen)) : zi - 0.2, gp = Math.min(0.5, (zb - za) / 4), zc = (za + zb) / 2;
       box('props', 'white', x, ph / 2, (za + zc - gp) / 2, 0.1, ph, zc - gp - za); box('props', 'white', x, ph / 2, (zb + zc + gp) / 2, 0.1, ph, zb - zc - gp); box('props', 'white', x, (ph + 2.1) / 2, zc, 0.1, ph - 2.1, 2 * gp);
       box('props', 'door', x, 1.05, zc, 0.05, 2.1, Math.min(1.0, 2 * gp)); } }
   if (s.lift) {
@@ -562,7 +562,7 @@ export function buildModel(s, st) {
     const dc = legL && eL - legW >= 1.6 ? (s.extSide ? (ex0 + lx0) / 2 : (lx1 + ex1) / 2) : (ex0 + ex1) / 2;
     const exOp = [{ a: dc - 0.5, b: dc + 0.5, y0: 0, y1: Math.min(2.1, hl - 0.3) }].concat(legL ? [{ a: lx0 + 0.15, b: lx1 - 0.15, y0: 0, y1: Math.max(1, hl - 0.4) }] : []);
     wall('ext', 'x', zf, 1, ex0, ex1, () => hl, exOp, 1e9);
-    if (legL) { const zf2 = zf + legL; wall('ext', 'x', zf2, 1, lx0, lx1, () => hl, [{ a: (lx0 + lx1) / 2 - 0.5, b: (lx0 + lx1) / 2 + 0.5, y0: 0, y1: Math.min(2.1, hl - 0.3) }], 1e9); wall('ext', 'z', lx0, -1, zf, zf2, () => hl, [], legL / 6); wall('ext', 'z', lx1, 1, zf, zf2, () => hl, [], legL / 6); roofStack(() => hl, zf, zf2, 1, 'ext', (lx0 + lx1) / 2, legW + 0.3); }
+    if (legL) { const zf2 = zf + legL; wall('ext', 'x', zf2, 1, lx0, lx1, () => hl, [{ a: (lx0 + lx1) / 2 - 0.5, b: (lx0 + lx1) / 2 + 0.5, y0: 0, y1: Math.min(2.1, hl - 0.3) }], 1e9); mkDoor('ext', 'S', (lx0 + lx1) / 2, 1.0, 0, Math.min(2.1, hl - .3), zf2 - t / 2); wall('ext', 'z', lx0, -1, zf, zf2, () => hl, [], legL / 6); wall('ext', 'z', lx1, 1, zf, zf2, () => hl, [], legL / 6); roofStack(() => hl, zf, zf2, 1, 'ext', (lx0 + lx1) / 2, legW + 0.3); }
     const sideTop = u => eH - (u - W / 2) * 0.1;
     wall('ext', 'z', ex0, -1, W / 2, zf, sideTop, [], eD / 6);
     wall('ext', 'z', ex1, 1, W / 2, zf, sideTop, [], eD / 6);
