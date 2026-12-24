@@ -408,7 +408,7 @@ function init3d(){
     const btns = () => { const u = $('v3undo'), r = $('v3redo'); if (u) u.disabled = pos <= 0; if (r) r.disabled = pos >= hist.length - 1; };
     const record = () => { if (lock) return; const s2 = snap(); if (s2 === hist[pos]) return; hist = hist.slice(0, pos + 1); hist.push(s2); if (hist.length > 60) hist.shift(); pos = hist.length - 1; btns(); };
     ['input', 'change'].forEach(ev => pane.addEventListener(ev, () => { clearTimeout(ht); ht = setTimeout(record, 700); }));
-    const goCfg = js => { lock = true; try { apply(js); return true; } catch (e) { return false; } finally { setTimeout(() => { lock = false; btns(); }, 50); } };
+    const goCfg = js => { lock = true; try { apply(js); clearTimeout(ht); hist[pos] = snap(); return true; } catch (e) { return false; } finally { setTimeout(() => { clearTimeout(ht); lock = false; btns(); }, 50); } };
     window.RSKConfig = { undo() { clearTimeout(ht); record(); if (pos > 0) { pos--; goCfg(hist[pos]); } }, redo() { clearTimeout(ht); record(); if (pos < hist.length - 1) { pos++; goCfg(hist[pos]); } }, reset() { goCfg(base); hist = [base]; pos = 0; btns(); },
       save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([snap()], { type: 'application/json' })); a.download = 'angar-konfiguraciya.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
       load(file) { const fr = new FileReader(); fr.onload = () => { if (goCfg(String(fr.result))) setTimeout(record, 900); else setNote('Файл не подошёл: это не сохранённая конфигурация.'); }; fr.readAsText(file); } };

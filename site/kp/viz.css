@@ -226,3 +226,16 @@ body.kpnoviz #kpplates,body.kpresult #kpplates,#form.noviz #kpplates{display:non
 .kpplates .v3pop button:hover{border-color:#A0742C}.kpplates .v3pop button.on{background:#F8EFDD;border-color:#A0742C;color:#A0742C}
 .kpplates .v3pop button:disabled{opacity:.4;cursor:default}.kpplates .v3pop button[hidden]{display:none!important}
 body.kpapp #kpleft select{font-size:12.5px;padding-left:10px}
+@media(min-width:1300px){
+  body.kpapp .kpviz .v3calc{align-items:flex-start;padding:5px 14px 5px 10px;gap:5px}
+  body.kpapp .kpviz .v3calc>div{min-width:0;max-width:150px;padding:4px 8px;white-space:normal}
+  body.kpapp .kpviz .v3calc span{font-size:9.5px}
+}
+@media(min-width:1300px){
+  body.kpapp .kpviz .v3calc{flex-wrap:wrap;overflow:visible}
+  body.kpapp .kpviz .v3calc>div{max-width:230px}
+}
+@media(min-width:1300px){
+  body.kpapp .kpviz .v3calc>div:not(:has(>span)):not(.v3warn){display:none}
+  body.kpapp .kpviz .v3calc>div.v3warn{max-width:none;flex:1 1 100%;padding:3px 8px}
+}
