@@ -323,16 +323,19 @@
       ].concat(specItems(r), [
       ['Сваи','pile_per_piece',r.piles,'шт'], ['Арматура фундаментов','rebar_per_ton',r.found_rebar_kg / 1000,'т'], ['Ворота','gate_per_piece',r.n_gates,'шт'], ['Двери','door_per_piece',r.n_doors,'шт'], ['Окна','window_per_m2',r.window_m2,'м²'],
       ['Монтаж металла','installation_metal_per_ton',r.mass_t,'т'], ['Монтаж панелей','installation_panels_per_m2',r.wall_net + r.roof_area + (r.annex ? r.annex.wall_m2 + r.annex.roof_m2 : 0),'м²']]);
-    var list = [], sum = 0, pending = [];
+    var list = [], sum = 0, annexSum = 0, pending = [], annexPending = [];
     items.forEach(function (it) { var rate = rates[it[1]]; var hasRate = it[2] !== null && it[2] !== undefined && rate !== null && rate !== undefined && rate !== '';
-      if (hasRate) { var s = it[2] * rate; sum += s; list.push({name:it[0], qty:it[2], unit:it[3], rate:rate, sumRub:s}); }
-      else { pending.push(it[0]); list.push({name:it[0], qty:it[2], unit:it[3], rate:null, sumRub:null, note:'цена уточняется'}); } });
-    ['overheadPercent','profitPercent','vatPercent'].forEach(function (k) { var v = opts[k]; if (v !== null && v !== undefined) sum *= 1 + v / 100; });
+      var grp = it[0].indexOf('Пристрой') === 0 ? 'annex' : 'main';
+      if (hasRate) { var s = it[2] * rate; sum += s; if (grp === 'annex') annexSum += s; list.push({name:it[0], group:grp, qty:it[2], unit:it[3], rate:rate, sumRub:s}); }
+      else { pending.push(it[0]); if (grp === 'annex') annexPending.push(it[0]); list.push({name:it[0], group:grp, qty:it[2], unit:it[3], rate:null, sumRub:null, note:'цена уточняется'}); } });
+    var filled = sum, markupKeys = ['overheadPercent','profitPercent','vatPercent'];
+    var markupSet = markupKeys.every(function (k) { return opts[k] !== null && opts[k] !== undefined && opts[k] !== ''; });
+    if (markupSet) markupKeys.forEach(function (k) { sum *= 1 + opts[k] / 100; });
     var anyRate = list.some(function (x) { return x.rate !== null; });
     return {
       metalT: round(r.mass_t, 1), panelsM2: Math.round(r.wall_net + r.roof_area + (r.annex ? r.annex.wall_m2 + r.annex.roof_m2 : 0)), concreteM3: round(r.slab_m3 + r.plinth_m3 + r.found_m3 + (r.annex ? r.annex.slab_m3 + r.annex.plinth_m3 + r.annex.foundation_m3 : 0), 1),
       annex: r.annex ? {preliminary:true, wallM2:round(r.annex.wall_m2, 1), roofM2:round(r.annex.roof_m2, 1), slabM3:round(r.annex.slab_m3, 1), slabMm:r.annex.slab_mm, plinthM3:round(r.annex.plinth_m3, 1), foundationM3:round(r.annex.foundation_m3, 1), footprintM2:round(r.annex.footprint_m2, 1), floorAreaM2:round(r.annex.floor_area_m2, 1), note:r.annex.note} : null,
-      priceRub: anyRate ? Math.round(sum) : null, priceVisible: !!opts.priceVisible && anyRate, priceIncomplete: pending.length > 0, priceItems: list, pendingItems: pending,
+      priceFilledRub: anyRate ? Math.round(filled) : null, priceMainFilledRub: anyRate ? Math.round(filled - annexSum) : null, priceAnnexFilledRub: r.annex && annexSum > 0 ? Math.round(annexSum) : null, annexPendingItems: annexPending, priceTotalRub: (anyRate && markupSet) ? Math.round(sum) : null, priceMarkupNote: markupSet ? '' : 'накладные расходы, прибыль и НДС не заданы: итоговая цена не считается, показано итого по заполненным статьям', priceRub: (anyRate && markupSet) ? Math.round(sum) : null, priceVisible: !!opts.priceVisible && anyRate, priceIncomplete: pending.length > 0 || !markupSet, priceItems: list, pendingItems: pending,
       steel: {massT: round(r.mass_t, 2), kgPerM2: round(r.steel_kg_m2, 1), spans: r.spans, columnSectionH: r.column_h, rafterSectionH: r.rafter_h},
       envelope: {wallGrossM2: round(r.wall_gross, 0), wallNetM2: round(r.wall_net, 0), roofM2: round(r.roof_area, 0), openingsM2: round(r.open_area, 1), openingsCount: r.open_count},
       concrete: {slabM3: round(r.slab_m3, 1), slabMm: r.slab_mm, plinthM3: round(r.plinth_m3, 1), foundationM3: round(r.found_m3, 1), foundationEngineerM3: round(r.found_engineer_m3, 1), foundationNote: r.found_note, slabSpec: r.slab_spec, plinthSpec: r.plinth_spec, needsConfirmation: r.needs_confirmation, totalM3: round(r.slab_m3 + r.plinth_m3 + r.found_m3, 1), annexM3: round(r.annex ? r.annex.slab_m3 + r.annex.plinth_m3 + r.annex.foundation_m3 : 0, 1), totalWithAnnexM3: round(r.slab_m3 + r.plinth_m3 + r.found_m3 + (r.annex ? r.annex.slab_m3 + r.annex.plinth_m3 + r.annex.foundation_m3 : 0), 1), foundationRebarT: round(r.found_rebar_kg / 1000, 2)},
@@ -341,6 +344,13 @@
   }
   function rnd3(x) { return Math.floor(x * 1000 + 0.5) / 1000; }
   function round(x, d) { var k = Math.pow(10, d); return Math.round(x * k) / k; }
-  root.RSKHangar = {calc: calc, version: '0.2-preliminary'};
+  // prices.json: {rates:{код:число|null}, overheadPercent, profitPercent, vatPercent}; пустое = «цена уточняется». Возвращает opts для calc.
+  function applyPrices(pricesJson, extra) {
+    var o = {rates: (pricesJson && pricesJson.rates) || {}};
+    ['overheadPercent', 'profitPercent', 'vatPercent'].forEach(function (k) { o[k] = pricesJson && pricesJson[k] !== undefined ? pricesJson[k] : null; });
+    for (var k2 in (extra || {})) o[k2] = extra[k2];
+    return o;
+  }
+  root.RSKHangar = {calc: calc, applyPrices: applyPrices, version: '0.3-preliminary'};
   if (typeof module !== 'undefined') module.exports = root.RSKHangar;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -418,6 +418,7 @@ function init3d(){
       { const pcs = (r.profileCheck || []).map(c => c.element + ' ' + c.profile + (/сварн/i.test(c.profile) ? ' (сварной аналог, требует подтверждения конструктором)' : '') + (c.ok === false ? ' — выбранный профиль не проходит (масса показана по выбранному, нужен не меньше ' + c.auto + ')' : '')); if (pcs.length) spec.push(['Профили (предварительно)', pcs.join('; ')]); if (r.designerRequired && r.designerNote) spec.push(['Нужен расчёт конструктора', r.designerNote]); if (r.slabNote) spec.push(['Плита', r.slabNote]); if (r.annex) spec.push(['Пристрой (предварительно)', 'стены ' + n(r.annex.wallM2, 0) + ' м², кровля ' + n(r.annex.roofM2, 0) + ' м², плита ' + n(r.annex.slabM3) + ' м³, цоколь ' + n(r.annex.plinthM3) + ' м³, фундамент ' + n(r.annex.foundationM3) + ' м³; ' + (r.annex.note || '')]); if (r.concrete && r.concrete.needsConfirmation && r.concrete.needsConfirmation.length) spec.push(['Требует подтверждения', r.concrete.needsConfirmation.join('; ')]); }
       const specH = spec.map(q => row(q[0], q[1])).join('');
       let price = '<p>Стоимость рассчитает менеджер по вашей заявке.</p>';
+      if (r.priceItems && r.priceItems.length) { const pr = r.priceItems.map(q => '<tr><td>' + esc((q.group === 'annex' ? '' : '') + q.name) + '</td><td>' + (q.qty != null ? esc(n(q.qty, 1) + ' ' + (q.unit || '')) : '') + '</td><td>' + (r.priceVisible === true && q.sumRub != null ? esc(n(q.sumRub, 0)) + ' ₽' : 'цена уточняется') + '</td></tr>').join(''); price = '<table>' + pr + '</table>'; if (r.priceVisible === true && r.priceFilledRub != null) price += '<p><b>Итого по заполненным статьям корпуса: ' + n(r.priceMainFilledRub, 0) + ' ₽</b>' + (r.priceAnnexFilledRub != null ? '<br><b>Отдельно пристрой (предварительно): ' + n(r.priceAnnexFilledRub, 0) + ' ₽</b>' : '') + '</p>'; if (r.pendingItems && r.pendingItems.length) price += '<p>Цена уточняется по позициям: ' + esc(r.pendingItems.join('; ')) + '.</p>'; }
       if (r.priceVisible === true && r.priceRub != null) price = '<p><b>Ориентировочная стоимость: ' + n(r.priceRub, 0) + ' ₽</b>' + (r.priceIncomplete ? ' (часть позиций уточняется)' : '') + '</p>';
       const doc = '<!doctype html><meta charset="utf-8"><title>Отчёт по ангару — РСК Групп</title><style>body{font:13px/1.45 Montserrat,Arial,sans-serif;color:#211F24;margin:24px}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;color:#A0742C;margin:18px 0 6px}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #e5ddd0;padding:5px 6px}td:first-child{width:46%;color:#555}.w{border:1px solid #802028;color:#802028;padding:8px 10px;border-radius:6px;margin:14px 0}img{max-width:100%;border-radius:8px;border:1px solid #e5ddd0}.f{margin-top:18px;font-size:12px;color:#555}</style>'
         + '<h1>Предварительный расчёт ангара</h1><div>РСК Групп · ' + esc(new Date().toLocaleDateString('ru-RU')) + '</div>' + (img ? '<h2>Модель</h2><img src="' + img + '">' : '')
@@ -436,6 +437,14 @@ function init3d(){
   };
   document.head.appendChild(sc);
 }
+const validate = () => { document.querySelectorAll('#form input[type=number][min][max]').forEach(el => {
+  let m = el.parentNode.querySelector(':scope > .fielderr'); const hidden = !el.offsetParent || el.disabled || el.placeholder;
+  const raw = el.value.trim(), x = parseFloat(raw.replace(',', '.')), mn = +el.min, mx = +el.max; let msg = '';
+  if (!hidden) { if (raw === '') msg = 'Заполните поле'; else if (isNaN(x)) msg = 'Введите число'; else if (x < mn || x > mx) msg = 'Допустимо от ' + mn + ' до ' + mx + ', посчитано как ' + Math.min(mx, Math.max(mn, x)); }
+  el.classList.toggle('bad', !!msg);
+  if (msg) { if (!m) { m = document.createElement('div'); m.className = 'fielderr'; m.setAttribute('role', 'alert'); el.after(m); } m.textContent = msg; } else if (m) m.remove();
+}); };
+form.addEventListener('input', validate); form.addEventListener('change', validate); setTimeout(validate, 500);
 const start = () => { go(); init3d(); };
 if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }); io.observe(box); } else start();
 })();

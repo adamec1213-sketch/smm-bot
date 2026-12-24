@@ -136,3 +136,5 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
 @media(max-width:1100px){.v3top{position:relative}.v3menu{position:static}.v3pop{left:0;right:0;top:100%;min-width:0}.v3menu:nth-of-type(2) .v3pop{left:0;right:0}}
 
 @media(max-width:699px){.kpviz .v3calc>div.v3warn{display:block}.kpviz .v3calc>div.v3warn{grid-column:1/-1}}
+
+#form input.bad{border-color:#b3261e;background:#fff5f4}.fielderr{color:#b3261e;font-size:12px;margin-top:4px;line-height:1.3}
