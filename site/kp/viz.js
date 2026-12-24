@@ -315,7 +315,37 @@ function init3d(){
     const stage = $('viz3d'); let c = null;
     try { c = RSKViz3D.create(stage); } catch (e) { c = null; }
     if (!c) return;
-    ctl3d = c; window.RSKViz = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; { const setTop = () => { const st = stage.getBoundingClientRect(), bx = box.getBoundingClientRect(); box.style.setProperty('--ovtop', Math.round(st.top - bx.top + box.scrollTop + 10) + 'px'); }; setTop(); if (window.ResizeObserver) { const ro = new ResizeObserver(setTop); ro.observe(box); ro.observe($('v3bar')); } window.addEventListener('resize', setTop); } $('v3hint').hidden = false;
+    ctl3d = c; window.RSKViz = c; box.classList.add('is3d'); stage.hidden = false; $('v3bar').hidden = false; { const kp = $('kpplates'); if (kp) kp.hidden = false; } { const setTop = () => { const st = stage.getBoundingClientRect(), bx = box.getBoundingClientRect(); box.style.setProperty('--ovtop', Math.round(st.top - bx.top + box.scrollTop + 10) + 'px'); }; setTop(); if (window.ResizeObserver) { const ro = new ResizeObserver(setTop); ro.observe(box); ro.observe($('v3bar')); } window.addEventListener('resize', setTop); } $('v3hint').hidden = false;
+
+    // Режим «приложение» на широком экране: плашки в шапке, слева прокручиваемая панель, справа модель на всё место.
+    { const form = $('form'), plates = $('kpplates'), mq = window.matchMedia('(min-width:1300px)'); let pre = [], post = [], wrap = null;
+      const res = $('result'), apply = () => { const noviz = form.classList.contains('noviz'), shown = !!res && !res.classList.contains('hidden'), on = mq.matches && !!ctl3d && !noviz && !shown, head = document.querySelector('.site-head .in'), fa = document.activeElement;
+        document.body.classList.toggle('kpnoviz', noviz); document.body.classList.toggle('kpresult', shown);
+        if (on && $('viz').classList.contains('full') && $('v3x')) $('v3x').click();
+        document.body.classList.toggle('kpapp', on);
+        if (on && !wrap) { const vz = $('viz'); pre = []; post = [];
+          Array.from(form.children).forEach(n => { if (n === plates || n === vz) return; (vz.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING ? post : pre).push(n); });
+          wrap = document.createElement('div'); wrap.id = 'kpleft'; pre.concat(post).forEach(n => wrap.appendChild(n)); form.appendChild(wrap);
+          if (head && plates) head.insertBefore(plates, head.children[1] || null); }
+        else if (!on && wrap) { const vz = $('viz'); pre.forEach(n => form.insertBefore(n, vz)); post.forEach(n => form.appendChild(n)); wrap.remove(); wrap = null; if (plates) form.insertBefore(plates, form.firstChild); }
+        if (fa && fa !== document.body && document.activeElement !== fa && document.body.contains(fa)) try { fa.focus({preventScroll: true}); } catch (e) {}
+        window.dispatchEvent(new Event('resize')); };
+      if (window.MutationObserver) { const mo = new MutationObserver(apply); mo.observe(form, {attributes: true, attributeFilter: ['class']}); if (res) mo.observe(res, {attributes: true, attributeFilter: ['class']}); }
+      mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply); apply(); }
+
+    // Районы по городу: при выборе города подставляем средний снеговой и ветровой район, клиент может поменять сам.
+    { const SW = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0], WW = ['0.23', '0.30', '0.38', '0.48', '0.60', '0.73', '0.85'], RN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+      const ci = $('c_city'), note = $('v_clim_note'); let last = '';
+      const climOf = c => { if (typeof CLIM === 'undefined' || !c) return null; const k = CLIM.c[c[0] + '|' + (c[1] || '')] || CLIM.s[c[1] || '']; return k ? [+k[0], +k[1], !!CLIM.c[c[0] + '|' + (c[1] || '')]] : null; };
+      const cn = x => String(x).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(), lab = c => c[0] + (c[1] ? ', ' + c[1] : '');
+      const fill = () => { if (!ci || typeof RU_CITIES === 'undefined') return; const q = cn(ci.value); if (!q || q === last) return; let c = RU_CITIES.find(x => cn(lab(x)) === q); if (!c) { const h = RU_CITIES.filter(x => cn(x[0]) === q); if (h.length === 1) c = h[0]; } if (!c) return; last = q;
+        const r = climOf(c), sr = $('v_snowReg'), wr = $('v_windReg'), rg = $('v_region'); if (!sr || !wr || !note) return;
+        if (rg && !rg.dataset.user) rg.value = c[0];
+        if (!r) { sr.value = '1.5'; wr.value = '0.30'; [sr, wr].forEach(e => e.dispatchEvent(new Event('change', { bubbles: true }))); note.hidden = false; note.textContent = 'Для города «' + c[0] + '» районов в справочнике нет. Поставлены III и II по умолчанию: выберите свои районы ниже.'; return; }
+        sr.value = SW[Math.min(r[0], 8) - 1].toFixed(1); wr.value = WW[Math.min(r[1], 7) - 1]; [sr, wr].forEach(e => e.dispatchEvent(new Event('change', { bubbles: true })));
+        note.hidden = false; note.textContent = 'По городу «' + c[0] + '» подставлено: снеговой район ' + RN[r[0] - 1] + ', ветровой район ' + RN[r[1] - 1] + (r[2] ? '' : ' (ориентир по другим городам региона, может отличаться)') + '. Это ориентир: можно выбрать другой район ниже, точное значение для площадки определяет проектировщик.'; };
+      const rgEl = $('v_region'); if (rgEl) rgEl.addEventListener('input', e => { if (e.isTrusted) rgEl.dataset.user = '1'; });
+      setInterval(fill, 300); if (ci) ['input', 'change', 'blur'].forEach(ev => ci.addEventListener(ev, () => setTimeout(fill, 50))); }
     const note = $('v3note'), setNote = t => { note.textContent = t || ''; note.hidden = !t; };
     c.onCrane((has, canLoad) => { $('v3rowc').hidden = !has; $('v3grab').hidden = !has || !canLoad; });
     c.onInfo(m => { if (m === 'cut:on' || m === 'cut:off') { const b = document.querySelector('[data-a="cut"]'); if (b) { b.classList.toggle('on', m === 'cut:on'); b.textContent = m === 'cut:on' ? 'Убрать разрез' : 'Фундамент в разрезе'; } } else setNote(m); });
@@ -336,7 +366,7 @@ function init3d(){
       b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} c.craneHold(cmd, true); });
       ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(ev => b.addEventListener(ev, off));
       b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) c.craneHold(cmd, true); } }); b.addEventListener('keyup', off); });
-    $('v3bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+    const onBar1 = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
       if (a === 'out') c.outside(); else if (a === 'in') c.enter(); else if (a === 'top' || a === 'gate' || a === 'side' || a === 'front' || a === 'end' || a === 'plan') c.view(a);
       else if (a === 'frame' || a === 'axes' || a === 'marks' || a === 'nodes') b.classList.toggle('on', c.toggleDraft(a));
       else if (a === 'cut') { const o = c.toggleCut(); b.classList.toggle('on', o); b.textContent = o ? 'Убрать разрез' : 'Фундамент в разрезе'; }
@@ -347,7 +377,8 @@ function init3d(){
       else if (a === 'pdir') { const o = c.setPanelDir(!b.classList.contains('on')); b.classList.toggle('on', o); b.textContent = o ? 'Панели: горизонтально' : 'Панели: вертикально'; }
       else if (a === 'walls') b.classList.toggle('on', c.toggleWalls());
       else if (a === 'crane') c.demoCrane();
-      else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } });
+      else if (a === 'gates') { const o = c.toggleGates(); b.classList.toggle('on', o); b.textContent = o ? 'Закрыть ворота и двери' : 'Открыть ворота и двери'; } };
+    ['v3bar', 'kpplates'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', onBar1); });
     if (typeof PANEL_OPTS !== 'undefined') ['v_roof', 'v_trim'].forEach(id => { const el = $(id); PANEL_OPTS.colors.forEach(c => { const o = document.createElement('option'); o.value = c[0]; o.textContent = 'RAL ' + c[0] + ' — ' + c[1]; el.appendChild(o); }); });
     { const PS = {rsk: [7024, 7024, ''], grey: [7004, 7004, 7024], green: [6005, 6005, 9003], sand: [1014, 8017, 8017]}, pe = $('v_preset'); if (pe) ['a_ral', 'v_roof', 'v_trim'].forEach(id => { const el = $(id); if (el) el.addEventListener('change', e => { if (e.isTrusted) pe.value = ''; }); });
     if (pe) pe.addEventListener('change', () => { const p = PS[pe.value]; if (!p) return; [['a_ral', p[0]], ['v_roof', p[1]], ['v_trim', p[2]]].forEach(([id, val]) => { const el = $(id); if (!el) return; if (val === '' || [...el.options].some(o => String(o.value) === String(val))) { el.value = String(val); el.dispatchEvent(new Event('change', {bubbles: true})); } }); }); }
@@ -391,14 +422,16 @@ function init3d(){
     const btns = () => { const u = $('v3undo'), r = $('v3redo'); if (u) u.disabled = pos <= 0; if (r) r.disabled = pos >= hist.length - 1; };
     const record = () => { if (lock) return; const s2 = snap(); if (s2 === hist[pos]) return; hist = hist.slice(0, pos + 1); hist.push(s2); if (hist.length > 60) hist.shift(); pos = hist.length - 1; btns(); };
     ['input', 'change'].forEach(ev => pane.addEventListener(ev, () => { clearTimeout(ht); ht = setTimeout(record, 700); }));
-    const goCfg = js => { lock = true; try { apply(js); return true; } catch (e) { return false; } finally { setTimeout(() => { lock = false; btns(); }, 50); } };
+    const goCfg = js => { lock = true; try { apply(js); clearTimeout(ht); hist[pos] = snap(); return true; } catch (e) { return false; } finally { setTimeout(() => { clearTimeout(ht); lock = false; btns(); }, 50); } };
     window.RSKConfig = { undo() { clearTimeout(ht); record(); if (pos > 0) { pos--; goCfg(hist[pos]); } }, redo() { clearTimeout(ht); record(); if (pos < hist.length - 1) { pos++; goCfg(hist[pos]); } }, reset() { goCfg(base); hist = [base]; pos = 0; btns(); },
       save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([snap()], { type: 'application/json' })); a.download = 'angar-konfiguraciya.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
       load(file) { const fr = new FileReader(); fr.onload = () => { if (goCfg(String(fr.result))) setTimeout(record, 900); else setNote('Файл не подошёл: это не сохранённая конфигурация.'); }; fr.readAsText(file); } };
     const mzb = () => { const b = $('v3btnmez'); if (b) b.disabled = !$('v_mez').checked; }; pane.addEventListener('change', mzb); mzb();
     const leg = () => { const l = $('v3leg'); if (l) l.hidden = !document.querySelector('[data-a="frame"].on,[data-a="axes"].on,[data-a="marks"].on,[data-a="nodes"].on'); };
-    const bar = $('v3bar'); if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
-      if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs && window.RSKDocsData) window.RSKDocs.run(a, window.RSKDocsData()); else setNote('Документы строятся вместе с 3D-моделью: откройте страницу в браузере с поддержкой WebGL.'); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); });
+    const onBar2 = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; { const dt = b.closest('details'); if (dt) dt.removeAttribute('open'); }
+      if (a === 'undo') RSKConfig.undo(); else if (a === 'redo') RSKConfig.redo(); else if (a === 'save') RSKConfig.save(); else if (a === 'rst') RSKConfig.reset(); else if (a === 'pdf') window.RSKReport(); else if (/^(km|ar|kzh|mez|kmd|kmdx)$/.test(a)) { if (window.RSKDocs && window.RSKDocsData) window.RSKDocs.run(a, window.RSKDocsData()); else setNote('Документы строятся вместе с 3D-моделью: откройте страницу в браузере с поддержкой WebGL.'); } else if (a === 'load') $('v3file').click(); setTimeout(leg, 0); };
+    ['v3bar', 'kpplates'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', onBar2); });
+    { const pg = $('plgo'); if (pg) pg.addEventListener('click', () => { const g = $('c_name') || $('go'), vz = $('viz'), x = $('v3x'); if (vz && vz.classList.contains('full') && x) x.click(); if (g) setTimeout(() => { g.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => g.focus({preventScroll: true}), 500); }, 150); }); }
     document.addEventListener('click', e => { document.querySelectorAll('.v3menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
     document.querySelectorAll('.v3menu').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.v3menu[open]').forEach(o => { if (o !== d) o.removeAttribute('open'); }); }));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { const op = document.querySelectorAll('.v3menu[open]'); if (op.length) { op.forEach(d => d.removeAttribute('open')); e.stopImmediatePropagation(); } } }, true);
