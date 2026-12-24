@@ -846,9 +846,9 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
       <div><label class="f">Инженерный режим плиты: нагрузка от стеллажей, т/м²</label><input type="number" id="v_slab_rack" value="" min="0" max="15" step="0.1" placeholder="пусто"><div class="hint">Расчёт пока не учитывает</div></div>
       <div><label class="f">Нагрузка от погрузчика, т</label><input type="number" id="v_slab_lift" value="" min="0" max="40" step="0.5" placeholder="пусто"><div class="hint">Пока не влияет на толщину плиты: толщина выбрана выше</div></div>
       <div><label class="f">Коэффициент постели, МН/м³</label><input type="number" id="v_slab_kbed" value="" min="0" max="200" step="1" placeholder="пусто"><div class="hint">Пока не влияет на толщину плиты: толщина выбрана выше</div></div>
-      <div><label class="f">Песчаная подушка, мм</label><input type="number" id="v_sand" value="120" min="0" max="1000" step="10"><div class="hint">Расчёт пока не учитывает</div></div>
-      <div><label class="f">Щебёночная подготовка, мм</label><input type="number" id="v_gravel" value="180" min="0" max="1000" step="10"><div class="hint">Расчёт пока не учитывает</div></div>
-      <div><label class="f">Утеплитель XPS под плитой, мм</label><input type="number" id="v_xps" value="50" min="0" max="300" step="10"><div class="hint">Расчёт пока не учитывает</div></div>
+      <div><label class="f">Песчаная подушка, мм</label><input type="number" id="v_sand" value="120" min="0" max="1000" step="10"><div class="hint">Не влияет: расчёт подбирает подушку сам (см. спецификацию плиты в результате)</div></div>
+      <div><label class="f">Щебёночная подготовка, мм</label><input type="number" id="v_gravel" value="180" min="0" max="1000" step="10"><div class="hint">Не влияет: расчёт подбирает подушку сам (см. спецификацию плиты в результате)</div></div>
+      <div><label class="f">Утеплитель XPS под плитой, мм</label><input type="number" id="v_xps" value="50" min="0" max="300" step="10"><div class="hint">Не влияет: расчёт подбирает подушку сам (см. спецификацию плиты в результате)</div></div>
     </div>
     <div style="margin-top:16px"><div><label class="f">Фундамент</label><div class="seg"><label><input type="radio" name="a_fund" value="монолит" checked><span>Монолитный</span></label><label><input type="radio" name="a_fund" value="винтовые сваи"><span>Винтовые сваи</span></label></div></div></div>
     <div class="grid" style="margin-top:16px">
@@ -1923,10 +1923,8 @@ hints();
     return {ip:ip, ie:ie, girt:girt, posts:posts, edge:edge, brace:roofBr + wallBr};
   }
   function openingFrames(ng, gw, gh, nd, dw, dh, nw, ww, wh, wind, ry) {
-    var wq = 1.4 * wind * 0.8, tot = 0;
-    [[ng, gw, gh], [nd, dw, dh], [nw, ww, wh]].forEach(function (a) { var n = a[0], w = a[1], h = a[2]; if (n <= 0) return;
-      var ip = pickRafter(wq * (w / 2 + 1.5) * h * h / 8 * 100, 0, ry, h * 100)[0], ih = pickRafter(wq * 1.5 * w * w / 8 * 100, 0, ry, w * 100)[0];
-      tot += n * (2 * P[ip].m * h + P[ih].m * w); });
+    var tot = 0;
+    [[ng, gw, gh], [nd, dw, dh], [nw, ww, wh]].forEach(function (a) { var n = a[0], w = a[1], h = a[2]; if (n <= 0) return; tot += n * (2 * h + w) * 17.3; });
     return tot;
   }
   function foundations(p, Ncol, kOut, kIn, colHmm, upliftCol, Mbase, nPosts) {
@@ -1965,16 +1963,18 @@ hints();
     return Math.min(t, 400);
   }
   function siteFoundations(p, L, B, n, nf, step, massT, eave) {
+    var SR = {rock:800, gravel:500, sand_coarse:420, sand_medium:300, sand_fine:210, sand_silty:150, sandy_loam:180, loam:200, clay:240, fill:120, peat:60, unknown:180};
     var soil = String(p.soil || 'unknown'), R = num(p.soil_R), st = String(p.soil_state || ''), gw = String(p.groundwater || '');
     if (R <= 0) {
-      R = (soil !== 'unknown' && soil !== '' && String(p.data_level || '') !== 'none' && SOIL_R[soil] !== undefined) ? SOIL_R[soil] : 180;
+      R = SR[soil] !== undefined ? SR[soil] : 180;
       if (st === 'dense') R *= 1.15; else if (st === 'loose') R *= 0.72;
       if (gw === 'lt1') R *= 0.78; else if (gw === '1to3') R *= 0.9;
+      if (String(p.data_level || '') === 'none' || soil === 'unknown') R = 180;
     }
     var snow = num(p.snow), fl = Math.trunc(num(p.floors, 1)), fload = num(p.floor_load, 4);
     var vr = Math.max(0.5, snow) + 0.35 + (fl - 1) * (fload + 0.8);
     var steelKN = massT * 1000 * 9.81 / 1000, wallKN = 2 * (L + B) * eave * 0.16;
-    var b = B / n, frost = num(p.frost_depth) > 0 ? num(p.frost_depth) : 1.4, bd = num(p.bearing_depth), tot = 0, piles = 0;
+    var b = B / n, frost = num(p.frost_depth) || 1.4, bd = num(p.bearing_depth), tot = 0, piles = 0;
     for (var f = 0; f < nf; f++) {
       var z = (f === 0 || f === nf - 1) ? step / 2 : step;
       [[b / 2, 2], [b, n - 1]].forEach(function (g) {
@@ -1982,7 +1982,7 @@ hints();
         var ta = x * z, share = ta / (L * B), N = (ta * vr + (steelKN + wallKN) * share) * 1.20, req = N * 1.25 / Math.max(70, R), v;
         var pile = (soil === 'peat' || R < 95 || (soil === 'fill' && gw === 'lt1') || req > 9 || (N > 1700 && R < 180));
         if (pile) {
-          var k = N < 850 ? 4 : N < 1450 ? 6 : 9, d = k < 9 ? 0.3 : 0.4, ln = bd > 0 ? Math.max(3, bd) : 6, side = k === 4 ? 1.9 : k === 6 ? 2.4 : 3.0;
+          var k = N < 850 ? 4 : N < 1450 ? 6 : 9, d = N < 1200 ? 0.3 : 0.4, ln = bd > 0 ? Math.max(3, bd) : 6, side = k === 4 ? 1.9 : k === 6 ? 2.4 : 3.0;
           var thk = clampv(0.55 + N / 5000, 0.6, 1.0), ped = clampv(0.55 + N / 4500, 0.6, 1.0);
           v = side * side * thk + ped * ped * 0.55 + k * Math.PI * d * d / 4 * ln; piles += k * cnt;
         } else {
@@ -2078,7 +2078,7 @@ hints();
     var plinth = p.plinth ? Math.max(0, 2 * (L + B) * plH - cut) * num(p.plinth_w, 0.3) : 0;
     var nsp = Math.max(1, Math.floor(L / step + 0.5)), sf = siteFoundations(p, L, B, n, nsp + 1, L / nsp, massT, h), foundEngineer = fnd.found_m3;
     var res = {n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
-      slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, needs_confirmation:(['rock','gravel','sand_coarse','sandy_loam'].indexOf(String(p.soil || '')) >= 0 && num(p.soil_R) <= 0 ? ['расчётное сопротивление грунта (таблица для этого грунта не подтверждена выборкой)'] : []).concat(sf.piles > 0 ? ['диаметр и длина свай'] : []), slab_spec:siteSlabSpec(p, area, th), found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3', piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
+      slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, needs_confirmation:(String(p.soil || '') === 'gravel' ? ['грунт gravel (нет в выборке)'] : []).concat(sf.piles > 0 && num(p.bearing_depth) <= 0 ? ['длина свай (по умолчанию 6 м без глубины несущего слоя)'] : []), slab_spec:siteSlabSpec(p, area, th), found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3', piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
       column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / area, out_of_table:s.bad, designer_required:need, kmd:kmd, profile_check:pcheck, welded_fallback:(P[s.ic].n==='сварной'||P[s.ir].n==='сварной')};
     return {raw: res, result: toResult(res, opts)};
   }
@@ -2466,6 +2466,7 @@ const svg = $('viz_svg'), caps = $('viz_caps'), areaEl = $('viz_area');
         if (pc.length) pc.forEach(c => parts.push(one(c.element, c.profile, c))); else { parts.push(one('колонна', raw.column_profile)); parts.push(one('ригель', raw.rafter_profile)); }
         w.textContent = 'Профили (предварительно): ' + parts.join('; ') + '. Подтверждает конструктор.'; el.append(w); } }
     if (d.concrete && d.concrete.foundationEngineerM3 != null) { const w4 = document.createElement('div'); w4.className = 'v3prof'; w4.textContent = 'Фундаменты: первое число считано по вертикальной нагрузке, второе («расчёт конструктора») с учётом моментов. Для строительства оба требуют проверки конструктором.'; el.append(w4); }
+    { const cc = d.concrete || {}; const ss = cc.slabSpec; const f1 = (x, k) => (x == null || isNaN(x)) ? '—' : Number(x).toLocaleString('ru-RU', {maximumFractionDigits: k}); if (ss) { const w5 = document.createElement('div'); w5.className = 'v3prof'; w5.textContent = 'Плита, спецификация (в бетон не входит): песок ' + f1(ss.sand_m3, 1) + ' м³, щебень ' + f1(ss.gravel_m3, 1) + ' м³, XPS ' + f1(ss.xps_m2, 0) + ' м², арматура ' + f1(ss.rebar_kg, 0) + ' кг.' + (ss.note ? ' ' + ss.note : ''); el.append(w5); } if (cc.needsConfirmation && cc.needsConfirmation.length) { const w6 = document.createElement('div'); w6.className = 'v3warn'; w6.textContent = 'Требует подтверждения: ' + cc.needsConfirmation.join('; ') + '.'; el.append(w6); } }
     if (d.slabNote) { const w2 = document.createElement('div'); w2.className = 'v3prof'; w2.textContent = d.slabNote; el.append(w2); }
     if (d.designerRequired && d.designerNote) { const w3 = document.createElement('div'); w3.className = 'v3prof'; w3.textContent = d.designerNote; el.append(w3); }
     if (d.warning) { const w = document.createElement('div'); w.className = 'v3warn'; w.textContent = d.warning; el.append(w); }
