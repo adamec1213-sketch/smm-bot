@@ -368,7 +368,8 @@ function init3d(){
         if (!res) throw 0;
         const bad = (res.envelope && res.envelope.wallNetM2 <= 0) ? 'Проёмы не помещаются в стены: уменьшите число ворот, дверей или окон.' : r.outOfTable || res.outOfTable ? 'Для таких размеров и нагрузок нужен расчёт конструктора: сечение выходит за таблицу.' : '';
         if (bad) { res.metalT = null; res.panelsM2 = null; res.concreteM3 = null; res.steel = null; res.envelope = null; res.concrete = null; res.warning = bad; }
-        else if (s.piles && res.concrete) { res.concreteM3 = (res.concreteM3 || 0) - (res.concrete.foundationM3 || 0); res.concrete.foundationM3 = null; res.concrete.foundationRebarT = null; res.concrete.foundationEngineerM3 = null; res.foundations = { type: 'винтовые сваи (объём уточняется)' }; }
+        else if (s.piles && res.concrete) { res.concreteM3 = (res.concreteM3 || 0) - (res.concrete.foundationM3 || 0); res.concrete.foundationM3 = null; res.concrete.foundationRebarT = null; res.concrete.foundationEngineerM3 = null; res.foundations = { type: 'винтовые сваи (объём уточняется)' }; if (res.priceItems) res.priceItems = res.priceItems.filter(q => !/^(Фундаменты|Арматура фундаментов)/.test(q.name)); if (res.pendingItems) res.pendingItems = res.pendingItems.filter(q => !/^(Фундаменты|Арматура фундаментов)/.test(q)); }
+        if (!bad && !s.slab) { const SL = /песок|щебень|xps|геотекстиль|мембран|арматура плиты|проволок|фиксатор|лента|герметиз/i; if (res.priceItems) res.priceItems = res.priceItems.filter(q => q.group === 'annex' || !SL.test(q.name)); if (res.pendingItems) res.pendingItems = res.pendingItems.filter(q => !SL.test(q)); if (res.concrete) res.concrete.slabSpec = null; }
         window.__lastCalc = { result: res, raw: r.raw }; window.RSKCalcResult(res);
       } catch (e) { window.__lastCalc = null; window.RSKCalcResult(null); }
     };
@@ -440,11 +441,11 @@ function init3d(){
 const validate = () => { document.querySelectorAll('#form input[type=number][min][max]').forEach(el => {
   let m = el.parentNode.querySelector(':scope > .fielderr'); const hidden = !el.offsetParent || el.disabled || el.placeholder;
   const raw = el.value.trim(), x = parseFloat(raw.replace(',', '.')), mn = +el.min, mx = +el.max; let msg = '';
-  if (!hidden) { if (raw === '') msg = 'Заполните поле'; else if (isNaN(x)) msg = 'Введите число'; else if (x < mn || x > mx) msg = 'Допустимо от ' + mn + ' до ' + mx + ', посчитано как ' + Math.min(mx, Math.max(mn, x)); }
+  if (!hidden) { if (raw === '') msg = 'Заполните поле'; else if (isNaN(x)) msg = 'Введите число'; else if (x < mn || x > mx) msg = 'Допустимо от ' + mn + ' до ' + mx; }
   el.classList.toggle('bad', !!msg);
   if (msg) { if (!m) { m = document.createElement('div'); m.className = 'fielderr'; m.setAttribute('role', 'alert'); el.after(m); } m.textContent = msg; } else if (m) m.remove();
 }); };
-form.addEventListener('input', validate); form.addEventListener('change', validate); setTimeout(validate, 500);
+form.addEventListener('input', validate); form.addEventListener('change', () => { validate(); setTimeout(validate, 80); }); setTimeout(validate, 500);
 const start = () => { go(); init3d(); };
 if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }); io.observe(box); } else start();
 })();
