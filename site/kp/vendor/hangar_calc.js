@@ -125,15 +125,16 @@
     return Math.min(t, 400);
   }
   function siteFoundations(p, L, B, n, nf, step, massT, eave) {
-    var soil = String(p.soil || 'unknown'), R = num(p.soil_R);
-    if (R <= 0) R = (soil !== 'unknown' && soil !== '' && String(p.data_level || '') !== 'none' && SOIL_R[soil] !== undefined) ? SOIL_R[soil] : 180;
-    var st = String(p.soil_state || ''), gw = String(p.groundwater || '');
-    if (st === 'dense') R *= 1.15; else if (st === 'loose') R *= 0.72;
-    if (gw === 'lt1') R *= 0.78; else if (gw === '1to3') R *= 0.9;
+    var soil = String(p.soil || 'unknown'), R = num(p.soil_R), st = String(p.soil_state || ''), gw = String(p.groundwater || '');
+    if (R <= 0) {
+      R = (soil !== 'unknown' && soil !== '' && String(p.data_level || '') !== 'none' && SOIL_R[soil] !== undefined) ? SOIL_R[soil] : 180;
+      if (st === 'dense') R *= 1.15; else if (st === 'loose') R *= 0.72;
+      if (gw === 'lt1') R *= 0.78; else if (gw === '1to3') R *= 0.9;
+    }
     var snow = num(p.snow), fl = Math.trunc(num(p.floors, 1)), fload = num(p.floor_load, 4);
     var vr = Math.max(0.5, snow) + 0.35 + (fl - 1) * (fload + 0.8);
     var steelKN = massT * 1000 * 9.81 / 1000, wallKN = 2 * (L + B) * eave * 0.16;
-    var b = B / n, frost = num(p.frost_depth), bd = num(p.bearing_depth), tot = 0, piles = 0;
+    var b = B / n, frost = num(p.frost_depth) > 0 ? num(p.frost_depth) : 1.4, bd = num(p.bearing_depth), tot = 0, piles = 0;
     for (var f = 0; f < nf; f++) {
       var z = (f === 0 || f === nf - 1) ? step / 2 : step;
       [[b / 2, 2], [b, n - 1]].forEach(function (g) {
@@ -166,7 +167,7 @@
     var ng = Math.trunc(num(p.gates)), nd = Math.trunc(num(p.doors)), nw = Math.trunc(num(p.windows));
     var openA = ng * sz(p.gate_size, 12) + nd * sz(p.door_size, 1.8) + nw * sz(p.window_size, 3.6);
     var plH = p.plinth ? num(p.plinth_h) : 0, net = gross - openA - plH * 2 * (L + B);
-    var rf = {gable:0, mono:1, flat:2}[roof], cs = num(p.cross_step), n = cs > 0 ? Math.max(1, Math.floor(B / cs + 0.5)) : 1;
+    var rf = {gable:0, mono:1, flat:2}[roof], cs = num(p.cross_step), n = cs > 0 ? Math.max(1, Math.ceil(B / cs - 1e-9)) : 1;
     var hm = h + (roof === 'mono' ? B * t / 2 : 0);
     var s = steel(B / n, L, hm, snow / 0.7, wind, crane, step, roof === 'mono' ? 0 : rf, ry);
     var pcheck = [], hcm = hm;
@@ -220,7 +221,7 @@
     if (p.slab_mode !== 'manual' && !(num(p.slab_point_load) > 0 || num(p.slab_kbed) > 0)) th = siteSlabMm(p);
     var slab = area * th / 1000, cut = (ng * gs[0] + nd * ds[0]) * plH;
     var plinth = p.plinth ? Math.max(0, 2 * (L + B) * plH - cut) * num(p.plinth_w, 0.3) : 0;
-    var sf = siteFoundations(p, L, B, n, s.frames, step, massT, h), foundEngineer = fnd.found_m3;
+    var nsp = Math.max(1, Math.floor(L / step + 0.5)), sf = siteFoundations(p, L, B, n, nsp + 1, L / nsp, massT, h), foundEngineer = fnd.found_m3;
     var res = {n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
       slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3', piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
       column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / area, out_of_table:s.bad, designer_required:need, kmd:kmd, profile_check:pcheck, welded_fallback:(P[s.ic].n==='сварной'||P[s.ir].n==='сварной')};

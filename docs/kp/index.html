@@ -714,14 +714,14 @@ html.viz-lock,html.viz-lock body{overflow:hidden}
 <div><label class="f">Ветровое давление, кПа</label><input type="number" id="v_wind" value="0.30" min="0.1" max="3" step="0.05" inputmode="decimal"></div>
 <div><label class="f">Сейсмичность</label><select id="v_seis"><option value="6">6 баллов и менее</option><option value="7">7 баллов</option><option value="8">8 баллов</option><option value="9">9 баллов</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
 <div><label class="f">Полезная нагрузка перекрытий, кПа</label><input type="number" id="v_floorLoad" value="4" min="0" max="15" step="0.5" inputmode="decimal"></div>
-<div><label class="f">Коэффициент надёжности по нагрузке γf</label><input type="number" id="v_gamma" value="1.2" min="1" max="1.6" step="0.05" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Коэффициент надёжности по нагрузке γf</label><input type="number" id="v_gamma" value="1.2" min="1" max="1.6" step="0.05" inputmode="decimal"></div>
 <div><label class="f">Тип грунта</label><select id="v_soil"><option value="loam">Суглинок</option><option value="rock">Скальный</option><option value="gravel">Крупнообломочный</option><option value="sand_coarse">Песок крупный</option><option value="sand_medium">Песок средней крупности</option><option value="sand_fine">Песок мелкий</option><option value="sand_silty">Песок пылеватый</option><option value="sandy_loam">Супесь</option><option value="clay">Глина</option><option value="fill">Насыпной грунт</option><option value="peat">Торф / слабый водонасыщенный</option></select></div>
-<div><label class="f">Состояние грунта</label><select id="v_soilState"><option value="mid">Средней плотности</option><option value="unknown">Неизвестно</option><option value="dense">Плотный / твёрдый</option><option value="loose">Рыхлый / мягкопластичный</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Состояние грунта</label><select id="v_soilState"><option value="mid">Средней плотности</option><option value="unknown">Неизвестно</option><option value="dense">Плотный / твёрдый</option><option value="loose">Рыхлый / мягкопластичный</option></select></div>
 <div><label class="f">Уровень грунтовых вод</label><select id="v_gw"><option value="unknown">Неизвестно</option><option value="gt5">Ниже 5 м</option><option value="3to5">3–5 м</option><option value="1to3">1–3 м</option><option value="lt1">Менее 1 м</option></select></div>
 <div><label class="f">Пучинистость</label><select id="v_heave"><option value="unknown">Неизвестно</option><option value="none">Непучинистый</option><option value="weak">Слабопучинистый</option><option value="medium">Среднепучинистый</option><option value="strong">Сильнопучинистый</option><option value="excessive">Чрезмернопучинистый</option></select></div>
 <div><label class="f">Расчётное сопротивление R, кПа (0 = по типу грунта)</label><input type="number" id="v_soilR" value="0" min="0" max="1500" step="10" inputmode="decimal"></div>
 <div><label class="f">Глубина промерзания, м</label><input type="number" id="v_frost" value="1.4" min="0" max="4" step="0.1" inputmode="decimal"></div>
-<div><label class="f">Глубина несущего слоя, м</label><input type="number" id="v_bearing" value="0" min="0" max="30" step="0.5" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
+<div><label class="f">Глубина несущего слоя, м</label><input type="number" id="v_bearing" value="0" min="0" max="30" step="0.5" inputmode="decimal"></div>
 <div><label class="f">Рельеф</label><select id="v_terrain"><option value="flat">Ровная площадка</option><option value="slight">Небольшой уклон</option><option value="steep">Выраженный уклон</option></select><div class="hint">Расчёт пока не учитывает.</div></div>
 <div><label class="f">Площадь участка, м²</label><input type="number" id="v_land" value="0" min="0" max="1000000" step="1" inputmode="decimal"><div class="hint">Расчёт пока не учитывает.</div></div>
     </div>
@@ -1959,15 +1959,16 @@ hints();
     return Math.min(t, 400);
   }
   function siteFoundations(p, L, B, n, nf, step, massT, eave) {
-    var soil = String(p.soil || 'unknown'), R = num(p.soil_R);
-    if (R <= 0) R = (soil !== 'unknown' && soil !== '' && String(p.data_level || '') !== 'none' && SOIL_R[soil] !== undefined) ? SOIL_R[soil] : 180;
-    var st = String(p.soil_state || ''), gw = String(p.groundwater || '');
-    if (st === 'dense') R *= 1.15; else if (st === 'loose') R *= 0.72;
-    if (gw === 'lt1') R *= 0.78; else if (gw === '1to3') R *= 0.9;
+    var soil = String(p.soil || 'unknown'), R = num(p.soil_R), st = String(p.soil_state || ''), gw = String(p.groundwater || '');
+    if (R <= 0) {
+      R = (soil !== 'unknown' && soil !== '' && String(p.data_level || '') !== 'none' && SOIL_R[soil] !== undefined) ? SOIL_R[soil] : 180;
+      if (st === 'dense') R *= 1.15; else if (st === 'loose') R *= 0.72;
+      if (gw === 'lt1') R *= 0.78; else if (gw === '1to3') R *= 0.9;
+    }
     var snow = num(p.snow), fl = Math.trunc(num(p.floors, 1)), fload = num(p.floor_load, 4);
     var vr = Math.max(0.5, snow) + 0.35 + (fl - 1) * (fload + 0.8);
     var steelKN = massT * 1000 * 9.81 / 1000, wallKN = 2 * (L + B) * eave * 0.16;
-    var b = B / n, frost = num(p.frost_depth), bd = num(p.bearing_depth), tot = 0, piles = 0;
+    var b = B / n, frost = num(p.frost_depth) > 0 ? num(p.frost_depth) : 1.4, bd = num(p.bearing_depth), tot = 0, piles = 0;
     for (var f = 0; f < nf; f++) {
       var z = (f === 0 || f === nf - 1) ? step / 2 : step;
       [[b / 2, 2], [b, n - 1]].forEach(function (g) {
@@ -2000,7 +2001,7 @@ hints();
     var ng = Math.trunc(num(p.gates)), nd = Math.trunc(num(p.doors)), nw = Math.trunc(num(p.windows));
     var openA = ng * sz(p.gate_size, 12) + nd * sz(p.door_size, 1.8) + nw * sz(p.window_size, 3.6);
     var plH = p.plinth ? num(p.plinth_h) : 0, net = gross - openA - plH * 2 * (L + B);
-    var rf = {gable:0, mono:1, flat:2}[roof], cs = num(p.cross_step), n = cs > 0 ? Math.max(1, Math.floor(B / cs + 0.5)) : 1;
+    var rf = {gable:0, mono:1, flat:2}[roof], cs = num(p.cross_step), n = cs > 0 ? Math.max(1, Math.ceil(B / cs - 1e-9)) : 1;
     var hm = h + (roof === 'mono' ? B * t / 2 : 0);
     var s = steel(B / n, L, hm, snow / 0.7, wind, crane, step, roof === 'mono' ? 0 : rf, ry);
     var pcheck = [], hcm = hm;
@@ -2054,7 +2055,7 @@ hints();
     if (p.slab_mode !== 'manual' && !(num(p.slab_point_load) > 0 || num(p.slab_kbed) > 0)) th = siteSlabMm(p);
     var slab = area * th / 1000, cut = (ng * gs[0] + nd * ds[0]) * plH;
     var plinth = p.plinth ? Math.max(0, 2 * (L + B) * plH - cut) * num(p.plinth_w, 0.3) : 0;
-    var sf = siteFoundations(p, L, B, n, s.frames, step, massT, h), foundEngineer = fnd.found_m3;
+    var nsp = Math.max(1, Math.floor(L / step + 0.5)), sf = siteFoundations(p, L, B, n, nsp + 1, L / nsp, massT, h), foundEngineer = fnd.found_m3;
     var res = {n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
       slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3', piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
       column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:massT * 1000 / area, out_of_table:s.bad, designer_required:need, kmd:kmd, profile_check:pcheck, welded_fallback:(P[s.ic].n==='сварной'||P[s.ir].n==='сварной')};
@@ -2136,7 +2137,7 @@ hints();
     var s = D.s, f = D.f, g = {};
     g.L = s.L; g.W = s.W; g.H = s.H;
     g.roof = f.roof || 'gable'; g.slope = f.slope; g.t = Math.tan(f.slope * Math.PI / 180); g.cos = Math.cos(f.slope * Math.PI / 180);
-    g.n = Math.max(1, Math.min(8, Math.round(s.W / (f.cross || 12)))); g.sp = s.W / g.n;
+    g.n = Math.max(1, Math.min(8, Math.ceil(s.W / (f.cross || 12) - 1e-9))); g.sp = s.W / g.n;
     g.nF = Math.max(1, Math.round(s.L / f.step)); g.fs = s.L / g.nF;
     g.rise = g.roof === 'gable' ? g.W / 2 * g.t : (g.roof === 'mono' ? g.W * g.t : 0);
     g.hAt = function (z) { return g.roof === 'mono' ? g.H + g.rise * z / g.W : (g.roof === 'gable' ? g.H + Math.min(z, g.W - z) * g.t : g.H); };
@@ -2357,7 +2358,7 @@ hints();
     sh.push(['Разрез', b]);
     // спецификация
     b = T(14, 30, 'Ведомость объёмов бетона (предварительная)', { sz: 5, b: 1 }) + table(14, 36, [['Позиция', 100], ['Объём / масса', 80], ['Примечание', 90]], [
-      ['Плита пола', c.slabM3 != null ? fmt(c.slabM3) + ' м³' : '—', s.slab ? 'толщина ' + fmt(s.slabT, 0) + ' мм' : 'не монолитная'], ['Цоколь', c.plinthM3 != null ? fmt(c.plinthM3) + ' м³' : '—', ''], ['Фундаменты', c.foundationM3 != null ? fmt(c.foundationM3) + ' м³' : BYC, s.piles ? 'сваи — по проекту' : (r.foundations && r.foundations.type) || ''], ['Арматура фундаментов', c.foundationRebarT != null ? fmt(c.foundationRebarT, 2) + ' т' : BYC, 'укрупнённо'], ['Бетон всего', r.concreteM3 != null ? fmt(r.concreteM3) + ' м³' : '—', '']], { rh: 8, sz: 3.2 });
+      ['Плита пола', c.slabM3 != null ? fmt(c.slabM3) + ' м³' : '—', s.slab ? 'толщина ' + fmt(s.slabT, 0) + ' мм' : 'не монолитная'], ['Цоколь', c.plinthM3 != null ? fmt(c.plinthM3) + ' м³' : '—', ''], ['Фундаменты', c.foundationM3 != null ? fmt(c.foundationM3) + ' м³' : BYC, s.piles ? 'сваи — по проекту' : (r.foundations && r.foundations.type) || ''], ['Фундаменты, расчёт конструктора', c.foundationEngineerM3 != null ? fmt(c.foundationEngineerM3) + ' м³' : '—', c.foundationNote || ''], ['Арматура фундаментов', c.foundationRebarT != null ? fmt(c.foundationRebarT, 2) + ' т' : BYC, 'укрупнённо'], ['Бетон всего', r.concreteM3 != null ? fmt(r.concreteM3) + ' м³' : '—', '']], { rh: 8, sz: 3.2 });
     sh.push(['Ведомость', b]);
     return sh;
   }
@@ -2437,12 +2438,13 @@ const svg = $('viz_svg'), caps = $('viz_caps'), areaEl = $('viz_area');
     const f = (n, u) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' ' + u;
     const cell = (k, val) => { const c = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = val; c.append(a, b); return c; };
     el.textContent = '';
-    el.append(cell('Металл', f(d.metalT, 'т')), cell('Металл, кг/м²', f(d.steel && d.steel.kgPerM2, 'кг/м²')), cell('Панели', f(d.panelsM2, 'м²')), cell('Бетон плиты', f(d.concrete && d.concrete.slabM3, 'м³')), cell('Бетон цоколя', f(d.concrete && d.concrete.plinthM3, 'м³')), cell('Бетон фундаментов', f(d.concrete && d.concrete.foundationM3, 'м³')), cell('Арматура фундаментов', f(d.concrete && d.concrete.foundationRebarT, 'т')), cell('Бетон всего', f(d.concreteM3, 'м³')), cell('Цена', d.priceRub == null ? 'уточняется' : d.priceVisible === true ? f(d.priceRub, '₽') : 'после ввода контактов'));
+    el.append(cell('Металл', f(d.metalT, 'т')), cell('Металл, кг/м²', f(d.steel && d.steel.kgPerM2, 'кг/м²')), cell('Панели', f(d.panelsM2, 'м²')), cell('Бетон плиты', f(d.concrete && d.concrete.slabM3, 'м³')), cell('Бетон цоколя', f(d.concrete && d.concrete.plinthM3, 'м³')), cell('Бетон фундаментов', f(d.concrete && d.concrete.foundationM3, 'м³')), cell('Фундаменты, расчёт конструктора', f(d.concrete && d.concrete.foundationEngineerM3, 'м³')), cell('Арматура фундаментов', f(d.concrete && d.concrete.foundationRebarT, 'т')), cell('Бетон всего', f(d.concreteM3, 'м³')), cell('Цена', d.priceRub == null ? 'уточняется' : d.priceVisible === true ? f(d.priceRub, '₽') : 'после ввода контактов'));
     { const pc = d.profileCheck || [], raw = window.__lastCalc && window.__lastCalc.raw;
       if (pc.length || (raw && raw.column_profile)) { const w = document.createElement('div'); w.className = 'v3prof'; const parts = [];
         const one = (name, prof, chk) => { let t = name + ' ' + prof; if (/сварн/i.test(prof)) t += ' (сварной аналог, требует подтверждения конструктором)'; if (chk && chk.ok === false) t += ' — выбранный профиль не проходит (' + (chk.reasons || []).join(', ') + '), расчёт подобрал ' + chk.auto; return t; };
         if (pc.length) pc.forEach(c => parts.push(one(c.element, c.profile, c))); else { parts.push(one('колонна', raw.column_profile)); parts.push(one('ригель', raw.rafter_profile)); }
         w.textContent = 'Профили (предварительно): ' + parts.join('; ') + '. Подтверждает конструктор.'; el.append(w); } }
+    if (d.concrete && d.concrete.foundationNote) { const w4 = document.createElement('div'); w4.className = 'v3prof'; w4.textContent = d.concrete.foundationNote + ' Первое число меньше и без проверки конструктором не годится.'; el.append(w4); }
     if (d.slabNote) { const w2 = document.createElement('div'); w2.className = 'v3prof'; w2.textContent = d.slabNote; el.append(w2); }
     if (d.designerRequired && d.designerNote) { const w3 = document.createElement('div'); w3.className = 'v3prof'; w3.textContent = d.designerNote; el.append(w3); }
     if (d.warning) { const w = document.createElement('div'); w.className = 'v3warn'; w.textContent = d.warning; el.append(w); }
@@ -2463,7 +2465,7 @@ function readState(){
   const col = (typeof PANEL_OPTS !== 'undefined' ? PANEL_OPTS.colors : []).find(c => String(c[0]) === String($('a_ral').value));
   const floor = radio('a_floor'), fund = radio('a_fund');
   return {
-    roofK: ($('v_roofType') || {}).value || 'gable', tn: Math.tan(numv('v_slope', 10, 0, 25) * Math.PI / 180), nsp: Math.max(1, Math.min(8, Math.round(numv('a_wid', 18, 6, 80) / numv('v_cross', 12, 3, 24)))),
+    roofK: ($('v_roofType') || {}).value || 'gable', tn: Math.tan(numv('v_slope', 10, 0, 25) * Math.PI / 180), nsp: Math.max(1, Math.min(8, Math.ceil(numv('a_wid', 18, 6, 80) / numv('v_cross', 12, 3, 24) - 1e-9))),
     L: numv('a_len', 30, 6, 300), W: numv('a_wid', 18, 6, 80), H: numv('a_h', 6, 2.5, 30),
     rgb: hex2rgb(col && col[2]), ralName: col ? 'RAL ' + col[0] + ' — ' + col[1] : '',
     slabT: +(radio('a_slabT') || 180),
@@ -2779,12 +2781,12 @@ function init3d(){
           gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 3.6)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
           plinth: $('v_plinth').checked ? 1 : 0, plinth_h: N('v_plinth_h', 0.6, 0, 2.5), plinth_w: N('v_plinth_w', 0.2, 0.12, 0.8), slab_mode: 'manual', slab_th: slab, slab_load: N('v_slabLoad', 1, 0.2, 15),
           annex: s.ext ? 1 : 0, annex_area: s.ext ? s.extL * s.extD : 0, annex_load: N('v_annex_load', 0.5, 0.2, 15), mezz: s.mez ? 1 : 0, mezz_area: s.mez ? Math.min(s.mezL, s.L) * Math.min(s.mezW || s.W, s.W) : 0, mezz_load: N('v_mez_load', 400, 100, 3000),
-          wall_panel_thk: +s.wallThk || 0, col_profile: ($('v_colProf') || {}).value || '', rafter_profile: ($('v_rafProf') || {}).value || '', edge_profile: ($('v_edgeProf') || {}).value || '', slab_point_load: N('v_slab_lift', 0, 0, 40) * 9.81, slab_kbed: N('v_slab_kbed', 0, 0, 200) * 1000, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0, balcony_load: N('v_bal_load', 400, 100, 1500) }, { priceVisible: false });
+          wall_panel_thk: +s.wallThk || 0, col_profile: ($('v_colProf') || {}).value || '', rafter_profile: ($('v_rafProf') || {}).value || '', edge_profile: ($('v_edgeProf') || {}).value || '', gamma_f: N('v_gamma', 1.2, 1, 1.6), soil_state: (V('v_soilState') === 'dense' || V('v_soilState') === 'loose') ? V('v_soilState') : '', bearing_depth: N('v_bearing', 0, 0, 30), slab_point_load: N('v_slab_lift', 0, 0, 40) * 9.81, slab_kbed: N('v_slab_kbed', 0, 0, 200) * 1000, balcony: s.bal ? 1 : 0, balcony_area: s.bal ? s.balL * s.balP : 0, balcony_load: N('v_bal_load', 400, 100, 1500) }, { priceVisible: false });
         const res = r && r.result ? JSON.parse(JSON.stringify(r.result)) : null;
         if (!res) throw 0;
         const bad = (res.envelope && res.envelope.wallNetM2 <= 0) ? 'Проёмы не помещаются в стены: уменьшите число ворот, дверей или окон.' : r.outOfTable || res.outOfTable ? 'Для таких размеров и нагрузок нужен расчёт конструктора: сечение выходит за таблицу.' : '';
         if (bad) { res.metalT = null; res.panelsM2 = null; res.concreteM3 = null; res.steel = null; res.envelope = null; res.concrete = null; res.warning = bad; }
-        else if (s.piles && res.concrete) { res.concreteM3 = (res.concreteM3 || 0) - (res.concrete.foundationM3 || 0); res.concrete.foundationM3 = null; res.concrete.foundationRebarT = null; res.foundations = { type: 'винтовые сваи (объём уточняется)' }; }
+        else if (s.piles && res.concrete) { res.concreteM3 = (res.concreteM3 || 0) - (res.concrete.foundationM3 || 0); res.concrete.foundationM3 = null; res.concrete.foundationRebarT = null; res.concrete.foundationEngineerM3 = null; res.foundations = { type: 'винтовые сваи (объём уточняется)' }; }
         window.__lastCalc = { result: res, raw: r.raw }; window.RSKCalcResult(res);
       } catch (e) { window.__lastCalc = null; window.RSKCalcResult(null); }
     };
@@ -2830,7 +2832,7 @@ function init3d(){
         ['Снег / ветер', n(numv('v_snow', 1.5, 0.5, 8)) + ' / ' + n(numv('v_wind', 0.3, 0.1, 3)) + ' кПа'], ['Грунт', ($('v_soil').selectedOptions[0] || {}).textContent || '—'],['Регион', $('v_region').value || '—']].map(q => row(q[0], q[1])).join('');
       const spec = [['Металлоконструкции', n(r.metalT) + ' т (' + n(r.steel && r.steel.kgPerM2, 0) + ' кг/м²)'], ['Сечение колонны / ригеля, высота', n(r.steel && r.steel.columnSectionH, 0) + ' / ' + n(r.steel && r.steel.rafterSectionH, 0) + ' мм'],
         ['Стеновые панели (нетто)', n(r.envelope && r.envelope.wallNetM2, 0) + ' м²'], ['Кровельные панели', n(r.envelope && r.envelope.roofM2, 0) + ' м²'], ['Проёмы', n(r.envelope && r.envelope.openingsCount, 0) + ' шт., ' + n(r.envelope && r.envelope.openingsM2, 0) + ' м²'],
-        ['Плита пола', n(r.concrete && r.concrete.slabM3) + ' м³'], ['Цоколь', n(r.concrete && r.concrete.plinthM3) + ' м³'], ['Фундаменты', n(r.concrete && r.concrete.foundationM3) + ' м³, ' + esc(r.foundations && r.foundations.type)], ['Арматура фундаментов', n(r.concrete && r.concrete.foundationRebarT, 2) + ' т'], ['Бетон всего', n(r.concreteM3) + ' м³']].map(q => row(q[0], q[1])).join('');
+        ['Плита пола', n(r.concrete && r.concrete.slabM3) + ' м³'], ['Цоколь', n(r.concrete && r.concrete.plinthM3) + ' м³'], ['Фундаменты, расчёт конструктора (больше, с моментами)', r.concrete && r.concrete.foundationEngineerM3 != null ? n(r.concrete.foundationEngineerM3) + ' м³' : '—'], ['Фундаменты', n(r.concrete && r.concrete.foundationM3) + ' м³, ' + esc(r.foundations && r.foundations.type)], ['Арматура фундаментов', n(r.concrete && r.concrete.foundationRebarT, 2) + ' т'], ['Бетон всего', n(r.concreteM3) + ' м³']].map(q => row(q[0], q[1])).join('');
       let price = '<p>Стоимость рассчитает менеджер по вашей заявке.</p>';
       if (r.priceVisible === true && r.priceRub != null) price = '<p><b>Ориентировочная стоимость: ' + n(r.priceRub, 0) + ' ₽</b>' + (r.priceIncomplete ? ' (часть позиций уточняется)' : '') + '</p>';
       const doc = '<!doctype html><meta charset="utf-8"><title>Отчёт по ангару — РСК Групп</title><style>body{font:13px/1.45 Montserrat,Arial,sans-serif;color:#211F24;margin:24px}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;color:#A0742C;margin:18px 0 6px}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #e5ddd0;padding:5px 6px}td:first-child{width:46%;color:#555}.w{border:1px solid #802028;color:#802028;padding:8px 10px;border-radius:6px;margin:14px 0}img{max-width:100%;border-radius:8px;border:1px solid #e5ddd0}.f{margin-top:18px;font-size:12px;color:#555}</style>'

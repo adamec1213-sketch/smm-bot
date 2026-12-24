@@ -45,7 +45,7 @@
     var s = D.s, f = D.f, g = {};
     g.L = s.L; g.W = s.W; g.H = s.H;
     g.roof = f.roof || 'gable'; g.slope = f.slope; g.t = Math.tan(f.slope * Math.PI / 180); g.cos = Math.cos(f.slope * Math.PI / 180);
-    g.n = Math.max(1, Math.min(8, Math.round(s.W / (f.cross || 12)))); g.sp = s.W / g.n;
+    g.n = Math.max(1, Math.min(8, Math.ceil(s.W / (f.cross || 12) - 1e-9))); g.sp = s.W / g.n;
     g.nF = Math.max(1, Math.round(s.L / f.step)); g.fs = s.L / g.nF;
     g.rise = g.roof === 'gable' ? g.W / 2 * g.t : (g.roof === 'mono' ? g.W * g.t : 0);
     g.hAt = function (z) { return g.roof === 'mono' ? g.H + g.rise * z / g.W : (g.roof === 'gable' ? g.H + Math.min(z, g.W - z) * g.t : g.H); };
@@ -266,7 +266,7 @@
     sh.push(['Разрез', b]);
     // спецификация
     b = T(14, 30, 'Ведомость объёмов бетона (предварительная)', { sz: 5, b: 1 }) + table(14, 36, [['Позиция', 100], ['Объём / масса', 80], ['Примечание', 90]], [
-      ['Плита пола', c.slabM3 != null ? fmt(c.slabM3) + ' м³' : '—', s.slab ? 'толщина ' + fmt(s.slabT, 0) + ' мм' : 'не монолитная'], ['Цоколь', c.plinthM3 != null ? fmt(c.plinthM3) + ' м³' : '—', ''], ['Фундаменты', c.foundationM3 != null ? fmt(c.foundationM3) + ' м³' : BYC, s.piles ? 'сваи — по проекту' : (r.foundations && r.foundations.type) || ''], ['Арматура фундаментов', c.foundationRebarT != null ? fmt(c.foundationRebarT, 2) + ' т' : BYC, 'укрупнённо'], ['Бетон всего', r.concreteM3 != null ? fmt(r.concreteM3) + ' м³' : '—', '']], { rh: 8, sz: 3.2 });
+      ['Плита пола', c.slabM3 != null ? fmt(c.slabM3) + ' м³' : '—', s.slab ? 'толщина ' + fmt(s.slabT, 0) + ' мм' : 'не монолитная'], ['Цоколь', c.plinthM3 != null ? fmt(c.plinthM3) + ' м³' : '—', ''], ['Фундаменты', c.foundationM3 != null ? fmt(c.foundationM3) + ' м³' : BYC, s.piles ? 'сваи — по проекту' : (r.foundations && r.foundations.type) || ''], ['Фундаменты, расчёт конструктора', c.foundationEngineerM3 != null ? fmt(c.foundationEngineerM3) + ' м³' : '—', c.foundationNote || ''], ['Арматура фундаментов', c.foundationRebarT != null ? fmt(c.foundationRebarT, 2) + ' т' : BYC, 'укрупнённо'], ['Бетон всего', r.concreteM3 != null ? fmt(r.concreteM3) + ' м³' : '—', '']], { rh: 8, sz: 3.2 });
     sh.push(['Ведомость', b]);
     return sh;
   }
