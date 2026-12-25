@@ -253,7 +253,10 @@ export function buildModel(s, st) {
     const nf = Math.ceil(nWin / 2), nb = nWin - nf, pa = s.win / nWin;
     const ww = Math.min(L / (nf + 1) * 0.85, Math.max(2.4, pa / 1.6)), wz0 = Math.max(dh + 0.3, Math.min(H * 0.45, H - 2));
     const wh = Math.max(0.5, Math.min(H - wz0 - 0.35, H * 0.45, pa / ww));
-    const place1 = (wi, n) => { const list = ops[wi]; for (let i = 0; i < n; i++) { const cx = -L / 2 + L * (i + 1) / (n + 1), a = cx - ww / 2, b = cx + ww / 2;
+    const place1 = (wi, n) => { const list = ops[wi]; for (let i = 0; i < n; i++) { let cx = -L / 2 + L * (i + 1) / (n + 1);
+      // окно не ставим перед колонной: сдвигаем в середину ближайшего пролёта между рамами
+      if (fx.some(x => Math.abs(cx - x) < ww / 2 + 0.25)) { let best = null; for (let j = 0; j < fx.length - 1; j++) { const m = (fx[j] + fx[j + 1]) / 2; if (fx[j + 1] - fx[j] >= ww + 0.5 && (best == null || Math.abs(m - cx) < Math.abs(best - cx))) best = m; } if (best != null) cx = best; }
+      const a = cx - ww / 2, b = cx + ww / 2;
       if (wi === 'S' && hitExt(a, b)) continue;
       if (wi === liftWi && s.lift && !liftBad && b > liftX - liftS / 2 - 0.3 && a < liftX + liftS / 2 + 0.3) continue;
       if (list.some(o => (o.y0 === 0 || o.it) && !(b < o.a - 0.2 || a > o.b + 0.2))) continue;
