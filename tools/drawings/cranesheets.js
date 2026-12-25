@@ -26,7 +26,7 @@ function sheet(c,d){var W=c.span*1000,H=c.eave*1000,k=(function(w){var l=[0.0067
  s+=R(X(W/2-900),Y(yb+500+300),1800*k,300*k,0.3)+T(X(W/2),Y(yb+500+300)-1,'тележка',{a:'middle',sz:2.2});
  s+=dH(X(ofs),X(W-ofs),Y(0)+10,String(Math.round(W-2*ofs)))+dH(X(0),X(W),Y(0)+18,String(W))+dV(Y(railTop),Y(0),X(W)+14,'+'+fm(railTop/1000,3));
  [0,W].forEach(function(x,i){s+=CI(X(x),Y(0)+27,3)+T(X(x),Y(0)+28.1,['Б','А'][i],{a:'middle',sz:2.8})});
- var nx=245,ny=130,kk=0.1;
+ var nx=285,ny=130,kk=0.1;
  s+=T(nx-30,56,'Узел 1. Подкрановая балка на консоли колонны (1:10)',{sz:3.2});
  var bh=bs.h_mm*kk,bb=bs.b_mm*kk,tf=bs.tf_mm*kk,tw=bs.tw_mm*kk,cx=nx+10;
  s+=R(cx-3,ny-bh-8,bb,tf,0.3)+R(cx-3+bb/2-tw/2,ny-bh-8+tf,tw,bh-2*tf,0.3)+R(cx-3,ny-8-tf,bb,tf,0.3);
