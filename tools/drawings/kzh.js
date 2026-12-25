@@ -53,7 +53,7 @@ var dH=K.dH;function footing(c){var z=c.kzh,s='',n=z.cols,Vf=z.found_m3/n,hf=0.9
  [-1,1].forEach(function(q){var x=sx+w/2+q*a1[0]*k;s+=R(x-p1.bolt*k/2,top-4,p1.bolt*k,4+pl+gr+800*k-10,{w:0.35})});
  s+=L(sx+50*k,top+pl+gr+h-50*k,sx+w-50*k,top+pl+gr+h-50*k,{w:0.5})+L(sx+50*k,top+pl+gr+h-62*k,sx+w-50*k,top+pl+gr+h-62*k,{w:0.5});
  s+=axis(sx+w/2,top-8,sx+w/2,top+pl+gr+h+16);
- s+=lvl(sx-6,top+pl+gr,'',-1)+T(sx-30,top+pl+gr-1.2,'−0,270',{sz:2.4});
+ s+=lvl(sx-6,top+pl+gr,'',-1)+T(sx-30,top+pl+gr-1.2,'−0,'+Math.round(200+p1.t+30),{sz:2.4});
  s+=dV(top+pl+gr,top+pl+gr+h,sx+w+22,String(Math.round(H)),sx+w+12)+dH(sx,sx+w,top+pl+gr+h+22,String(a),top+pl+gr+h+5);
  s+=lead(sx+w-3,top+pl+gr+h+50*k,sx+w+26,top+pl+gr+h+30,'Подготовка бетон В7,5 t100','на уплотнённом основании',1);
  s+=lead(sx+w/2+6,top+pl+gr+h-50*k,sx+w+26,top+pl+gr+h-18,'Нижняя арматурная сетка Ø12/200, защитный слой 50','',1);
