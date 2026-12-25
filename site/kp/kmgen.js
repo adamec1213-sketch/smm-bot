@@ -1095,8 +1095,8 @@ function vedomost(c){var m=marks(c),s='';
  rows.push(['','Итого по маркам К1, Р1','','','','',kg(tot),String(Math.round(tp))]);
  s+=table(25,34,0,rows,[18,45,38,28,26,36,36,40],7);
  var y=34+rows.length*7+10;
- s+=T(25,y,'Прочие отправочные элементы (краевые балки, стойки фахверка СТ1, связи ВС1, прогоны, ригели стен, анкерные болты) — по спецификации КМ (лист 8); марки КМД на них не разработаны.',{sz:2.8});
- s+=T(25,y+6,'Метизы: высокопрочные болты фланцевых соединений — по узлам КМ-6, КМ-7; анкерные болты — по КМ-5. Ведомость метизов в этом комплекте не составлена.',{sz:2.8});
+ s+=T(25,y,'Прочие отправочные элементы (краевые балки, стойки фахверка СТ1, связи ВС1, прогоны, ригели стен, анкерные болты) — по спецификации КМ (лист 8); сводка по ним — на листе 4 этого комплекта.',{sz:2.8});
+ s+=T(25,y+6,'Метизы: высокопрочные болты фланцевых соединений — по узлам КМ-6, КМ-7; анкерные болты — по КМ-5. Ведомость метизов — лист 5.',{sz:2.8});
  s+=T(25,y+12,'Длина полуригеля '+num(m[1].len)+' мм'+(m[1].len>12000?' превышает 12 000 мм — перевозку и стыковку конструктор уточняет.':' — в габарите автоперевозки.'),{sz:2.8});
  s+=T(25,y+18,'Масса марок — по профилю и деталям спецификации КМ, без учёта сварных швов и отходов. Площадь окраски — по периметру профиля, ориентировочно.',{sz:2.8});
  s+=T(25,y+24,'ПРЕДВАРИТЕЛЬНО: КМД выпускается после утверждения КМ и расчёта конструктором.',{sz:2.8});
@@ -1142,7 +1142,54 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
  s+=T(40,ty+4,'Фланцы на виде показаны условно по длине реза, без выпусков (карниз по 90 мм, конёк по 80 мм с каждой стороны); полная длина — в спецификации, КМ-6, КМ-7.',{sz:2.6});
  s+=T(40,ty+8,'Отверстия, болты и швы не показаны; положение рёбер и размеры деталей — по листам КМ. '+(which===1?'Масса вуты упрощённо, как в КМ-8. ':'')+'Длина — заготовка по калькулятору (не размер реза): чистовую длину определяет конструктор. ПРЕДВАРИТЕЛЬНО.',{sz:2.6});
  return s}
-root.RSKKMD={vedomost:vedomost,k1:function(c){return markSheet(c,0)},r1:function(c){return markSheet(c,1)}}})(typeof window!=='undefined'?window:this);
+
+/* прочие марки и метизы — из спецификации КМ */
+function rowsCnt(len,bd,tf){var e0=Math.ceil(2.2*bd/5)*5,a=20+tf+50,b=len-20-tf-50,n=Math.max(1,Math.ceil((b-a)/150));return n+3}
+function others(c){prep(c);var out=[],S=c.spec,g=function(re){return S.filter(function(r){return re.test(r[1])})};
+ var eb=g(/^Краевая балка/)[0],st=g(/^Стойка торцевого/),pr=g(/^Прогон кровли/)[0],rg=g(/^Ригель стены/),vs=g(/^Вертикальная связь/)[0];
+ var add=function(mk,nm,r,note){if(!r)return;var n=pn(r[4]),m=pn(r[5]);out.push({mark:mk,name:nm,prof:r[2],len:pn(r[3]),n:n,mass:m/Math.max(n,1),note:note})};
+ add('Б1','Краевая балка',eb,'Приваривается к колоннам К1 уголками L75×6 (КМ-3), по концам отв. ⌀18 под М16');
+ st.forEach(function(r,i){add('СТ'+(i+1),'Стойка торцевого фахверка',r,'База — КМ-13 узел 1, верх — скользящее опирание на ригель (КМ-13 узел 2)')});
+ add('Пр1','Прогон кровли Z300 t3',pr,'Крепление к полке ригеля болтами М12, 2 шт. на конец; нахлёст в рамах');
+ rg.forEach(function(r,i){add('Рс'+(i+1),'Ригель стены С200 t3',r,'Крепление к колонне/СТ1 через уголок, болты М12')});
+ add('ВС1','Вертикальная связь, труба 100×100×4',vs,'Концы с прорезью под фасонку t10 (КМ-12 узел 1), болты М20');
+ return out}
+function bolts(c){prep(c);var S=c.spec,g=function(re){return S.filter(function(r){return re.test(r[1])})[0]},nE=pn(g(/фланца карниза/)[4])/2,nR=pn(g(/фланца конька/)[4])/2;
+ var rE=rowsCnt(c.lenE,c.bdE,c.raf.tf),rR=rowsCnt(c.lenR,c.bdR,c.raf.tf),pr=g(/^Прогон кровли/),rgs=S.filter(function(r){return /^Ригель стены/.test(r[1])}),vs=g(/^Вертикальная связь/),eb=g(/^Краевая балка/);
+ var rows=[];
+ rows.push(['Б1','М'+c.bdE+' кл. 10.9 ГОСТ Р 52644','Фланцевый стык карниза (КМ-6)',2*rE*nE,'2 болта в ряд, '+rE+' рядов']);
+ rows.push(['Б2','М'+c.bdR+' кл. 10.9 ГОСТ Р 52644','Фланцевый стык конька (КМ-7)',2*rR*nR,'2 болта в ряд, '+rR+' рядов']);
+ rows.push(['Б3','М'+c.p1.bolt+' кл. 5.8 ГОСТ 24379.1','Анкеры колонн К1 (КМ-5)',pn(g(/Анкерный болт.*колонны/)[4]),'L=800, шайба и контргайка']);
+ rows.push(['Б4','М'+c.p2.bolt+' кл. 5.8 ГОСТ 24379.1','Анкеры стоек СТ (КМ-13)',pn(g(/Анкерный болт.*стойки/)[4]),'L=600']);
+ if(pr)rows.push(['Б5','М12 кл. 5.8 ГОСТ 7798','Прогоны Z300 к ригелям',4*pn(pr[4]),'по 2 болта на конец прогона']);
+ var ng=rgs.reduce(function(a,r){return a+pn(r[4])},0);if(ng)rows.push(['Б6','М12 кл. 5.8 ГОСТ 7798','Ригели стен С200',4*ng,'по 2 болта на конец']);
+ if(vs)rows.push(['Б7','М20 кл. 8.8 ГОСТ 7798','Связи ВС1 к колоннам (КМ-12)',4*2*pn(vs[4]),'4 болта на конец']);
+ if(eb)rows.push(['Б8','М16 кл. 5.8 ГОСТ 7798','Краевые балки к колоннам',4*pn(eb[4]),'по 2 болта на конец']);
+ return rows}
+function bar(x,y,len,k,h,mk,dims){var s=R(x,y,len*k,h,'#fff',0.45),i;
+ (dims||[]).forEach(function(d){s+=C(x+d*k,y+h/2,0.9)});return s}
+function sheet4(c){var m=others(c),s='';
+ s+=T(25,24,'Прочие отправочные марки',{sz:4.2});
+ s+=T(25,30,'Длины и количества — из спецификации КМ (лист 8). Все профили гнутые из рулонной стали или трубы по ГОСТ; швы Kf не менее 4 мм.',{sz:2.8});
+ var y=40,maxL=Math.max.apply(null,m.map(function(a){return a.len}));var k=Math.min(0.012,260/maxL);
+ m.forEach(function(a){
+  s+=T(25,y,a.mark+' — '+a.name+', '+a.prof+', '+num(a.n)+' шт.',{sz:3.2});
+  var x=40,h=6;s+=bar(x,y+4,a.len,k,h,a.mark,[60,a.len-60]);
+  s+=dh(x,x+a.len*k,y+16,'L='+num(a.len),y+10);
+  s+=T(x+a.len*k+4,y+9,'масса '+kg(a.mass)+' кг',{sz:2.6});
+  s+=T(40,y+21,a.note,{sz:2.5});
+  y+=27});
+ return s}
+function sheet5(c){var r=bolts(c),s='';
+ s+=T(220,24,'Ведомость метизов',{a:'middle',sz:4.2});
+ var rows=[['Поз.','Метиз','Назначение','Кол-во, шт.','Примечание']];r.forEach(function(b){rows.push([b[0],b[1],b[2],num(b[3]),b[4]])});
+ s+=table(25,34,0,rows,[16,70,95,28,70],7);
+ var y=34+rows.length*7+10;
+ s+=T(25,y,'Количества фланцевых болтов — по числу рядов узла (КМ-6, КМ-7), ориентировочно; конструктор подтверждает расчётом на момент и поперечную силу.',{sz:2.8});
+ s+=T(25,y+6,'Высокопрочные болты ставятся с гайкой и двумя шайбами, натяг контролируется по ГОСТ Р 52643. К заказу — +3 % на запас.',{sz:2.8});
+ s+=T(25,y+12,'ПРЕДВАРИТЕЛЬНО: КМД выпускается после утверждения КМ и расчёта конструктором.',{sz:2.8});
+ return s}
+root.RSKKMD={sheet4:sheet4,sheet5:sheet5,others:others,bolts:bolts,vedomost:vedomost,k1:function(c){return markSheet(c,0)},r1:function(c){return markSheet(c,1)}}})(typeof window!=='undefined'?window:this);
 
 /* Ферменный вариант каркаса: расчёт усилий (шарнирная ферма, метод конечных элементов) и подбор сечений по СП 16.13330.
    ПРЕДВАРИТЕЛЬНО: допущения указаны в результате (r.assumptions); проверка конструктором обязательна. */
@@ -1679,7 +1726,7 @@ function buildAR(D){var s=D.s,f=D.f,r=D.calc.raw;
  return [RSKKM.frame(c,1,'План на отм. 0,000',RSKAR.plan(c)),RSKKM.frame(c,2,'Фасад по оси А',RSKAR.side(c,'A')),RSKKM.frame(c,3,'Фасад по оси Б',RSKAR.side(c,'B')),RSKKM.frame(c,4,'Торец по оси 1',RSKAR.end(c)),RSKKM.frame(c,5,'Торец по оси '+c.nax,RSKAR.end(c,1)),RSKKM.frame(c,6,'План кровли',RSKAR.roof(c)),RSKKM.frame(c,7,'Разрез 1–1',RSKAR.section(c))]}
 function buildKMD(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
- var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:3});
- return [RSKKM.frame(c,1,'Ведомость отправочных марок',RSKKMD.vedomost(c)),RSKKM.frame(c,2,'Марка К1',RSKKMD.k1(c)),RSKKM.frame(c,3,'Марка Р1',RSKKMD.r1(c))]}
+ var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:5});
+ return [RSKKM.frame(c,1,'Ведомость отправочных марок',RSKKMD.vedomost(c)),RSKKM.frame(c,2,'Марка К1',RSKKMD.k1(c)),RSKKM.frame(c,3,'Марка Р1',RSKKMD.r1(c)),RSKKM.frame(c,4,'Прочие марки',RSKKMD.sheet4(c)),RSKKM.frame(c,5,'Ведомость метизов',RSKKMD.sheet5(c))]}
 root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
 })(typeof window!=='undefined'?window:this);
