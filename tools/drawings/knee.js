@@ -58,7 +58,7 @@ function eave(ctx){var k=ctx.ke||0.1,col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.P
  s+=PG(plL.map(P),{w:0.7})+PG(plR.map(P),{w:0.7});
  /* болты: 6 рядов вдоль стыка */
  ctx.lenE=Math.round(dl+2*ext);var L0=dl+2*ext,bd=ctx.bdE,hole=bd+2,Sx=function(v){return [A[0]+dd[0]*v,A[1]+dd[1]*v]};
- var rows=rowsFor(L0,tfr,ext,hr,bd);
+ var rows=rowsFor(L0,tfr,ext,hr,bd);ctx.nRowsE=rows.length;
  rows.forEach(function(v){var c=Sx(v),w=[dd[0]*bd/2,dd[1]*bd/2],a=[c[0]-m[0]*(tp+4+10+3),c[1]-m[1]*(tp+4+10+3)],b=[c[0]+m[0]*(tp+4+14+4),c[1]+m[1]*(tp+4+14+4)];
   s+=PG([[a[0]-w[0],a[1]-w[1]],[a[0]+w[0],a[1]+w[1]],[b[0]+w[0],b[1]+w[1]],[b[0]-w[0],b[1]-w[1]]].map(P),{w:0.3});
   [[-1,10],[1,14]].forEach(function(e){var sg=e[0],p0=[c[0]+m[0]*sg*tp,c[1]+m[1]*sg*tp],p1=[c[0]+m[0]*sg*(tp+4),c[1]+m[1]*sg*(tp+4)],p2=[c[0]+m[0]*sg*(tp+4+e[1]),c[1]+m[1]*sg*(tp+4+e[1])],ww=[dd[0]*bd*0.95,dd[1]*bd*0.95],wh=[dd[0]*bd*0.8,dd[1]*bd*0.8];
@@ -101,7 +101,7 @@ function ridge(ctx){var k=ctx.kr||0.1,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Mat
  /* пластины */
  var A=yu+ext,B=yl-ext;ctx.lenR=Math.round(A-B);
  [[-tp,0],[0,tp]].forEach(function(r){var p=P([r[0],A]),q=P([r[1],B]);s+=R(Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.abs(q[0]-p[0]),Math.abs(q[1]-p[1]),{w:0.7})});
- var rows=rowsFor(A-B,tfr/c,ext,hr,bd);
+ var rows=rowsFor(A-B,tfr/c,ext,hr,bd);ctx.nRowsR=rows.length;
  rows.forEach(function(v){var y=A-v,a=P([-tp-50,y]),b=P([tp+50,y]);
   var xa=P([-tp-4-10-3,y]),xb=P([tp+4+14+4,y]);s+=R(xa[0],xa[1]-bd*k/2,xb[0]-xa[0],bd*k,{w:0.3});
   [[-1,'head'],[1,'nut']].forEach(function(e){var sg=e[0],p0=P([sg*tp,y]),p1=P([sg*(tp+4),y]),p2=P([sg*(tp+4+(e[1]=='head'?10:14)),y]);
