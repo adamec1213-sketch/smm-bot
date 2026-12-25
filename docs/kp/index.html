@@ -2272,6 +2272,12 @@ hints();
     var wtk = num(p.wall_panel_thk, 120) / 1000, wout = Math.max(P[s.ic].h, P[s.ic].b) / 2000 + 0.06 + wtk, ovE = wout + 0.20, ovN = wout + 0.15;
     roofArea = (L + 2 * ovN) * (B + 2 * ovE) / (roof === 'flat' ? 1 : c);
     var parts = {columns: s.frames * (2 * (s.colEach + mcol * ext) + mMid), rafters: s.frames * n * s.rafEach, purlins: n * s.mPurl, crane: n * s.mCb, girts: e.girt, end_posts: e.posts, edge_beams: e.edge, braces: e.brace, opening_frames: mOpen};
+    // Ферменный вариант (черновик): масса ригелей заменяется массой фермы из RSKTruss (только двускатная кровля, один пролёт)
+    var trussInfo = null;
+    if (p.truss === 'reshetchatye' && roof === 'gable' && n === 1 && typeof RSKTruss !== 'undefined') {
+      try { trussInfo = RSKTruss.design({span: B * 1000, step: step * 1000, snow: snow, wind: wind, slope: slope, steel: p.steel || 'S245', eave: h * 1000});
+        parts.rafters = s.frames * trussInfo.trussKg; } catch (er) { trussInfo = null; }
+    }
     var npost = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mb = 1.4 * wind * 0.8 * step * hm * hm / 2;
     var floors = Math.trunc(num(p.floors, 1)), q = num(p.floor_load, 4);
     var extraN = floors > 1 ? (floors - 1) * B * L * (1.2 * 3.0 + 1.4 * q) : 0;
@@ -2289,6 +2295,7 @@ hints();
       rafters:[{profile:P[s.ir].n, count:Math.trunc(nfk * n), length_m:rnd3((B / n) * 1.02), kg_per_m:P[s.ir].m}],
       edge_beams:[{profile:P[e.ie].n, count:Math.trunc(2 * (nfk - 1)), length_m:rnd3(step), kg_per_m:P[e.ie].m}],
       end_posts:[{profile:P[e.ip].n, count:Math.trunc(2 * Math.max(Math.ceil(B / 6) - 1, 0)), length_m:rnd3(h + rise / 2), kg_per_m:P[e.ip].m}]};
+    if (trussInfo) kmd.rafters = [{profile:'ферма Ф1 (трубы)', count:Math.trunc(nfk), length_m:rnd3(B), kg_per_m:rnd3(trussInfo.trussKg / B), note:'масса фермы по черновому расчёту RSKTruss, требует проверки конструктором'}];
     if (roof === 'mono') {
       kmd.columns[0].role = 'низкая'; kmd.columns[0].count = Math.trunc(nfk);
       kmd.columns.splice(1, 0, {role:'высокая', profile:P[s.ic].n, count:Math.trunc(nfk), length_m:rnd3(h + rise + ext), kg_per_m:P[s.ic].m});
@@ -2315,7 +2322,7 @@ hints();
     var ann = siteAnnex(p, sf.R, plH, num(p.plinth_w, 0.3), snow, h);
     if (ann && (p.no_slab || ft === 'pag' || ft === 'other')) ann.slab_m3 = 0;
     if (ann && nofd) { ann.foundation_m3 = 0; ann.rebar_kg = 0; ann.note = ann.note.replace('фундамент ленточный по нагрузке этажей, требует расчёта конструктором', 'фундамент пристроя не считается (фундаменты отключены)'); }
-    var res = {pile_m3:sf.pile_m3 || 0, pile_rate_includes_material:!!p.pile_rate_includes_material, annex:ann, screw_piles_n:screw ? (nsp0 + 1) * (n + 1) * ppc : 0, pag_m2:ft === 'pag' ? area : 0, n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
+    var res = {truss:trussInfo ? {n:trussInfo.N, depth_mm:trussInfo.hd, kg_each:Math.round(trussInfo.trussKg), top:trussInfo.topS.name, bottom:trussInfo.botS.name, R_kN:rnd3(trussInfo.R)} : null, pile_m3:sf.pile_m3 || 0, pile_rate_includes_material:!!p.pile_rate_includes_material, annex:ann, screw_piles_n:screw ? (nsp0 + 1) * (n + 1) * ppc : 0, pag_m2:ft === 'pag' ? area : 0, n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
       slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, needs_confirmation:forcedRNotes(p).concat(edgeWarn).concat(roof === 'mono' ? ['односкатная кровля: колонны приняты одним профилем по высокой стороне, упрощение, требует проверки конструктором'] : []).concat(annexNotes(p, sf.piles > 0)).concat(pilePagNotes(screw, ft, p)).concat(String(p.soil || '') === 'gravel' ? ['грунт gravel (нет в выборке)'] : []).concat(sf.piles > 0 && num(p.bearing_depth) <= 0 ? ['длина свай (по умолчанию 6 м без глубины несущего слоя)'] : []), slab_spec:siteSlabSpec(p, area, th), plinth_spec:sitePlinthSpec(p, L, B, plH, num(p.plinth_w, 0.3), cut, ng + nd), found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3' + ((String(p.data_level || '') === 'none' || String(p.soil || 'unknown') === 'unknown') ? '. Нет данных грунта: инженерный расчёт взял меньшее из введённого R и 180 кПа' : ''), piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
       frames_n:nsp0 + 1, frame_step_actual:step, column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:(massT - (parts.annex || 0) / 1000) * 1000 / area, out_of_table:s.bad, designer_required:need, kmd:kmd, profile_check:pcheck, welded_fallback:welded};
     return {raw: res, result: toResult(res, opts)};
@@ -2408,6 +2415,7 @@ window.RSK_PUBLIC_RATES = {
 </script>
 <script>
 /* Автогенерация: tools/drawings/build_site.py. Не править руками. */
+var PL=[{"profile":"20Б1","h_mm":200.0,"b_mm":100.0,"tw_mm":5.5,"tf_mm":8.0,"A_cm2":27.13,"kg_m":21.3,"Ix_cm4":1842.3,"Wx_cm3":184.2},{"profile":"20Б2","h_mm":203.0,"b_mm":101.0,"tw_mm":6.5,"tf_mm":9.5,"A_cm2":32.23,"kg_m":25.3,"Ix_cm4":2221.6,"Wx_cm3":218.9},{"profile":"20Б3","h_mm":208.0,"b_mm":102.0,"tw_mm":8.0,"tf_mm":12.0,"A_cm2":40.25,"kg_m":31.6,"Ix_cm4":2853.8,"Wx_cm3":274.4},{"profile":"20ДБ1","h_mm":207.0,"b_mm":133.0,"tw_mm":5.8,"tf_mm":8.4,"A_cm2":33.89,"kg_m":26.6,"Ix_cm4":2581.6,"Wx_cm3":249.4},{"profile":"20ДБ2","h_mm":210.0,"b_mm":134.0,"tw_mm":6.4,"tf_mm":10.2,"A_cm2":40.0,"kg_m":31.4,"Ix_cm4":3139.9,"Wx_cm3":299.0},{"profile":"20К1","h_mm":196.0,"b_mm":199.0,"tw_mm":6.5,"tf_mm":10.0,"A_cm2":52.74,"kg_m":41.4,"Ix_cm4":3849.4,"Wx_cm3":392.8},{"profile":"20К2","h_mm":200.0,"b_mm":200.0,"tw_mm":8.0,"tf_mm":12.0,"A_cm2":63.57,"kg_m":49.9,"Ix_cm4":4718.1,"Wx_cm3":471.8},{"profile":"20К3","h_mm":204.0,"b_mm":201.0,"tw_mm":9.0,"tf_mm":14.0,"A_cm2":73.63,"kg_m":57.8,"Ix_cm4":5606.6,"Wx_cm3":549.7},{"profile":"20К4","h_mm":210.0,"b_mm":201.0,"tw_mm":10.5,"tf_mm":17.0,"A_cm2":88.28,"kg_m":69.3,"Ix_cm4":6963.2,"Wx_cm3":663.2},{"profile":"20К5","h_mm":214.0,"b_mm":202.0,"tw_mm":12.0,"tf_mm":19.0,"A_cm2":99.36,"kg_m":78.0,"Ix_cm4":7972.6,"Wx_cm3":745.1},{"profile":"20К6","h_mm":220.0,"b_mm":202.0,"tw_mm":14.0,"tf_mm":22.0,"A_cm2":115.03,"kg_m":90.3,"Ix_cm4":9492.4,"Wx_cm3":862.9},{"profile":"20К7","h_mm":226.0,"b_mm":203.0,"tw_mm":16.0,"tf_mm":25.0,"A_cm2":131.08,"kg_m":102.9,"Ix_cm4":11134.6,"Wx_cm3":985.4},{"profile":"20К8","h_mm":234.0,"b_mm":203.0,"tw_mm":18.0,"tf_mm":29.0,"A_cm2":150.83,"kg_m":118.4,"Ix_cm4":13372.4,"Wx_cm3":1142.9},{"profile":"20Ш0","h_mm":190.0,"b_mm":149.0,"tw_mm":5.0,"tf_mm":7.0,"A_cm2":31.08,"kg_m":24.4,"Ix_cm4":2077.6,"Wx_cm3":218.7},{"profile":"20Ш1","h_mm":194.0,"b_mm":150.0,"tw_mm":6.0,"tf_mm":9.0,"A_cm2":38.98,"kg_m":30.6,"Ix_cm4":2687.6,"Wx_cm3":277.1},{"profile":"20Ш2","h_mm":199.0,"b_mm":151.0,"tw_mm":7.5,"tf_mm":11.5,"A_cm2":49.43,"kg_m":38.8,"Ix_cm4":3505.3,"Wx_cm3":352.3},{"profile":"20Ш3","h_mm":204.0,"b_mm":152.0,"tw_mm":9.0,"tf_mm":14.0,"A_cm2":59.87,"kg_m":47.0,"Ix_cm4":4363.5,"Wx_cm3":427.8},{"profile":"20Ш4","h_mm":211.0,"b_mm":155.0,"tw_mm":11.0,"tf_mm":17.5,"A_cm2":75.03,"kg_m":58.9,"Ix_cm4":5694.7,"Wx_cm3":539.8},{"profile":"20Ш5","h_mm":218.0,"b_mm":157.0,"tw_mm":13.0,"tf_mm":21.0,"A_cm2":90.32,"kg_m":70.9,"Ix_cm4":7120.9,"Wx_cm3":653.3},{"profile":"20Ш6","h_mm":228.0,"b_mm":159.0,"tw_mm":16.0,"tf_mm":26.0,"A_cm2":112.36,"kg_m":88.2,"Ix_cm4":9317.3,"Wx_cm3":817.3},{"profile":"25Б1","h_mm":248.0,"b_mm":124.0,"tw_mm":5.0,"tf_mm":8.0,"A_cm2":32.74,"kg_m":25.7,"Ix_cm4":3544.9,"Wx_cm3":285.9},{"profile":"25Б2","h_mm":250.0,"b_mm":125.0,"tw_mm":6.0,"tf_mm":9.0,"A_cm2":37.71,"kg_m":29.6,"Ix_cm4":4058.1,"Wx_cm3":324.6},{"profile":"25Б3","h_mm":255.0,"b_mm":126.0,"tw_mm":7.5,"tf_mm":11.5,"A_cm2":47.64,"kg_m":37.4,"Ix_cm4":5241.5,"Wx_cm3":411.1},{"profile":"25Б4","h_mm":260.0,"b_mm":127.0,"tw_mm":9.0,"tf_mm":14.0,"A_cm2":57.71,"kg_m":45.3,"Ix_cm4":6484.8,"Wx_cm3":498.8},{"profile":"25ДБ1","h_mm":251.0,"b_mm":146.0,"tw_mm":6.0,"tf_mm":8.6,"A_cm2":39.62,"kg_m":31.1,"Ix_cm4":4392.8,"Wx_cm3":350.0},{"profile":"25ДБ2","h_mm":256.0,"b_mm":146.0,"tw_mm":6.3,"tf_mm":10.9,"A_cm2":47.13,"kg_m":37.0,"Ix_cm4":5530.9,"Wx_cm3":432.1},{"profile":"25ДБ3","h_mm":260.0,"b_mm":147.0,"tw_mm":7.2,"tf_mm":12.7,"A_cm2":54.78,"kg_m":43.0,"Ix_cm4":6561.6,"Wx_cm3":504.7},{"profile":"25ДБ4","h_mm":258.0,"b_mm":146.0,"tw_mm":6.1,"tf_mm":9.1,"A_cm2":41.66,"kg_m":32.7,"Ix_cm4":4882.0,"Wx_cm3":378.5},{"profile":"25ДБ5","h_mm":262.0,"b_mm":147.0,"tw_mm":6.6,"tf_mm":11.2,"A_cm2":49.3,"kg_m":38.7,"Ix_cm4":6015.6,"Wx_cm3":459.2},{"profile":"25ДБ6","h_mm":266.0,"b_mm":148.0,"tw_mm":7.6,"tf_mm":13.0,"A_cm2":57.2,"kg_m":44.9,"Ix_cm4":7105.5,"Wx_cm3":534.2},{"profile":"25К1","h_mm":246.0,"b_mm":249.0,"tw_mm":8.0,"tf_mm":12.0,"A_cm2":79.75,"kg_m":62.6,"Ix_cm4":9173.8,"Wx_cm3":745.8},{"profile":"25К10","h_mm":298.0,"b_mm":261.0,"tw_mm":23.0,"tf_mm":38.0,"A_cm2":251.59,"kg_m":197.5,"Ix_cm4":36109.4,"Wx_cm3":2423.4},{"profile":"25К2","h_mm":250.0,"b_mm":250.0,"tw_mm":9.0,"tf_mm":14.0,"A_cm2":92.23,"kg_m":72.4,"Ix_cm4":10838.2,"Wx_cm3":867.1},{"profile":"25К3","h_mm":253.0,"b_mm":251.0,"tw_mm":10.0,"tf_mm":15.5,"A_cm2":102.17,"kg_m":80.2,"Ix_cm4":12148.7,"Wx_cm3":960.4},{"profile":"25К4","h_mm":257.0,"b_mm":252.0,"tw_mm":11.0,"tf_mm":17.5,"A_cm2":114.78,"kg_m":90.1,"Ix_cm4":13922.5,"Wx_cm3":1083.5},{"profile":"25К5","h_mm":262.0,"b_mm":253.0,"tw_mm":12.5,"tf_mm":20.0,"A_cm2":131.21,"kg_m":103.0,"Ix_cm4":16250.7,"Wx_cm3":1240.5},{"profile":"25К6","h_mm":267.0,"b_mm":253.0,"tw_mm":14.0,"tf_mm":22.5,"A_cm2":147.13,"kg_m":115.5,"Ix_cm4":18593.8,"Wx_cm3":1392.8},{"profile":"25К7","h_mm":274.0,"b_mm":258.0,"tw_mm":16.0,"tf_mm":26.0,"A_cm2":171.85,"kg_m":134.9,"Ix_cm4":22413.1,"Wx_cm3":1636.0},{"profile":"25К8","h_mm":281.0,"b_mm":259.0,"tw_mm":18.0,"tf_mm":29.5,"A_cm2":195.03,"kg_m":153.1,"Ix_cm4":26176.7,"Wx_cm3":1863.1},{"profile":"25К9","h_mm":288.0,"b_mm":260.0,"tw_mm":20.0,"tf_mm":33.0,"A_cm2":218.22,"kg_m":171.3,"Ix_cm4":30130.7,"Wx_cm3":2092.4},{"profile":"25Ш0","h_mm":240.0,"b_mm":174.0,"tw_mm":6.0,"tf_mm":9.0,"A_cm2":46.88,"kg_m":36.8,"Ix_cm4":4985.6,"Wx_cm3":415.5},{"profile":"25Ш1","h_mm":244.0,"b_mm":175.0,"tw_mm":7.0,"tf_mm":11.0,"A_cm2":56.31,"kg_m":44.2,"Ix_cm4":6128.7,"Wx_cm3":502.3},{"profile":"25Ш2","h_mm":249.0,"b_mm":176.0,"tw_mm":8.5,"tf_mm":13.5,"A_cm2":68.54,"kg_m":53.8,"Ix_cm4":7618.7,"Wx_cm3":611.9},{"profile":"25Ш3","h_mm":256.0,"b_mm":177.0,"tw_mm":10.5,"tf_mm":17.0,"A_cm2":85.73,"kg_m":67.3,"Ix_cm4":9824.3,"Wx_cm3":767.5},{"profile":"25Ш4","h_mm":264.0,"b_mm":182.0,"tw_mm":13.0,"tf_mm":21.0,"A_cm2":107.52,"kg_m":84.4,"Ix_cm4":12753.3,"Wx_cm3":966.2},{"profile":"25Ш5","h_mm":274.0,"b_mm":184.0,"tw_mm":16.0,"tf_mm":26.0,"A_cm2":133.38,"kg_m":104.7,"Ix_cm4":16475.7,"Wx_cm3":1202.6},{"profile":"25Ш6","h_mm":286.0,"b_mm":186.0,"tw_mm":19.0,"tf_mm":32.0,"A_cm2":163.44,"kg_m":128.3,"Ix_cm4":21290.0,"Wx_cm3":1488.8},{"profile":"30Б1","h_mm":298.0,"b_mm":149.0,"tw_mm":5.5,"tf_mm":8.0,"A_cm2":40.76,"kg_m":32.0,"Ix_cm4":6311.4,"Wx_cm3":423.6},{"profile":"30Б2","h_mm":300.0,"b_mm":150.0,"tw_mm":6.5,"tf_mm":9.0,"A_cm2":46.75,"kg_m":36.7,"Ix_cm4":7203.8,"Wx_cm3":480.3},{"profile":"30Б3","h_mm":305.0,"b_mm":151.0,"tw_mm":8.0,"tf_mm":11.5,"A_cm2":58.73,"kg_m":46.1,"Ix_cm4":9252.1,"Wx_cm3":606.7},{"profile":"30Б4","h_mm":310.0,"b_mm":152.0,"tw_mm":9.5,"tf_mm":14.0,"A_cm2":70.83,"kg_m":55.6,"Ix_cm4":11386.4,"Wx_cm3":734.6},{"profile":"30ДБ1","h_mm":309.0,"b_mm":102.0,"tw_mm":6.0,"tf_mm":8.9,"A_cm2":36.18,"kg_m":28.4,"Ix_cm4":5437.5,"Wx_cm3":351.9},{"profile":"30ДБ2","h_mm":313.0,"b_mm":102.0,"tw_mm":6.6,"tf_mm":10.8,"A_cm2":41.78,"kg_m":32.8,"Ix_cm4":6500.8,"Wx_cm3":415.4},{"profile":"30ДБ3","h_mm":310.0,"b_mm":165.0,"tw_mm":5.8,"tf_mm":9.7,"A_cm2":49.55,"kg_m":38.9,"Ix_cm4":8546.9,"Wx_cm3":551.4},{"profile":"30ДБ4","h_mm":313.0,"b_mm":166.0,"tw_mm":6.6,"tf_mm":11.2,"A_cm2":57.07,"kg_m":44.8,"Ix_cm4":9965.7,"Wx_cm3":636.8},{"profile":"30ДБ5","h_mm":317.0,"b_mm":167.0,"tw_mm":7.6,"tf_mm":13.2,"A_cm2":66.88,"kg_m":52.5,"Ix_cm4":11878.1,"Wx_cm3":749.4},{"profile":"30ДБ6","h_mm":303.0,"b_mm":165.0,"tw_mm":6.0,"tf_mm":10.2,"A_cm2":51.34,"kg_m":40.3,"Ix_cm4":8485.6,"Wx_cm3":560.1},{"profile":"30ДБ7","h_mm":307.0,"b_mm":166.0,"tw_mm":6.7,"tf_mm":11.8,"A_cm2":58.85,"kg_m":46.2,"Ix_cm4":9944.8,"Wx_cm3":647.9},{"profile":"30ДБ8","h_mm":310.0,"b_mm":167.0,"tw_mm":7.9,"tf_mm":13.7,"A_cm2":68.79,"kg_m":54.0,"Ix_cm4":11673.2,"Wx_cm3":753.1},{"profile":"30К1","h_mm":298.0,"b_mm":299.0,"tw_mm":9.0,"tf_mm":14.0,"A_cm2":110.83,"kg_m":87.0,"Ix_cm4":18852.8,"Wx_cm3":1265.3},{"profile":"30К2","h_mm":300.0,"b_mm":300.0,"tw_mm":10.0,"tf_mm":15.0,"A_cm2":119.75,"kg_m":94.0,"Ix_cm4":20403.9,"Wx_cm3":1360.3},{"profile":"30К3","h_mm":300.0,"b_mm":305.0,"tw_mm":15.0,"tf_mm":15.0,"A_cm2":134.78,"kg_m":105.8,"Ix_cm4":21534.2,"Wx_cm3":1435.6},{"profile":"30К4","h_mm":304.0,"b_mm":301.0,"tw_mm":11.0,"tf_mm":17.0,"A_cm2":134.78,"kg_m":105.8,"Ix_cm4":23372.9,"Wx_cm3":1537.7},{"profile":"30К5","h_mm":308.0,"b_mm":301.0,"tw_mm":12.0,"tf_mm":19.0,"A_cm2":149.55,"kg_m":117.4,"Ix_cm4":26361.5,"Wx_cm3":1711.8},{"profile":"30К6","h_mm":312.0,"b_mm":302.0,"tw_mm":13.0,"tf_mm":21.0,"A_cm2":164.71,"kg_m":129.3,"Ix_cm4":29507.2,"Wx_cm3":1891.5},{"profile":"30К7","h_mm":316.0,"b_mm":302.0,"tw_mm":14.5,"tf_mm":23.0,"A_cm2":180.89,"kg_m":142.0,"Ix_cm4":32738.9,"Wx_cm3":2072.1},{"profile":"30Ш0","h_mm":290.0,"b_mm":199.0,"tw_mm":7.0,"tf_mm":10.0,"A_cm2":61.53,"kg_m":48.3,"Ix_cm4":9437.4,"Wx_cm3":650.9},{"profile":"30Ш1","h_mm":294.0,"b_mm":200.0,"tw_mm":8.0,"tf_mm":12.0,"A_cm2":72.36,"kg_m":56.8,"Ix_cm4":11333.9,"Wx_cm3":771.0},{"profile":"30Ш2","h_mm":300.0,"b_mm":201.0,"tw_mm":9.0,"tf_mm":15.0,"A_cm2":87.39,"kg_m":68.6,"Ix_cm4":14210.6,"Wx_cm3":947.4},{"profile":"30Ш3","h_mm":306.0,"b_mm":203.0,"tw_mm":11.0,"tf_mm":18.0,"A_cm2":105.61,"kg_m":82.9,"Ix_cm4":17462.4,"Wx_cm3":1141.3},{"profile":"30Ш4","h_mm":314.0,"b_mm":206.0,"tw_mm":13.0,"tf_mm":22.0,"A_cm2":128.54,"kg_m":100.9,"Ix_cm4":21969.2,"Wx_cm3":1399.3},{"profile":"30Ш5","h_mm":326.0,"b_mm":208.0,"tw_mm":16.0,"tf_mm":28.0,"A_cm2":162.42,"kg_m":127.5,"Ix_cm4":29030.6,"Wx_cm3":1781.0},{"profile":"30Ш6","h_mm":342.0,"b_mm":210.0,"tw_mm":20.0,"tf_mm":36.0,"A_cm2":208.03,"kg_m":163.3,"Ix_cm4":39322.7,"Wx_cm3":2299.6},{"profile":"35Б1","h_mm":346.0,"b_mm":174.0,"tw_mm":6.0,"tf_mm":9.0,"A_cm2":52.74,"kg_m":41.4,"Ix_cm4":11108.7,"Wx_cm3":642.1},{"profile":"35Б2","h_mm":350.0,"b_mm":175.0,"tw_mm":7.0,"tf_mm":11.0,"A_cm2":63.18,"kg_m":49.6,"Ix_cm4":13569.6,"Wx_cm3":775.4},{"profile":"35Б3","h_mm":355.0,"b_mm":176.0,"tw_mm":8.5,"tf_mm":13.5,"A_cm2":77.07,"kg_m":60.5,"Ix_cm4":16793.8,"Wx_cm3":946.1},{"profile":"35Б4","h_mm":361.0,"b_mm":177.0,"tw_mm":10.0,"tf_mm":16.5,"A_cm2":92.87,"kg_m":72.9,"Ix_cm4":20713.0,"Wx_cm3":1147.5},{"profile":"40Б1","h_mm":396.0,"b_mm":199.0,"tw_mm":7.0,"tf_mm":11.0,"A_cm2":72.1,"kg_m":56.6,"Ix_cm4":20000.3,"Wx_cm3":1010.1},{"profile":"40Б2","h_mm":400.0,"b_mm":200.0,"tw_mm":8.0,"tf_mm":13.0,"A_cm2":84.08,"kg_m":66.0,"Ix_cm4":23690.7,"Wx_cm3":1184.5},{"profile":"40Б3","h_mm":406.0,"b_mm":201.0,"tw_mm":9.5,"tf_mm":16.0,"A_cm2":102.04,"kg_m":80.1,"Ix_cm4":29349.2,"Wx_cm3":1445.8},{"profile":"40К1","h_mm":394.0,"b_mm":398.0,"tw_mm":11.0,"tf_mm":18.0,"A_cm2":186.88,"kg_m":146.7,"Ix_cm4":56163.6,"Wx_cm3":2850.9},{"profile":"40К2","h_mm":400.0,"b_mm":400.0,"tw_mm":13.0,"tf_mm":21.0,"A_cm2":218.73,"kg_m":171.7,"Ix_cm4":66630.1,"Wx_cm3":3331.5},{"profile":"45Б1","h_mm":446.0,"b_mm":199.0,"tw_mm":8.0,"tf_mm":12.0,"A_cm2":84.33,"kg_m":66.2,"Ix_cm4":28709.7,"Wx_cm3":1287.4},{"profile":"45Б2","h_mm":450.0,"b_mm":200.0,"tw_mm":9.0,"tf_mm":14.0,"A_cm2":96.82,"kg_m":76.0,"Ix_cm4":33473.2,"Wx_cm3":1487.7},{"profile":"45Б3","h_mm":456.0,"b_mm":201.0,"tw_mm":10.5,"tf_mm":17.0,"A_cm2":115.41,"kg_m":90.6,"Ix_cm4":40702.9,"Wx_cm3":1785.2},{"profile":"45Б4","h_mm":462.0,"b_mm":202.0,"tw_mm":12.0,"tf_mm":20.0,"A_cm2":134.27,"kg_m":105.4,"Ix_cm4":48216.6,"Wx_cm3":2087.3},{"profile":"50Б1","h_mm":492.0,"b_mm":199.0,"tw_mm":8.8,"tf_mm":12.0,"A_cm2":92.36,"kg_m":72.5,"Ix_cm4":36830.7,"Wx_cm3":1497.2},{"profile":"50Б2","h_mm":496.0,"b_mm":199.0,"tw_mm":9.0,"tf_mm":14.0,"A_cm2":101.27,"kg_m":79.5,"Ix_cm4":41868.8,"Wx_cm3":1688.3},{"profile":"50Б3","h_mm":500.0,"b_mm":200.0,"tw_mm":10.0,"tf_mm":16.0,"A_cm2":114.27,"kg_m":89.7,"Ix_cm4":47863.2,"Wx_cm3":1914.5},{"profile":"50Б4","h_mm":508.0,"b_mm":201.0,"tw_mm":12.0,"tf_mm":20.0,"A_cm2":140.0,"kg_m":109.9,"Ix_cm4":59956.5,"Wx_cm3":2360.5},{"profile":"50Б5","h_mm":516.0,"b_mm":202.0,"tw_mm":15.0,"tf_mm":24.0,"A_cm2":170.57,"kg_m":133.9,"Ix_cm4":73334.4,"Wx_cm3":2842.4},{"profile":"55Б1","h_mm":543.0,"b_mm":220.0,"tw_mm":9.5,"tf_mm":13.5,"A_cm2":113.38,"kg_m":89.0,"Ix_cm4":55683.7,"Wx_cm3":2051.0},{"profile":"55Б2","h_mm":547.0,"b_mm":220.0,"tw_mm":10.0,"tf_mm":15.5,"A_cm2":124.71,"kg_m":97.9,"Ix_cm4":62764.3,"Wx_cm3":2294.9},{"profile":"55Б3","h_mm":553.0,"b_mm":221.0,"tw_mm":12.0,"tf_mm":18.5,"A_cm2":148.66,"kg_m":116.7,"Ix_cm4":75337.9,"Wx_cm3":2724.7},{"profile":"55Б4","h_mm":560.0,"b_mm":222.0,"tw_mm":14.0,"tf_mm":22.0,"A_cm2":174.9,"kg_m":137.3,"Ix_cm4":89931.3,"Wx_cm3":3211.8},{"profile":"60Б1","h_mm":596.0,"b_mm":199.0,"tw_mm":10.0,"tf_mm":15.0,"A_cm2":120.51,"kg_m":94.6,"Ix_cm4":68757.1,"Wx_cm3":2307.3},{"profile":"60Б2","h_mm":600.0,"b_mm":200.0,"tw_mm":11.0,"tf_mm":17.0,"A_cm2":134.39,"kg_m":105.5,"Ix_cm4":77616.7,"Wx_cm3":2587.2},{"profile":"60Б3","h_mm":604.0,"b_mm":201.0,"tw_mm":12.5,"tf_mm":19.0,"A_cm2":151.34,"kg_m":118.8,"Ix_cm4":87511.8,"Wx_cm3":2897.7},{"profile":"60Б4","h_mm":612.0,"b_mm":202.0,"tw_mm":15.0,"tf_mm":23.0,"A_cm2":182.04,"kg_m":142.9,"Ix_cm4":106557.2,"Wx_cm3":3482.3},{"profile":"70Б1","h_mm":691.0,"b_mm":260.0,"tw_mm":12.0,"tf_mm":15.5,"A_cm2":164.71,"kg_m":129.3,"Ix_cm4":125889.3,"Wx_cm3":3643.7},{"profile":"70Б2","h_mm":697.0,"b_mm":260.0,"tw_mm":12.5,"tf_mm":18.5,"A_cm2":183.64,"kg_m":144.16,"Ix_cm4":145902.1,"Wx_cm3":4186.6},{"profile":"70Б3","h_mm":702.0,"b_mm":261.0,"tw_mm":14.5,"tf_mm":21.0,"A_cm2":210.32,"kg_m":165.1,"Ix_cm4":167140.3,"Wx_cm3":4761.8},{"profile":"70Б4","h_mm":710.0,"b_mm":262.0,"tw_mm":17.0,"tf_mm":25.0,"A_cm2":248.15,"kg_m":194.8,"Ix_cm4":199688.0,"Wx_cm3":5625.0},{"profile":"12Б1","h_mm":117.6,"b_mm":64.0,"tw_mm":3.8,"tf_mm":5.1,"A_cm2":11.03,"kg_m":8.7,"Ix_cm4":257.36,"Wx_cm3":43.8},{"profile":"14Б1","h_mm":137.4,"b_mm":73.0,"tw_mm":3.8,"tf_mm":5.6,"A_cm2":13.39,"kg_m":10.5,"Ix_cm4":434.86,"Wx_cm3":63.3},{"profile":"16Б1","h_mm":157.0,"b_mm":82.0,"tw_mm":4.0,"tf_mm":5.9,"A_cm2":16.18,"kg_m":12.7,"Ix_cm4":689.28,"Wx_cm3":87.8},{"profile":"18Б1","h_mm":177.0,"b_mm":91.0,"tw_mm":4.3,"tf_mm":6.5,"A_cm2":19.58,"kg_m":15.4,"Ix_cm4":1062.74,"Wx_cm3":120.1},{"profile":"35Ш1","h_mm":334.0,"b_mm":249.0,"tw_mm":8.0,"tf_mm":11.0,"A_cm2":83.17,"kg_m":65.3,"Ix_cm4":17107.05,"Wx_cm3":1024.4},{"profile":"35Ш2","h_mm":340.0,"b_mm":250.0,"tw_mm":9.0,"tf_mm":14.0,"A_cm2":101.51,"kg_m":79.7,"Ix_cm4":21676.5,"Wx_cm3":1275.1},{"profile":"40Ш1","h_mm":383.0,"b_mm":299.0,"tw_mm":9.5,"tf_mm":12.5,"A_cm2":112.91,"kg_m":88.6,"Ix_cm4":30554.32,"Wx_cm3":1595.5},{"profile":"40Ш2","h_mm":390.0,"b_mm":300.0,"tw_mm":10.0,"tf_mm":16.0,"A_cm2":135.95,"kg_m":106.7,"Ix_cm4":38674.1,"Wx_cm3":1983.3},{"profile":"35К1","h_mm":342.0,"b_mm":348.0,"tw_mm":10.0,"tf_mm":15.0,"A_cm2":139.03,"kg_m":109.1,"Ix_cm4":31247.91,"Wx_cm3":1827.4},{"profile":"35К2","h_mm":350.0,"b_mm":350.0,"tw_mm":12.0,"tf_mm":19.0,"A_cm2":173.87,"kg_m":136.5,"Ix_cm4":40295.09,"Wx_cm3":2302.6},{"profile":"35К3","h_mm":355.0,"b_mm":351.0,"tw_mm":13.5,"tf_mm":21.5,"A_cm2":196.48,"kg_m":154.2,"Ix_cm4":46230.77,"Wx_cm3":2604.6},{"profile":"40К3","h_mm":406.0,"b_mm":403.0,"tw_mm":16.0,"tf_mm":24.0,"A_cm2":254.87,"kg_m":200.1,"Ix_cm4":78039.22,"Wx_cm3":3844.3},{"profile":"40К4","h_mm":414.0,"b_mm":405.0,"tw_mm":18.0,"tf_mm":28.0,"A_cm2":295.39,"kg_m":231.9,"Ix_cm4":92771.14,"Wx_cm3":4481.7},{"profile":"40К5","h_mm":429.0,"b_mm":400.0,"tw_mm":23.0,"tf_mm":35.5,"A_cm2":370.49,"kg_m":290.8,"Ix_cm4":120290.27,"Wx_cm3":5607.9},{"profile":"45Ш1","h_mm":440.0,"b_mm":300.0,"tw_mm":11.0,"tf_mm":18.0,"A_cm2":157.38,"kg_m":123.6,"Ix_cm4":56069.13,"Wx_cm3":2548.6},{"profile":"45Ш2","h_mm":446.0,"b_mm":302.0,"tw_mm":13.0,"tf_mm":21.0,"A_cm2":184.3,"kg_m":144.7,"Ix_cm4":66379.08,"Wx_cm3":2976.6},{"profile":"50Ш1","h_mm":482.0,"b_mm":300.0,"tw_mm":11.0,"tf_mm":15.0,"A_cm2":145.52,"kg_m":114.2,"Ix_cm4":60366.76,"Wx_cm3":2504.8},{"profile":"50Ш2","h_mm":487.0,"b_mm":300.0,"tw_mm":14.5,"tf_mm":17.5,"A_cm2":176.34,"kg_m":138.4,"Ix_cm4":71863.01,"Wx_cm3":2951.3},{"profile":"50Ш3","h_mm":493.0,"b_mm":300.0,"tw_mm":15.5,"tf_mm":20.5,"A_cm2":198.86,"kg_m":156.1,"Ix_cm4":83437.19,"Wx_cm3":3384.9},{"profile":"60Ш1","h_mm":582.0,"b_mm":300.0,"tw_mm":12.0,"tf_mm":17.0,"A_cm2":174.49,"kg_m":137.0,"Ix_cm4":102709.98,"Wx_cm3":3529.6},{"profile":"60Ш2","h_mm":589.0,"b_mm":300.0,"tw_mm":16.0,"tf_mm":20.5,"A_cm2":217.41,"kg_m":170.7,"Ix_cm4":126193.28,"Wx_cm3":4285.0},{"profile":"60Ш3","h_mm":597.0,"b_mm":300.0,"tw_mm":18.0,"tf_mm":24.5,"A_cm2":252.37,"kg_m":198.1,"Ix_cm4":150035.32,"Wx_cm3":5026.3},{"profile":"70Ш1","h_mm":692.0,"b_mm":300.0,"tw_mm":13.0,"tf_mm":20.0,"A_cm2":211.49,"kg_m":166.0,"Ix_cm4":172424.05,"Wx_cm3":4983.4},{"profile":"70Ш2","h_mm":698.0,"b_mm":300.0,"tw_mm":15.0,"tf_mm":23.0,"A_cm2":242.53,"kg_m":190.4,"Ix_cm4":198779.77,"Wx_cm3":5695.7},{"profile":"70Ш3","h_mm":707.0,"b_mm":300.0,"tw_mm":18.0,"tf_mm":27.5,"A_cm2":289.09,"kg_m":226.9,"Ix_cm4":239021.1,"Wx_cm3":6761.6},{"profile":"70Ш4","h_mm":715.0,"b_mm":300.0,"tw_mm":20.5,"tf_mm":31.5,"A_cm2":329.39,"kg_m":258.6,"Ix_cm4":275127.01,"Wx_cm3":7695.9},{"profile":"70Ш5","h_mm":725.0,"b_mm":300.0,"tw_mm":23.0,"tf_mm":36.5,"A_cm2":375.69,"kg_m":294.9,"Ix_cm4":319781.96,"Wx_cm3":8821.6}];
 /* Лист «Базы колонн» в оформлении, принятом в проектах: чёрные тонкие линии, белый фон, ГОСТ 21.101 */
 (function(root){'use strict';
 var K='#000',f=function(x){return (+x).toFixed(2)};
@@ -3216,6 +3224,448 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
  return s}
 root.RSKKMD={vedomost:vedomost,k1:function(c){return markSheet(c,0)},r1:function(c){return markSheet(c,1)}}})(typeof window!=='undefined'?window:this);
 
+/* Ферменный вариант каркаса: расчёт усилий (шарнирная ферма, метод конечных элементов) и подбор сечений по СП 16.13330.
+   ПРЕДВАРИТЕЛЬНО: допущения указаны в результате (r.assumptions); проверка конструктором обязательна. */
+(function(root){'use strict';
+var E=206000,PI=Math.PI;
+/* трубы прямоугольные/квадратные (гнутосварные), b×h×t, мм; свойства по прямоугольному контуру со скруглением 2t/t */
+var RHS=[[60,60,3],[60,60,4],[80,80,3],[80,80,4],[80,80,5],[100,100,4],[100,100,5],[120,120,4],[120,120,5],[120,120,6],[140,140,5],[140,140,6],[160,160,5],[160,160,6],[160,160,8],[180,180,6],[180,180,8],[200,200,6],[200,200,8],[200,200,10],[100,60,4],[120,80,4],[120,80,5],[140,100,4],[140,100,5],[160,120,5],[160,120,6],[180,140,5],[180,140,6],[200,120,6],[200,160,6],[200,160,8]];
+function props(r){var b=r[0],h=r[1],t=r[2],ro=2*t,ri=t,cor=(4-PI)*(ro*ro-ri*ri);
+ var A=2*t*(b+h-2*t)-cor,Ix=(b*h*h*h-(b-2*t)*Math.pow(h-2*t,3))/12*0.985,Iy=(h*b*b*b-(h-2*t)*Math.pow(b-2*t,3))/12*0.985;
+ var Wx=Ix/(h/2);return {Wx:Wx,b:b,h:h,t:t,name:'□'+(b===h?b+'×'+b:h+'×'+b)+'×'+t,A:A,ix:Math.sqrt(Ix/A),iy:Math.sqrt(Iy/A),imin:Math.sqrt(Math.min(Ix,Iy)/A),m:A*7.85e-3}}
+var TAB=RHS.map(props).sort(function(a,b){return a.m-b.m});
+function chi(lam,Ry){/* СП 16.13330 п. 7.1.3, кривая b: α=0,04, β=0,09 */
+ var lb=lam*Math.sqrt(Ry/E);if(lb<=0.4)return 1;var d=9.87*(1-0.04+0.09*lb)+lb*lb;return Math.min(1,0.5*(d-Math.sqrt(Math.max(d*d-39.48*lb*lb,0)))/(lb*lb))}
+function solve(A,b){var n=b.length,i,j,k;for(i=0;i<n;i++){var p=i;for(j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;var t=A[i];A[i]=A[p];A[p]=t;t=b[i];b[i]=b[p];b[p]=t;for(j=i+1;j<n;j++){var f=A[j][i]/A[i][i];if(f===0)continue;for(k=i;k<n;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i]}}
+ var x=new Array(n);for(i=n-1;i>=0;i--){var s=b[i];for(j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=s/A[i][i]}return x}
+function design(P){/* P: span, step (мм), snow, wind (кПа), slope (°), steel, eave (мм) */
+ var W=P.span,st=P.step,al=P.slope*PI/180,Ry=/355/.test(P.steel)?335:240,asm=[];
+ var N=2*Math.max(2,Math.round(W/6000)),p=W/N,hd=Math.round(W/13/50)*50;
+ /* узлы */
+ var nodes=[],ix={};function add(k,x,y){ix[k]=nodes.length;nodes.push({k:k,x:x,y:y})}
+ var yt=function(x){return Math.min(x,W-x)*Math.tan(al)};
+ for(var i=0;i<=N;i++)add('T'+i,i*p,yt(i*p));
+ for(var j=1;j<=N;j++){var xb=(j-0.5)*p;add('B'+j,xb,yt(xb)-hd)}
+ var mem=[];function mm(a,b,type,mark,grp){var A=nodes[ix[a]],B=nodes[ix[b]];mem.push({a:ix[a],b:ix[b],type:type,mark:mark,grp:grp,L:Math.hypot(B.x-A.x,B.y-A.y)})}
+ var half=N/2;
+ for(i=0;i<N;i++){var k=i<half?i+1:N-i;mm('T'+i,'T'+(i+1),'top','В'+k,'В')}
+ for(j=1;j<N;j++){var kb=j<=half?j:N-j;mm('B'+j,'B'+(j+1),'bot','Н'+kb,'Н')}
+ for(j=1;j<=N;j++){var d1=j<=half?2*j-1:2*(N-j)+2,d2=j<=half?2*j:2*(N-j)+1;mm('T'+(j-1),'B'+j,'web','Р'+d1,'Р');mm('B'+j,'T'+j,'web','Р'+d2,'Р')}
+ /* нагрузка */
+ var step_m=st/1000,gk=0.45,sk=+P.snow||1.5,q=(1.2*gk+1.4*sk)*step_m; /* кН/м по горизонтали; снег — нормативный из калькулятора */
+ asm.push('постоянная нагрузка (панели, прогоны, вес фермы) принята 0,45 кПа');
+ asm.push('снег — нормативное значение калькулятора '+sk+' кПа ×1,4; постоянная ×1,2; снег на половине пролёта, отсос ветра и подвесные нагрузки не проверялись');
+ var nd=nodes.length,nf=2*nd,K=[];for(i=0;i<nf;i++){K.push(new Array(nf).fill(0))}
+ var Fv=new Array(nf).fill(0);
+ for(i=1;i<N;i++)Fv[2*ix['T'+i]+1]-=q*p/1000*1000/1000; /* кН */
+ Fv[2*ix['T0']+1]-=q*p/2/1000;Fv[2*ix['T'+N]+1]-=q*p/2/1000;
+ for(i=1;i<N;i++)Fv[2*ix['T'+i]+1]=-q*p/1000;
+ Fv[2*ix['T0']+1]=-q*p/2000;Fv[2*ix['T'+N]+1]=-q*p/2000;
+ var EA=1e6; /* единая жёсткость: усилия в определимой ферме от неё не зависят */
+ mem.forEach(function(m){var A=nodes[m.a],B=nodes[m.b],c=(B.x-A.x)/m.L,s=(B.y-A.y)/m.L,k=EA/m.L,d=[2*m.a,2*m.a+1,2*m.b,2*m.b+1],v=[c,s,-c,-s];for(var r=0;r<4;r++)for(var cc=0;cc<4;cc++)K[d[r]][d[cc]]+=k*v[r]*v[cc]});
+ /* опоры: T0 шарнир, T_N каток по x */
+ var fix=[2*ix['T0'],2*ix['T0']+1,2*ix['T'+N]+1],free=[];for(i=0;i<nf;i++)if(fix.indexOf(i)<0)free.push(i);
+ var Kf=free.map(function(r){return free.map(function(c){return K[r][c]})}),Ff=free.map(function(r){return Fv[r]});
+ var u=solve(Kf,Ff),U=new Array(nf).fill(0);free.forEach(function(r,i2){U[r]=u[i2]});
+ mem.forEach(function(m){var A=nodes[m.a],B=nodes[m.b],c=(B.x-A.x)/m.L,s=(B.y-A.y)/m.L;m.N=EA/m.L*((U[2*m.b]-U[2*m.a])*c+(U[2*m.b+1]-U[2*m.a+1])*s)});
+ var Rv=q*N*p/2/1000;
+ /* подбор: по маркам (максимум по группе одинаковых марок) */
+ var byMark={};mem.forEach(function(m){var o=byMark[m.mark]||(byMark[m.mark]={mark:m.mark,grp:m.grp,type:m.type,Nc:0,Nt:0,L:0,n:0});o.n++;o.L=Math.max(o.L,m.L);if(m.N<0)o.Nc=Math.max(o.Nc,-m.N);else o.Nt=Math.max(o.Nt,m.N)});
+ var marks=Object.keys(byMark).map(function(k){return byMark[k]});
+ var Mp=0.8*(q*p/2/1000)*(p/1000)/4*1e6; /* Н·мм: прогон в середине панели, неразрезность 0,8 */
+ var pick=function(o,minT,maxB){var best=null;for(var i3=0;i3<TAB.length;i3++){var s=TAB[i3];if(minT&&(s.b<minT[0]||s.t<minT[1]))continue;if(maxB&&s.b>maxB)continue;
+   var ok=true,u=0;if(o.Nt>0){u=Math.max(u,o.Nt*1000/(s.A*Ry));var lamO=(o.grp==='Н'?2*p:o.L)/s.imin;if(lamO>(o.grp==='Н'?400:300))ok=false}
+   if(o.Nc>0){var lx=(o.grp==='Р'?0.8:1)*o.L,ly=o.grp==='В'?p:(o.grp==='Р'?o.L:2*p),lam=Math.max(lx/s.ix,ly/s.iy),lim=o.grp==='Р'?150:120;if(lam>lim)ok=false;u=Math.max(u,o.Nc*1000/(chi(lam,Ry)*s.A*Ry));if(o.grp==='В')u=Math.max(u,o.Nc*1000/(chi(lam,Ry)*s.A*Ry)+Mp/(s.Wx*Ry))}
+   if(o.grp==='Р'&&s.b<80)ok=false;if(ok&&u<=0.9){best={s:s,u:u};break}}return best};
+ var topMax={grp:'В',Nc:0,Nt:0,L:p},botMax={grp:'Н',Nc:0,Nt:0,L:p*2};
+ marks.forEach(function(o){if(o.grp==='В'){topMax.Nc=Math.max(topMax.Nc,o.Nc);topMax.Nt=Math.max(topMax.Nt,o.Nt);topMax.L=Math.max(topMax.L,o.L)}if(o.grp==='Н'){botMax.Nc=Math.max(botMax.Nc,o.Nc);botMax.Nt=Math.max(botMax.Nt,o.Nt);botMax.L=Math.max(botMax.L,o.L)}});
+ /* раскосы первыми (ширина не больше 120), затем пояса не уже самого широкого раскоса */
+ var webMarks=marks.filter(function(o){return o.grp==='Р'}),wmax=80;
+ webMarks.forEach(function(o){var pr=pick(o,[80,3],120);if(!pr)pr={s:TAB[TAB.length-1],u:9};o.prof=pr.s;o.u=pr.u;wmax=Math.max(wmax,pr.s.b)});
+ var topS=pick(topMax,[wmax,3]),botS=pick(botMax,[wmax,3]);
+ var wmin2=Math.max(wmax,botS.s.b);if(topS.s.b<wmin2)topS=pick(topMax,[wmin2,3]);
+ var out=[],mass=0;
+ marks.forEach(function(o){var pr;if(o.grp==='В')pr={s:topS.s,u:Math.max(o.Nc*1000/(chi(Math.max(o.L/topS.s.ix,p/topS.s.iy),Ry)*topS.s.A*Ry)+Mp/(topS.s.Wx*Ry),o.Nt*1000/(topS.s.A*Ry))};else if(o.grp==='Н')pr={s:botS.s,u:Math.max(o.Nt*1000/(botS.s.A*Ry),0)};else pr={s:o.prof,u:o.u};
+  if(!pr)pr={s:TAB[TAB.length-1],u:9};o.prof=pr.s;o.u=pr.u})
+ /* раскосы: два сечения — облегчённое и усиленное (опорные), чтобы не плодить типоразмеры */
+ var webs=marks.filter(function(o){return o.grp==='Р'}).sort(function(a,b){return a.prof.m-b.prof.m});
+ if(webs.length){var big=webs[webs.length-1].prof;webs.forEach(function(o){if(o.prof.m<big.m*0.6){/* оставляем */}})}
+ mem.forEach(function(m){var o=byMark[m.mark];mass+=m.L/1000*o.prof.m});
+ var trussKg=mass*1.12; /* узловые пластины, фланцы, болты */
+ asm.push('прогоны через '+(p/2000).toFixed(1).replace('.',',')+' м: изгиб верхнего пояса между узлами учтён упрощённо (M=0,8·P·l/4, сложение с N); нижний пояс разрезан на монтажный стык в середине средней панели (стык не рассчитан); связи по нижним поясам через 6 м предполагаются; усилия — шарнирная ферма, опоры по верхнему поясу; сечения — трубы по СП 16 (прочность, устойчивость, предельные гибкости 120/150/300–400), стыки труб (прочность узлов) не проверялись');
+ asm.push('ширина раскосов не больше ширины поясов; сталь '+P.steel+', Ry='+Ry+' МПа, γc=1');
+ return {N:N,p:p,hd:hd,q:q,R:Rv,marks:marks.sort(function(a,b){return a.mark.localeCompare(b.mark,'ru')}),members:mem,nodes:nodes,trussKg:trussKg,topS:topS.s,botS:botS.s,Ry:Ry,assumptions:asm}}
+root.RSKTruss={design:design,TAB:TAB}})(typeof window!=='undefined'?window:this);
+
+/* Листы фермы Ф1: схема, узлы, спецификация. Данные — из RSKTruss.design. ПРЕДВАРИТЕЛЬНО. */
+(function(root){'use strict';
+var K=root.RSKKM&&root.RSKKM._k||null;
+function B(){return root.RSKKM}
+var f=function(x){return (+x).toFixed(2)};
+function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function T(x,y,s,o){o=o||{};return '<text x="'+f(x)+'" y="'+f(y)+'" font-size="'+(o.sz||3)+'" text-anchor="'+(o.a||'start')+'"'+(o.rot?' transform="rotate('+o.rot+' '+f(x)+' '+f(y)+')"':'')+'>'+esc(s)+'</text>'}
+function L(a,b,c,d,w,da){return '<line x1="'+f(a)+'" y1="'+f(b)+'" x2="'+f(c)+'" y2="'+f(d)+'" stroke="#000" stroke-width="'+(w||0.25)+'"'+(da?' stroke-dasharray="'+da+'"':'')+'/>'}
+function POLY(p,w,fill){return '<polygon points="'+p.map(function(q){return f(q[0])+','+f(q[1])}).join(' ')+'" fill="'+(fill||'#fff')+'" stroke="#000" stroke-width="'+(w||0.35)+'"/>'}
+function CI(x,y,r,fill){return '<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r)+'" fill="'+(fill||'none')+'" stroke="#000" stroke-width="0.3"/>'}
+function tk(x,y){return L(x-0.8,y+0.8,x+0.8,y-0.8,0.45)}
+function dH(x1,x2,y,lab){return L(x1,y,x2,y,0.18)+tk(x1,y)+tk(x2,y)+T((x1+x2)/2,y-0.8,lab,{a:'middle',sz:2.4})}
+function dV(y1,y2,x,lab){return L(x,y1,x,y2,0.18)+tk(x,y1)+tk(x,y2)+T(x-0.8,(y1+y2)/2,lab,{a:'middle',sz:2.4,rot:-90})}
+function fm(v,d){return (+v).toFixed(d||0).replace('.',',')}
+/* брус заданной ширины между двумя точками (мм → лист, y вверх) */
+function bar(a,b,w,k,X,Y,ext0,ext1){var dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l,nx=-uy,ny=ux,h=w/2;
+ var p0=[a[0]-ux*(ext0||0),a[1]-uy*(ext0||0)],p1=[b[0]+ux*(ext1||0),b[1]+uy*(ext1||0)];
+ return POLY([[X(p0[0]+nx*h),Y(p0[1]+ny*h)],[X(p1[0]+nx*h),Y(p1[1]+ny*h)],[X(p1[0]-nx*h),Y(p1[1]-ny*h)],[X(p0[0]-nx*h),Y(p0[1]-ny*h)]],0.35)}
+function secOf(d,mk){var o=d.marks.filter(function(m){return m.mark===mk})[0];return o?o.prof:null}
+function scheme(c,d){var W=c.span*1000,ks=[0.02,0.0133,0.01,0.0067,0.005],k=0.005,i;for(i=0;i<ks.length;i++)if(W*ks[i]<=335){k=ks[i];break}
+ var x0=45,yb=205,hmax=0;d.nodes.forEach(function(n){hmax=Math.max(hmax,n.y)});
+ var X=function(v){return x0+v*k},Y=function(v){return yb-(v+d.hd)*k+0};
+ /* y фермы: низ нижнего пояса на отметке 0 в схеме */
+ var s=T(220,24,'Ферма Ф1. Геометрическая схема (пролёт '+c.span+' м, шаг ферм '+fm(c.step/1000,1)+' м)',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
+ var Yb=function(v){return 105-v*k};
+ /* опорные колонны */
+ var colW=(c.col&&c.col.h)||400;[[-colW,0],[W,W+colW]].forEach(function(r){var yt=d.nodes[0].y;s+=POLY([[X(r[0]),Yb(yt+300)],[X(r[1]),Yb(yt+300)],[X(r[1]),Yb(yt-d.hd)+22],[X(r[0]),Yb(yt-d.hd)+22]],0.35)+L(X(r[0]),Yb(yt-d.hd)+22,X(r[1]),Yb(yt-d.hd)+22,0.2,'2 1')});
+ s+=T(X(-colW)-2,Yb(d.nodes[0].y)+14,'колонна',{sz:2.4,a:'end'});
+ /* пояса и решётка: ширина линии по сечению, сверху вниз: раскосы, потом пояса */
+ var order=['web','bot','top'];
+ order.forEach(function(t){d.members.forEach(function(m){if(m.type!==t)return;var A=d.nodes[m.a],Bn=d.nodes[m.b],sec=secOf(d,m.mark),w=sec?sec.b:80;
+   s+=L(X(A.x),Yb(A.y),X(Bn.x),Yb(Bn.y),Math.max(0.5,w*k*1.0));
+ })});
+ /* подписи марок */
+ var done={};d.members.forEach(function(m){if(done[m.mark+m.a])return;done[m.mark+m.a]=1;var A=d.nodes[m.a],Bn=d.nodes[m.b],mx=(A.x+Bn.x)/2,my=(A.y+Bn.y)/2,off=m.type==='top'?5:(m.type==='bot'?-4:0);if(m.type==='web'&&mx>W/2)return;
+   s+=T(X(mx)+(m.type==='web'?1.5:0),Yb(my)+(m.type==='top'?-3:(m.type==='bot'?5:-0.5)),m.mark,{sz:2.2,a:'middle'})});
+ /* узлы-кружки */
+ var half=d.N/2,nd=function(px,py,dx,dy,no,sh){return CI(px,py,3.2)+L(px+(dx>0?2.3:-2.3),py-2.3,px+dx,py+dy,0.2)+CI(px+dx,py+dy,3.2)+T(px+dx,py+dy+1.1,no,{a:'middle',sz:3})+T(px+dx,py+dy+6.2,'лист '+sh,{a:'middle',sz:1.9})};
+ s+=nd(X(0),Yb(d.nodes[0].y),-8,-18,1,2)+nd(X(W/2),Yb(d.nodes[half].y),0,-20,2,2)+nd(X(d.nodes[half+1].x*0+ (half-1)*d.p),Yb(d.nodes[half-1].y)+0,0,0,'',0).replace(/.*/,'');
+ var sx=X(W/2),sy=Yb(d.nodes.filter(function(n){return n.k==='B'+half})[0].y);s+=L(sx,sy-3,sx,sy+3,0.8)+CI(sx,sy+8,3.2)+T(sx,sy+9.1,'4',{a:'middle',sz:3})+T(sx,sy+14,'лист 2',{a:'middle',sz:1.9});var jn=d.nodes.filter(function(n){return n.k==='B2'})[0];s+=nd(X(jn.x),Yb(jn.y),14,9,3,2);
+ /* размеры */
+ var yd=Yb(d.nodes[0].y)+36;s+=dH(X(0),X(W),yd+8,String(W));
+ for(i=0;i<d.N;i++)s+=dH(X(i*d.p),X((i+1)*d.p),yd,String(d.p));
+ var ymid=d.nodes[half].y;s+=dV(Yb(ymid-d.hd),Yb(ymid),X(W)+14,String(d.hd)+' (в середине панели)');
+ s+=dV(Yb(d.nodes[0].y),Yb(ymid),X(W)+24,String(Math.round(ymid-d.nodes[0].y))+' (подъём)');
+ s+=T(X(W/2),Yb(ymid)-12,'уклон верхнего пояса '+c.slope+'°; нижний пояс ломаный: в середине каждой панели на '+d.hd+' мм ниже верхнего. Пролёт между колоннами в свету; ферма крепится к внутренним граням колонн',{a:'middle',sz:2.6});
+ /* таблица марок: два блока */
+ var hd=['Марка','Сечение','L, мм','N сж., кН','N раст., кН','Исп.','Шт.'],col=[0,14,52,70,88,108,122,132],half2=Math.ceil(d.marks.length/2);
+ [0,1].forEach(function(bi){var tx=25+bi*140,ty=160,rows=d.marks.slice(bi*half2,(bi+1)*half2);
+  s+=L(tx,ty,tx+132,ty,0.4);hd.forEach(function(h,j){s+=T(tx+col[j]+1,ty+3.6,h,{sz:2.1})});ty+=5;s+=L(tx,ty,tx+132,ty,0.3);
+  rows.forEach(function(o){var cnt=d.members.filter(function(m){return m.mark===o.mark}).length;
+   [o.mark,o.prof.name,Math.round(o.L),o.Nc?fm(o.Nc,0):'—',o.Nt?fm(o.Nt,0):'—',fm(o.u,2),cnt].forEach(function(t,j){s+=T(tx+col[j]+1,ty+3.4,String(t),{sz:2.1})});ty+=4.2});
+  s+=L(tx,ty,tx+132,ty,0.4)});
+var nx=25,ny=212,sn=(c.snow!=null?fm(c.snow,1):'')+' кПа';
+ var notes=['Допущения (проверить конструктором):','• Ферма с треугольной решёткой и опорными раскосами, панель '+fm(d.p/1000,1)+' м. Пролёт '+c.span+' м — между внутренними гранями колонн; ферма крепится к колоннам фланцем на столик (узел 1).','• Нагрузки: снег нормативный '+sn+' (значение калькулятора) ×1,4; постоянная 0,45 кПа ×1,2. Усилия — шарнирная ферма, нагрузка в узлах; изгиб верхнего пояса от прогонов между узлами учтён упрощённо.','• Сечения — трубы по СП 16 (прочность, устойчивость, гибкость); сталь '+c.steel+'. Стыки труб, фланцы, болты и швы не рассчитаны; прогиб не проверен.','• Не проверены: снег на половине пролёта, отсос ветра, подвесные нагрузки. Связи по нижним поясам обязательны не реже чем через 6 м.','• Колонны и фундаменты под шарнирное опирание фермы не пересчитаны (в калькуляторе взяты от рамной схемы); низ фермы у опоры ниже верха колонны на '+fm((d.hd+d.members.length*0)/1000,2)+' м — учесть высоту в свету.','• Масса фермы с пластинами и болтами (+12 %): '+Math.round(d.trussKg)+' кг; опорная реакция '+fm(d.R,0)+' кН.'];
+ notes.forEach(function(t,j){s+=T(nx,ny+j*4.2,t,{sz:j?2.0:2.5})});
+ return s}
+/* узел: указанный узел фермы в масштабе 1:10, брусья входят в узел по осям */
+function nodeDraw(d,key,ox,oy,k,Len){var n=d.nodes.filter(function(q){return q.k===key})[0],ni=d.nodes.indexOf(n),X=function(v){return ox+(v-n.x)*k},Y=function(v){return oy-(v-n.y)*k},s='';
+ var inc=d.members.filter(function(m){return m.a===ni||m.b===ni}),Len=Len||450;
+ var parts=inc.map(function(m){var o=m.a===ni?d.nodes[m.b]:d.nodes[m.a],dx=o.x-n.x,dy=o.y-n.y,l=Math.hypot(dx,dy),sec=secOf(d,m.mark);return {m:m,to:[n.x+dx/l*Math.min(Len,l*0.5),n.y+dy/l*Math.min(Len,l*0.5)],w:sec?sec.b:80,t:m.type,mark:m.mark,sec:sec}});
+ parts.sort(function(a,b){return (a.t==='web'?0:1)-(b.t==='web'?0:1)});
+ /* на узле раскосы подходят к боковой грани пояса: рисуем раскосы первыми, пояс сверху */
+ parts.forEach(function(p){var ext=p.t==='web'?0:0;s+=bar([n.x,n.y],p.to,p.w,k,X,Y,p.t==='web'?0:0,0)});
+ parts.forEach(function(p){var pa=[n.x+(p.to[0]-n.x)*0.0,n.y],ln=Math.hypot(p.to[0]-n.x,p.to[1]-n.y);var mx=(n.x+p.to[0])/2,my=(n.y+p.to[1])/2;s+=T(X(mx)+3,Y(my)-3,p.mark+' '+(p.sec?p.sec.name:''),{sz:2.1})});
+ s+=L(X(n.x)-5,Y(n.y),X(n.x)+5,Y(n.y),0.15,'3 1')+L(X(n.x),Y(n.y)-5,X(n.x),Y(n.y)+5,0.15,'3 1');
+ return s}
+function wrap(t,n){var w=t.split(' '),l='',o=[];w.forEach(function(x){if((l+' '+x).length>n){o.push(l);l=x}else l=l?l+' '+x:x});if(l)o.push(l);return o}
+function para(x,y,t,n){return wrap(t,n).map(function(l,i){return T(x,y+i*3.6,l,{sz:2.1})}).join('')}
+function nodes(c,d){var half=d.N/2,s=T(220,24,'Ферма Ф1. Узлы (эскизы)',{a:'middle',sz:4.5})+T(220,29,'Масштаб 1:10; оси стержней сходятся в одной точке (центровка). Сварные швы, болты и фланцы — условно, не рассчитаны',{a:'middle',sz:2.8});
+ var k=0.1,top=d.members.filter(function(m){return m.type==='top'})[0],sT=secOf(d,top.mark),hb=sT.b*k,al=c.slope*Math.PI/180,bs=secOf(d,'Н1'),Lc=400,cw=(c.col&&c.col.h)||400,oy=100;
+ /* 1: опорный — ферма примыкает к внутренней грани колонны, на столик */
+ var o1=[72,oy],cwd=Math.min(cw*k,30);
+ s+=T(30,40,'Узел 1. Опорный',{sz:3.4})+nodeDraw(d,'T0',o1[0],o1[1],k,Lc);
+ var fx=o1[0]-6,yc=o1[1]-hb*0.5-18,yb=o1[1]+26;
+ s+=POLY([[fx-cwd,yc],[fx,yc],[fx,yb+16],[fx-cwd,yb+16]],0.4)+L(fx-cwd,yb+16,fx,yb+16,0.2,'2 1')+L(fx-cwd,yc+22,fx,yc+24,0.4);
+ /* фланец на торце фермы + столик с ребром под ним */
+ s+=POLY([[fx+0.5,o1[1]-hb*0.5-2],[fx+2.7,o1[1]-hb*0.5-2],[fx+2.7,yb],[fx+0.5,yb]],0.4)+CI(fx-0.2,o1[1]-hb*0.5+1,0.7,'#fff')+CI(fx-0.2,yb-3,0.7,'#fff');
+ s+=POLY([[fx,yb],[fx+12,yb],[fx+12,yb+2],[fx,yb+2]],0.4)+POLY([[fx,yb+2],[fx+9,yb+2],[fx,yb+14]],0.35);
+ s+=T(fx-cwd/2,yc+8,'колонна',{a:'middle',sz:2.4})+T(fx-cwd/2,yc+11.5,'(показана частично)',{a:'middle',sz:1.8});
+ s+=para(30,150,'На торце фермы — вертикальный фланец t20, к нему приварены верхний пояс В1 и раскос Р1; фланец притянут болтами М20 к полке колонны и стоит на столике t20 с ребром, приваренном к колонне. Размеры, швы и болты — по расчёту конструктора.',52);
+ /* 2: коньковый */
+ var o2=[168,oy];
+ s+=T(125,40,'Узел 2. Коньковый',{sz:3.4})+nodeDraw(d,'T'+half,o2[0],o2[1],k,Lc);
+ [-1,1].forEach(function(sg){s+=POLY([[o2[0]+(sg<0?-2:0),o2[1]-hb*0.5-3],[o2[0]+(sg<0?0:2),o2[1]-hb*0.5-3],[o2[0]+(sg<0?0:2),o2[1]+hb*0.5+3],[o2[0]+(sg<0?-2:0),o2[1]+hb*0.5+3]],0.4)+CI(o2[0]+sg*1,o2[1]-hb*0.5-1.6,0.6,'#fff')+CI(o2[0]+sg*1,o2[1]+hb*0.5+1.6,0.6,'#fff')});
+ s+=para(125,150,'Фланцевый монтажный стык верхнего пояса: 2 фланца t20 по торцам, болты М20 кл. 8.8 (число — по расчёту, на схеме условно). Полуфермы по '+fm(d.p*half/1000,0)+' м.',52);
+ /* 3: решётка на нижнем поясе */
+ var o3=[258,oy];
+ s+=T(215,40,'Узел 3. Нижний пояс и раскосы',{sz:3.4})+nodeDraw(d,'B2',o3[0],o3[1],k,Lc);
+ s+=para(215,150,'Раскосы Р3 и Р4 подходят к верхней грани нижнего пояса и приварены по контуру; оси сходятся на оси пояса. Зазор или нахлёст раскосов и проверка узла по СП 16 (труба к трубе) — расчётом конструктора.',52);
+ /* 4: стык нижнего пояса */
+ var o4=[350,oy],bb=bs.b*k,ln=45;
+ s+=T(300,40,'Узел 4. Стык нижнего пояса',{sz:3.4});
+ s+=POLY([[o4[0]-ln,o4[1]-bb/2],[o4[0]-1,o4[1]-bb/2],[o4[0]-1,o4[1]+bb/2],[o4[0]-ln,o4[1]+bb/2]],0.35)+POLY([[o4[0]+1,o4[1]-bb/2],[o4[0]+ln,o4[1]-bb/2],[o4[0]+ln,o4[1]+bb/2],[o4[0]+1,o4[1]+bb/2]],0.35);
+ s+=POLY([[o4[0]-2,o4[1]-bb/2-2.5],[o4[0],o4[1]-bb/2-2.5],[o4[0],o4[1]+bb/2+2.5],[o4[0]-2,o4[1]+bb/2+2.5]],0.4)+POLY([[o4[0],o4[1]-bb/2-2.5],[o4[0]+2,o4[1]-bb/2-2.5],[o4[0]+2,o4[1]+bb/2+2.5],[o4[0],o4[1]+bb/2+2.5]],0.4);
+ [-1,1].forEach(function(sg){s+=CI(o4[0]+sg*1,o4[1]-bb/2-1.4,0.6,'#fff')+CI(o4[0]+sg*1,o4[1]+bb/2+1.4,0.6,'#fff')});
+ s+=T(o4[0]-ln,o4[1]-bb/2-6,'Н'+half+' '+bs.name,{sz:2.1})+L(o4[0],o4[1]-bb/2-8,o4[0],o4[1]+bb/2+8,0.15,'3 1');
+ s+=para(300,150,'Монтажный стык нижнего пояса посередине средней панели (растяжение '+fm((d.marks.filter(function(o){return o.mark==='Н'+half})[0]||{Nt:0}).Nt,0)+' кН): 2 фланца t20, болты М20 кл. 8.8, число по расчёту.',52);
+ s+=T(30,185,'Узлы 1…4 отмечены на листе «Схема». Чертежи предварительные: оценка массы и состава, не для изготовления. Эскизы без размеров, швов и спецификации болтов (ГОСТ 21.502 — требуют разработки).',{sz:2.4});
+ return s}
+root.RSKTrussSheets={scheme:scheme,nodes:nodes}})(typeof window!=='undefined'?window:this);
+
+/* Антресоль (площадка) внутри ангара: подбор балок и колонн по СП 16.13330. ПРЕДВАРИТЕЛЬНО, допущения указаны. */
+(function(root){'use strict';
+var E=206000;
+function chi(lam,Ry){var lb=lam*Math.sqrt(Ry/E);if(lb<=0.4)return 1;var d=9.87*(1-0.04+0.09*lb)+lb*lb;return Math.min(1,0.5*(d-Math.sqrt(Math.max(d*d-39.48*lb*lb,0)))/(lb*lb))}
+function iy(s){var Iy=2*s.tf_mm*Math.pow(s.b_mm,3)/12+(s.h_mm-2*s.tf_mm)*Math.pow(s.tw_mm,3)/12;return Math.sqrt(Iy/(s.A_cm2*100))}
+function design(P,PL){/* P: area (м²), load (кг/м²), width B (м), length L (м), eave (м), steel */
+ var Ry=/355/.test(P.steel)?335:240,asm=[],q=(+P.load||400)/100,gk=3.1;/* кН/м²: бетон по Н60 (≈2,6 с учётом гофр), лист 0,1, балки 0,4 */
+ var B=P.width-1.6,la=P.area/B,na=Math.max(1,Math.ceil(la/6-1e-9)),nb=Math.max(1,Math.ceil(B/6-1e-9)),ba=la/na,bb=B/nb;
+ var qd=1.3*gk+1.2*q,qn=gk+q;
+ var beams=PL.filter(function(p){return /(Б|ДБ|Ш)\d$/.test(p.profile)&&p.h_mm>=140});
+ beams.sort(function(a,b){return a.kg_m-b.kg_m});
+ function pickBeam(l,w){/* l — пролёт, м; w — погонная нагрузка расч./норм., кН/м */var M=w[0]*l*l/8*1e6,V=w[0]*l/2;for(var i=0;i<beams.length;i++){var s=beams[i],Wx=s.Wx_cm3*1000,Ix=s.Ix_cm4*1e4;
+   if(M/(1.1*Wx*Ry)>0.9)continue;var f=5*w[1]*Math.pow(l*1000,4)/(384*E*Ix)/ (1) ;if(f>l*1000/250)continue;if(V*1000/(s.h_mm*s.tw_mm*0.58*Ry)>0.9)continue;
+   return {s:s,u:M/(1.1*Wx*Ry),f:f}}return null}
+ /* второстепенные балки: шаг 1,5 м, пролёт bb? ориентируем: второстепенные вдоль направления nb (пролёт bb), главные вдоль la (пролёт ba) */
+ var sp=1.6,secl=bb,mainl=ba;
+ var sec=pickBeam(secl,[qd*sp,qn*sp]);
+  /* на одну ячейку главной балки: промежуточные */
+ var Rsec=qd*sp*secl/2; /* кН на главную балку с каждой стороны */
+ /* главная: нагрузка от второстепенных — приведена к равномерной */
+ var wmain=qd*secl*1.0, wmn=qn*secl; /* кН/м на главную с грузовой полосой, равной пролёту второстепенных (неразрезность не учитывается) */
+ var main=pickBeam(mainl,[wmain,wmn]);
+ var Hm=Math.min(4.2,P.eave*0.5>=3?3.6:P.eave*0.5);if(!sec||!main)return {error:'не удалось подобрать балки'};var colL=Hm*1000-140-main.s.h_mm-16;
+ var N=qd*ba*bb;/* кН на колонну */
+ var cols=PL.filter(function(p){return /К\d+$/.test(p.profile)||/Ш\d$/.test(p.profile)}).sort(function(a,b){return a.kg_m-b.kg_m}),col=null;
+ for(var i=0;i<cols.length;i++){var s=cols[i],A=s.A_cm2*100,ix=Math.sqrt(s.Ix_cm4*1e4/A),i2=iy(s),lam=Math.max(colL/ix,colL/i2);if(lam>150)continue;var u=N*1000*1.05/(chi(lam,Ry)*A*Ry);if(u<=0.9){col={s:s,u:u,lam:lam};break}}
+ var ncol=(na+1)*(nb+1),nmain=(na+1)*0+ (nb+1)*na/1, nsecT=nb*0;
+ /* количества: главные балки идут вдоль la по линиям колонн: (nb+1) линий × na пролётов; второстепенные: (ba/sp -1) на пролёт каждой ячейки поперёк: na*nb ячеек × (round(ba/sp)-1) шт. */
+ var nint=Math.max(1,Math.ceil(ba/sp-1e-9)-1),nm=(nb+1)*na,ns=na*nb*nint+(na+1)*nb;/* + балки Б2 по осям колонн */
+ var mM=main?main.s.kg_m*mainl*nm:0,mS=sec?sec.s.kg_m*secl*ns:0,mC=col?col.s.kg_m*colL/1000*ncol:0;
+ var plates=ncol*(0.016*0.4*0.4*7850)+ncol*(0.012*0.3*0.3*7850);/* база t16 400×400 + оголовок t12 300×300 */
+ var brL1=Math.hypot(bb,colL/1000),brL2=Math.hypot(ba,colL/1000),mB=2*(2*brL1+2*brL2)*12.2;/* связи: 4 панели (по 2 на направление), 2 диагонали уголок 100×8 */
+ var steelKg=(mM+mS+mC+plates+mB)*1.05;
+ asm.push('габариты антресоли: полоса шириной '+B.toFixed(1).replace('.',',')+' м вдоль торцевой стены с отступом 0,8 м от колонн рам, длина '+la.toFixed(1).replace('.',',')+' м (по площади калькулятора); сетка колонн '+ba.toFixed(1).replace('.',',')+'×'+bb.toFixed(1).replace('.',',')+' м; сталь '+P.steel);
+ asm.push('нагрузка: постоянная 3,1 кПа (бетон по профлисту Н60, с гофрами) ×1,3, временная '+q.toFixed(1).replace('.',',')+' кПа ×1,2; отметка верха пола '+Hm.toFixed(1).replace('.',',')+' м');
+ asm.push('колонны подобраны при расчётной длине μ=1 — это верно только при вертикальных связях в обоих направлениях (на плане и разрезе показаны, масса включена); балки шарнирные, c1=1,1 при раскреплении сжатого пояса настилом');asm.push('расчёт связей и узлов не выполнен; в массу не входят лестница, ограждение, огнезащита; фундаменты под колонны (нагрузка до '+(N/9.81).toFixed(0)+' т) и плита пола, а также примыкание к каркасу ангара не рассчитаны');
+ return {colL:colL,mB:mB,nint:nint,B:B,la:la,na:na,nb:nb,ba:ba,bb:bb,qd:qd,qn:qn,sec:sec,main:main,col:col,Hm:Hm,N:N,ncol:ncol,nm:nm,ns:ns,sp:sp,steelKg:steelKg,mM:mM,mS:mS,mC:mC,plates:plates,assumptions:asm,Ry:Ry}}
+root.RSKMezz={design:design}})(typeof window!=='undefined'?window:this);
+
+(function(root){'use strict';
+var f=function(x){return (+x).toFixed(2)};
+function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function T(x,y,s,o){o=o||{};return '<text x="'+f(x)+'" y="'+f(y)+'" font-size="'+(o.sz||3)+'" text-anchor="'+(o.a||'start')+'"'+(o.rot?' transform="rotate('+o.rot+' '+f(x)+' '+f(y)+')"':'')+'>'+esc(s)+'</text>'}
+function L(a,b,c,d,w,da){return '<line x1="'+f(a)+'" y1="'+f(b)+'" x2="'+f(c)+'" y2="'+f(d)+'" stroke="#000" stroke-width="'+(w||0.25)+'"'+(da?' stroke-dasharray="'+da+'"':'')+'/>'}
+function R(x,y,w,h,w2,fill){return '<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(h)+'" fill="'+(fill||'#fff')+'" stroke="#000" stroke-width="'+(w2||0.3)+'"/>'}
+function CI(x,y,r,fill){return '<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r)+'" fill="'+(fill||'none')+'" stroke="#000" stroke-width="0.3"/>'}
+function tk(x,y){return L(x-0.8,y+0.8,x+0.8,y-0.8,0.45)}
+function dH(x1,x2,y,lab){return L(x1,y,x2,y,0.18)+tk(x1,y)+tk(x2,y)+T((x1+x2)/2,y-0.8,lab,{a:'middle',sz:2.5})}
+function dV(y1,y2,x,lab){return L(x,y1,x,y2,0.18)+tk(x,y1)+tk(x,y2)+T(x-0.8,(y1+y2)/2,lab,{a:'middle',sz:2.5,rot:-90})}
+function fm(v,d){return (+v).toFixed(d||0).replace('.',',')}
+function wrap(t,n){var w=t.split(' '),l='',o=[];w.forEach(function(x){if((l+' '+x).length>n){o.push(l);l=x}else l=l?l+' '+x:x});if(l)o.push(l);return o}
+function para(x,y,t,n,sz){return wrap(t,n).map(function(l,i){return T(x,y+i*3.5,l,{sz:sz||2.5})}).join('')}
+function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*1000,k=(function(w){var l=[0.01,0.0067,0.005,0.004,0.0033,0.0025,0.002];for(var i=0;i<l.length;i++)if(l[i]<=w)return l[i];return 0.002})(Math.min(0.01,330/Bm,80/Lm)),x0=45,y0=45,X=function(v){return x0+v*k},Y=function(v){return y0+v*k},s='';
+ s+=T(220,24,(c.title||'Антресоль')+'. Схема балок и колонн (площадь '+fm(c.area,0)+' м², полезная нагрузка '+fm(c.load,0)+' кг/м²)',{a:'middle',sz:4})+T(220,29,'План, масштаб 1:'+([100,150,200,250,300,400,500].filter(function(v){return Math.abs(v-1/k)<v*0.1})[0]||Math.round(1/k))+'. Балки Б1 — главные, Б2 — второстепенные, К1 — колонны',{a:'middle',sz:2.8});
+ var i,j;
+ if(c.title==='Пристрой'){s+=L(X(-450),Y(-300),X(-450),Y(Lm+300),1.6)+T(X(-450)-2,Y(Lm/2),'стена ангара',{a:'middle',sz:2.5,rot:-90})}else{s+=L(X(-800),Y(-500),X(Bm+800),Y(-500),0.3,'6 1.5 1.5 1.5')+L(X(-800),Y(-500),X(-800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+L(X(Bm+800),Y(-500),X(Bm+800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+T(X(Bm/2),Y(-500)-9,'торцевая стена ангара; по бокам — колонны рам (отступ 800 мм)',{a:'middle',sz:2.5});}
+ /* второстепенные */
+ for(i=0;i<d.nb;i++)for(j=0;j<d.na;j++){var n=d.nint;for(var q=1;q<=n;q++){var y=(j+q/(n+1))*d.ba*1000;s+=L(X(i*d.bb*1000),Y(y),X((i+1)*d.bb*1000),Y(y),0.35)}}
+ for(i=0;i<d.nb;i++)for(j=0;j<=d.na;j++)s+=L(X(i*d.bb*1000),Y(j*d.ba*1000),X((i+1)*d.bb*1000),Y(j*d.ba*1000),0.35);
+ /* связи: панели (А,1–2), (В,1–2), (1,А–Б), (последняя ось, А–Б) */
+ function xb(x1,y1,x2,y2){return L(X(x1),Y(y1),X(x2),Y(y2),1.0,'3 1.5')+T((X(x1)+X(x2))/2+2,(Y(y1)+Y(y2))/2-1.5,'СВ',{sz:2.5})}
+ var late=xb(0,300,d.bb*1000,300)+xb(0,Lm-300,d.bb*1000,Lm-300)+xb(350,0,350,d.ba*1000)+xb(Bm-350,0,Bm-350,d.ba*1000);
+ /* главные */
+ for(i=0;i<=d.nb;i++)s+=L(X(i*d.bb*1000),Y(0),X(i*d.bb*1000),Y(Lm),1.1);
+ s+=late;
+ /* колонны и оси */
+ for(i=0;i<=d.nb;i++)for(j=0;j<=d.na;j++){var cx=X(i*d.bb*1000),cy=Y(j*d.ba*1000);s+=R(cx-1.2,cy-1.2,2.4,2.4,0.3,'#000')}
+ for(i=0;i<=d.nb;i++)s+=CI(X(i*d.bb*1000),y0-6,3)+T(X(i*d.bb*1000),y0-4.8,String(i+1),{a:'middle',sz:2.8});
+ for(j=0;j<=d.na;j++)s+=CI(x0-7,Y(j*d.ba*1000),3)+T(x0-7,Y(j*d.ba*1000)+1,String.fromCharCode(1040+j),{a:'middle',sz:2.8});
+ for(i=0;i<d.nb;i++)s+=dH(X(i*d.bb*1000),X((i+1)*d.bb*1000),Y(Lm)+8,String(Math.round(d.bb*1000)));
+ for(j=0;j<d.na;j++)s+=dV(Y(j*d.ba*1000),Y((j+1)*d.ba*1000),X(Bm)+8,String(Math.round(d.ba*1000)));
+ s+=dH(X(0),X(Bm),Y(Lm)+15,String(Math.round(Bm)));
+ s+=para(25,Y(Lm)+24,(c.title==='Пристрой'?'Типовой этаж: ':'')+'Б2 — по осям колонн и шаг '+fm(d.ba*1000/(d.nint+1),0)+' мм. СВ (штриховые линии) — вертикальные крестовые связи ∟100×8 в плоскостях 4 панелей, показаны со смещением от оси: А и В между осями 1–2, 1 и последняя между А–Б',110,2.5)+T(X(0)+3,Y(d.ba*500)-2,'Б1 '+d.main.s.profile+'  К1 '+d.col.s.profile,{sz:2.5})+T(X(d.bb*1000)+3,Y(d.ba*1000*0.5)+8,'Б2 '+d.sec.s.profile,{sz:2.5})+L(X(-2700),Y(0),X(-1500),Y(0),1.0)+L(X(Bm+1800),Y(0),X(Bm+3000),Y(0),1.0)+'<polygon points="'+f(X(-2100))+','+f(Y(0)+4)+' '+f(X(-2100)-1.4)+','+f(Y(0)+1.5)+' '+f(X(-2100)+1.4)+','+f(Y(0)+1.5)+'" fill="#000"/>'+'<polygon points="'+f(X(Bm+2400))+','+f(Y(0)+4)+' '+f(X(Bm+2400)-1.4)+','+f(Y(0)+1.5)+' '+f(X(Bm+2400)+1.4)+','+f(Y(0)+1.5)+'" fill="#000"/>'+T(X(-2100),Y(0)-2,'1',{a:'middle',sz:3})+T(X(Bm+2400),Y(0)-2,'1',{a:'middle',sz:3});
+ /* разрез 1–1 */
+ var s2='',yb=105,Hm=d.Hm*1000,ks=0.0067,Xs=function(v){return 50+v*ks},Ys=function(v){return yb-v*ks};
+ s2+=T(50,yb-Hm*ks-14,'Разрез 1–1 (по оси А), масштаб 1:150',{sz:3.2});
+ var s2save=s2;s2='';
+ var n2=d.nb,lw=d.bb*1000,Ls=Bm,bh0=d.main.s.h_mm,cl=d.colL;
+ s2+=L(Xs(-800),Ys(0),Xs(Ls+800),Ys(0),0.5);
+ for(j=0;j<=n2;j++){var xx=Xs(j*lw);s2+=R(xx-1.5,Ys(cl+16),3,(cl+16)*ks,0.3)+R(xx-4,Ys(0),8,1.6,0.3,'#000')+R(xx-3,Ys(cl+16),6,1.2,0.3,'#000')}
+ {var xa=Xs(0),xb=Xs(lw);s2+=L(xa+1.5,Ys(0),xb-1.5,Ys(cl),0.25)+L(xa+1.5,Ys(cl),xb-1.5,Ys(0),0.25)}
+ s2+=R(Xs(0),Ys(cl+16+d.sec.s.h_mm),Ls*ks,d.sec.s.h_mm*ks,0.35)+T(Xs(Ls/2),Ys(cl+16+d.sec.s.h_mm)-1,'Б2 '+d.sec.s.profile+' по оси А',{a:'middle',sz:2.5})+R(Xs(0),Ys(Hm),Ls*ks,140*ks,0.3,'#ddd');
+ s2+=L(Xs(-800),Ys(Hm),Xs(Ls+800),Ys(Hm),0.2,'6 1.5 1.5 1.5')+T(Xs(-900),Ys(Hm)-0.8,'+'+fm(d.Hm,3)+' (верх пола)',{a:'end',sz:2.5})+T(Xs(-900),Ys(0)-0.8,'0,000',{a:'end',sz:2.5});
+ s2+=dV(Ys(Hm),Ys(0),Xs(Ls+800)+6,String(Math.round(Hm)))+dV(Ys(cl),Ys(0),Xs(Ls+800)+14,'К1 '+Math.round(cl));
+ s2+=T(Xs(lw/2),Ys(cl/2)+8,'связь',{a:'middle',sz:2.5});
+ s2+=para(50,yb+9,'Настил — профлист Н60 с бетоном по Б2 (бетон над гофрой 80 мм), пол +'+fm(d.Hm,3)+'. Колонны К1 стоят на плите t16 (утоплена в пол) с анкерами; горизонтальную устойчивость обеспечивают вертикальные связи (показаны), без них колонны не проходят. Просвет под Б1 ≈ '+fm((cl-0)/1000,2)+' м. Высота ангара по карнизу '+fm(c.eave,1)+' м: до карниза над антресолью '+fm(c.eave-d.Hm,1)+' м (минус высота ригеля и прогонов).',90);
+ if(c.noSection)s2=s2save;
+ /* узел */
+ var nx=250,ny=yb+48,kk=0.1;
+ s2+=T(nx-10,yb-Hm*ks-14,'Узел А. Опирание балки Б1 на колонну К1 (1:10)',{sz:3.2});
+ var cs=d.col.s,bs=d.main.s,cx=nx+25,hc=cs.h_mm*kk,bc=cs.b_mm*kk,tfc=cs.tf_mm*kk,twc=cs.tw_mm*kk,hb=bs.h_mm*kk,bb2=bs.b_mm*kk,tfb=bs.tf_mm*kk,twb=bs.tw_mm*kk,top=ny-40;
+ function I(cx,y,h,b,tf,tw){return R(cx-b/2,y,b,tf,0.3)+R(cx-b/2,y+h-tf,b,tf,0.3)+R(cx-tw/2,y+tf,tw,h-2*tf,0.3)}
+ /* колонна: вид вдоль Б1 — торец полок колонны виден как двутавр (поперечное сечение) */
+ s2+=R(cx-bc/2,top,bc,45,0.3)+L(cx-twc/2,top,cx-twc/2,top+45,0.2)+L(cx+twc/2,top,cx+twc/2,top+45,0.2)+R(cx-15,top-1.6,30,1.6,0.4,'#000')+I(cx,top-1.6-hb,hb,bb2,tfb,twb);
+ s2+=[-1,1].map(function(sg){return CI(cx+sg*Math.min(10,bb2/2-3),top-0.8,0.5,'#fff')}).join('');
+ s2+=L(cx,top-1.6,cx,top,0.3)+T(cx+24,top-hb/2-1.6,'Б1 '+bs.profile,{sz:2.5})+T(cx+24,top-2.5,'оголовок t12 300×300',{sz:2.5})+T(cx+24,top+22,'К1 '+cs.profile,{sz:2.5});
+ s2+=para(nx-10,ny+10,'Балка Б1 опирается на оголовок колонны (t12; 4 болта М16 через полки, число и швы — по расчёту); Б2 крепятся к стенке Б1 на уголках, на средней колонне Б1 стыкуются на оголовке. Эскиз, не рассчитан.',50);
+ /* спецификация */
+ var tx=25,ty=Y(Lm)+36,rows=[['Марка','Профиль, сталь','Длина, мм','Шт.','Масса, кг'],['Б1 (главная)',d.main.s.profile+', '+c.steel,String(Math.round(d.ba*1000)),String(d.nm),fm(d.mM,0)],['Б2 (второстепенная)',d.sec.s.profile+', '+c.steel,String(Math.round(d.bb*1000)),String(d.ns),fm(d.mS,0)],['К1 (колонна)',d.col.s.profile+', '+c.steel,String(Math.round(d.colL)),String(d.ncol),fm(d.mC,0)],['Пластины баз и оголовков','—','—',String(d.npl||d.ncol*2),fm(d.plates,0)],['Связи вертикальные','∟100×8, '+c.steel,'~7000',String(d.nbr||8),fm(d.mB,0)],].concat(d.extraRows||[],[['Итого (+5 % метизы, швы)','','','',fm(d.steelKg,0)]]);
+
+ var cw=[0,62,100,128,142];rows.forEach(function(r,ri){r.forEach(function(t,ci){s+=T(tx+cw[ci]+1,ty+3.4,t,{sz:2.5})});s+=L(tx,ty+4.6,tx+175,ty+4.6,ri==0||ri==rows.length-2?0.4:0.15);ty+=4.6});
+ s+=L(tx,ty,tx+175,ty,0.4);
+ var ay=ty+8;d.assumptions.concat([c.title==='Пристрой'?'Масса стали по расчёту '+fm(d.steelKg/(c.area*(c.floors||1)),0)+' кг на м² площади всех этажей (с кровлей); в калькуляторе пристрой считается грубо '+fm(30+6*c.load/100,0)+' кг/м² (плюс кровля по контуру), расхождение — для решения владельца.':'Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м², в калькуляторе грубо '+fm(10+0.04*c.load,0)+' кг/м² (сталь только балок и колонн, без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
+ return {body:s,body2:s2,rows:rows}}
+root.RSKMezzSheets={sheet:sheet}})(typeof window!=='undefined'?window:this);
+
+/* Мостовой опорный кран: подкрановые балки, рельс, консоли колонн. Подбор по СП 16 / СП 20. ПРЕДВАРИТЕЛЬНО. */
+(function(root){'use strict';
+var E=206000;
+/* типовые массы мостовых однобалочных/двухбалочных кранов, т (общий вес моста, тележка) — ориентировочные паспортные значения */
+var CR={1:{G:1.7,Gt:0.15},2:{G:2.4,Gt:0.3},3.2:{G:3.4,Gt:0.45},5:{G:5.2,Gt:0.8},10:{G:10.5,Gt:2.0}};
+function design(P,PL){/* P: Q (т), width B (м), step (м), length (м), eave (м), steel */
+ if(!CR[+P.Q||3.2])return{error:'тип крана не поддержан'};
+ var Ry=/355/.test(P.steel)?335:240,asm=[],Q=+P.Q||3.2,c=CR[Q],ofs=0.75,Lk=P.width-2*ofs,a=1.0,K=Q<=3.2?2.4:(Q<=5?3.0:3.6),l=P.step;
+ var g=9.81,Rmax=((Q+c.Gt)*(Lk-a)/Lk+c.G/2)*g/2;/* кН на колесо, 2 колеса на сторону */
+ var Pc=1.2*1.2*Rmax,Pn=Rmax;/* γf=1,2, динамика 1,2 (СП 20, для прочности и устойчивости балок) */
+ var Mx=(K>0.586*l?Pc*l/4:Pc*Math.pow(l-K/2,2)/(2*l));/* кН·м, максимум из случаев одно/два колеса */
+ var T=0.05*(Q+c.Gt)*g/2*1.2;/* боковая сила на колесо, кН: 0,05(Q+Gт) на сторону */
+ var Mh=Mx*T/Pc;
+ var rail=46.1;/* КР70 по ГОСТ 4121-96, кг/м */
+ var list=PL.filter(function(p){return /(Б|ДБ|Ш)\d$/.test(p.profile)&&p.h_mm>=300}).sort(function(a,b){return a.kg_m-b.kg_m}),beam=null;
+ for(var i=0;i<list.length;i++){var s=list[i],Wx=s.Wx_cm3*1000,Ix=s.Ix_cm4*1e4,Iy=2*s.tf_mm*Math.pow(s.b_mm,3)/12+(s.h_mm-2*s.tf_mm)*Math.pow(s.tw_mm,3)/12,Wy=Iy/(s.b_mm/2),own=(s.kg_m+rail)*g/1000*l*l/8;
+   var p1=1.75*(Iy/Ix)*Math.pow(s.h_mm/(l*1000),2)*E/Ry,phib=p1<=0.85?p1:Math.min(1,0.68+0.21*p1);
+   var M=Mx+own*1.2,u=M*1e6/(phib*Wx*Ry)+Mh*1e6/(0.5*Wy*Ry);
+   var aa=(l-K)/2,fa=Math.max(K>l?Pn*l*l*l/(48*E*Ix)*1e12:Pn*aa*(3*l*l-4*aa*aa)/(24*E*Ix)*1e12,0),V=Pc*Math.max(1,1+(l-K)/l)*1000/(s.h_mm*s.tw_mm*0.58*Ry);
+   if(u>0.9||fa>l*1000/400||V>0.9)continue;beam={s:s,u:u,f:fa,V:V,M:M,phib:phib};break}
+ var nb=2,mBeams=beam?beam.s.kg_m*P.length*nb:0,mRail=rail*P.length*nb;
+ var ncons=2*Math.ceil(P.length/l+1),mBr=ncons*(P.col_h?1:60)+0.02*mBeams;/* консоли ≈60 кг каждая, упоры и крепления рельса ≈2 % */
+ var kg=(mBeams+mRail+mBr)*1.05;
+ asm.push('кран мостовой опорный '+Q+' т, пролёт '+Lk.toFixed(1).replace('.',',')+' м (ось рельса 0,75 м от оси колонны), группа режима работы лёгкая (А3), масса крана и тележки по типовым значениям, не по паспорту');
+ asm.push('нагрузка на колесо '+Rmax.toFixed(0)+' кН норм., расчётная '+Pc.toFixed(0)+' кН (γf 1,2, динамика 1,2); два колеса на сторону, база '+K.toFixed(1).replace('.',',')+' м; подкрановая балка разрезная на пролёте '+l.toFixed(1).replace('.',',')+' м, управление с пола (прогиб l/400); общая устойчивость проверена без тормозной конструкции (раскрепления верхнего пояса нет)');
+ asm.push('ВАЖНО: профиль колонны и фундамент показаны без учёта крана; при установке крана подлежат пересчёту, возможно увеличение сечения и стоимости. Консоли, тормозные конструкции и узлы — эскиз');
+ return {ncons:ncons,Q:Q,T:T,Lk:Lk,K:K,l:l,Rmax:Rmax,Pc:Pc,Mx:Mx,beam:beam,rail:rail,mBeams:mBeams,mRail:mRail,mBr:mBr,kg:kg,assumptions:asm,Ry:Ry}}
+root.RSKCrane={design:design}})(typeof window!=='undefined'?window:this);
+
+(function(root){'use strict';
+var f=function(x){return (+x).toFixed(2)};
+function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function T(x,y,s,o){o=o||{};return '<text x="'+f(x)+'" y="'+f(y)+'" font-size="'+(o.sz||3)+'" text-anchor="'+(o.a||'start')+'"'+(o.rot?' transform="rotate('+o.rot+' '+f(x)+' '+f(y)+')"':'')+'>'+esc(s)+'</text>'}
+function L(a,b,c,d,w,da){return '<line x1="'+f(a)+'" y1="'+f(b)+'" x2="'+f(c)+'" y2="'+f(d)+'" stroke="#000" stroke-width="'+(w||0.25)+'"'+(da?' stroke-dasharray="'+da+'"':'')+'/>'}
+function R(x,y,w,h,w2,fill){return '<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(h)+'" fill="'+(fill||'#fff')+'" stroke="#000" stroke-width="'+(w2||0.3)+'"/>'}
+function CI(x,y,r,fill){return '<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r)+'" fill="'+(fill||'none')+'" stroke="#000" stroke-width="0.3"/>'}
+function tk(x,y){return L(x-0.8,y+0.8,x+0.8,y-0.8,0.45)}
+function dH(x1,x2,y,lab){return L(x1,y,x2,y,0.18)+tk(x1,y)+tk(x2,y)+T((x1+x2)/2,y-0.8,lab,{a:'middle',sz:2.5})}
+function dV(y1,y2,x,lab){return L(x,y1,x,y2,0.18)+tk(x,y1)+tk(x,y2)+T(x-0.8,(y1+y2)/2,lab,{a:'middle',sz:2.5,rot:-90})}
+function fm(v,d){return (+v).toFixed(d||0).replace('.',',')}
+function wrap(t,n){var w=t.split(' '),l='',o=[];w.forEach(function(x){if((l+' '+x).length>n){o.push(l);l=x}else l=l?l+' '+x:x});if(l)o.push(l);return o}
+function para(x,y,t,n,sz){return wrap(t,n).map(function(l,i){return T(x,y+i*3.5,l,{sz:sz||2.5})}).join('')}
+function sheet(c,d){var W=c.span*1000,H=c.eave*1000,k=(function(w){var l=[0.0067,0.005,0.004,0.0033];for(var i=0;i<l.length;i++)if(l[i]<=w)return l[i];return 0.0033})(Math.min(0.0067,200/W,100/H)),x0=60,yg=150,X=function(v){return x0+v*k},Y=function(v){return yg-v*k},s='',s2='';
+ if(!d.beam)throw new Error('балка не подобрана');
+ var cs=c.col,bs=d.beam.s,hc=cs.h_mm,bc=cs.b_mm,ofs=750;
+ var railTop=Math.round((H-1900)/100)*100;
+ s+=T(220,24,'Подкрановые пути. Кран мостовой опорный '+fm(d.Q,1)+' т (поперечный разрез)',{a:'middle',sz:4})+T(220,29,'Масштаб 1:150; пролёт крана '+fm(d.Lk,1)+' м, отметка верха рельса +'+fm(railTop/1000,3),{a:'middle',sz:2.8});
+ [0,W].forEach(function(x){s+=R(X(x)-hc/2*k,Y(H),hc*k,H*k,0.4)});
+ s+=L(X(-3000),Y(0),X(W+3000),Y(0),0.5);
+ var by=railTop-120-bs.h_mm;
+ [[0,1],[W,-1]].forEach(function(r){var xr=r[0]+r[1]*ofs,xe=r[0]+r[1]*hc/2;
+   s+=R(X(xr)-bs.b_mm/2*k,Y(by+bs.h_mm),bs.b_mm*k,bs.h_mm*k,0.35)+R(X(xr)-60*k,Y(railTop),120*k,120*k,0.3,'#000');
+   s+=L(X(xe),Y(by-500),X(xr),Y(by),0.3)+L(X(xe),Y(by),X(xr),Y(by),0.3)});
+ var yb=railTop+200;s+=R(X(ofs),Y(yb+500),(W-2*ofs)*k,500*k,0.4)+T(X(W/2),Y(yb+250)+1,'мост крана',{a:'middle',sz:2.5});
+ s+=R(X(W/2-900),Y(yb+500+300),1800*k,300*k,0.3)+T(X(W/2),Y(yb+500+300)-1,'тележка',{a:'middle',sz:2.2});
+ s+=dH(X(ofs),X(W-ofs),Y(0)+10,String(Math.round(W-2*ofs)))+dH(X(0),X(W),Y(0)+18,String(W))+dV(Y(railTop),Y(0),X(W)+14,'+'+fm(railTop/1000,3));
+ [0,W].forEach(function(x,i){s+=CI(X(x),Y(0)+27,3)+T(X(x),Y(0)+28.1,['Б','А'][i],{a:'middle',sz:2.8})});
+ var nx=285,ny=150,kk=0.1;
+ s+=T(nx-30,56,'Узел 1. Подкрановая балка на консоли колонны (1:10)',{sz:3.2});
+ var bh=bs.h_mm*kk,bb=bs.b_mm*kk,tf=bs.tf_mm*kk,tw=bs.tw_mm*kk,cwd=Math.min(hc*kk,36),cfx=nx-10,fc=cfx+cwd/2,cant=(ofs-hc/2)*kk,bx=fc+cant,/* ось балки на 400 мм от грани колонны */by0=ny-30;
+ /* колонна (показана частично) */
+ s+=R(cfx-cwd/2,by0-60,cwd,150,0.4)+T(cfx,by0-50,'колонна '+cs.profile,{a:'middle',sz:2.5})+T(cfx,by0-60+90+4,'(без учёта крана; ширина условно)',{a:'middle',sz:2.2});
+ /* рёбра жёсткости колонны напротив поясов консоли */
+ s+=L(cfx-cwd/2,by0-1,fc,by0-1,0.5)+L(cfx-cwd/2,by0+22,fc,by0+22,0.5);
+ /* консоль: верхняя плита, нижний пояс, подкос */
+ var plw=cant+bb/2+4;s+=R(fc,by0-1.2,plw,1.2,0.35,'#000')+L(fc,by0+22,fc+plw-14,by0+22,0.35)+L(fc+plw-14,by0+22,fc+plw,by0-0.2,0.35)+L(fc,by0+22,fc,by0-0.2,0.35);
+ s+=T(fc+8,by0+27,'консоль, вылет '+Math.round(ofs-hc/2),{sz:2.4})+dH(fc,bx,by0+34,String(Math.round(ofs-hc/2)));
+ /* опорное ребро и балка */
+ var bt=by0-1.2-bh;
+ s+=R(bx-bb/2,bt,bb,tf,0.3)+R(bx-tw/2,bt+tf,tw,bh-2*tf,0.3)+R(bx-bb/2,bt+bh-tf,bb,tf,0.3)+R(bx-tw/2-4,bt+tf,4,bh-2*tf,0.3)+R(bx+tw/2,bt+tf,4,bh-2*tf,0.3);
+ s+=[-1,1].map(function(sg){return CI(bx+sg*(bb/2-5),by0-0.6,0.6,'#fff')}).join('');
+ /* рельс КР70: подошва 120, головка 70, высота 120 */
+ var rb=bt-1.2;
+ s+=R(bx-6,rb,12,1.2,0.3)+R(bx-2.5,rb-9,5,9,0.3)+R(bx-3.5,rb-12,7,3,0.3,'#000')+L(bx-9,rb+1.2,bx+9,rb+1.2,0.25);
+ s+=T(bx+bb/2+3,rb-5,'рельс КР70, планки 750',{sz:2.5})+T(bx+bb/2+3,bt+bh/2,'Б '+bs.profile+', рёбра у опоры',{sz:2.5});
+ /* связь верхнего пояса с колонной */
+ s+=L(fc,bt+0.5,bx-bb/2,bt+0.5,0.5)+T(fc+2,bt-1,'планка к колонне',{sz:2.2});
+ s+=para(nx-30,ny+66,'Габарит приближения крана к ригелю и вуте проверить по паспорту. Подкрановая балка — разрезная, опирается на консоль через опорные рёбра, болты М20 по обе стороны стенки (число — по расчёту); верхний пояс крепится к колонне планкой. Тормозная конструкция и стыки балок — не разработаны. Эскиз.',58);
+ var tx=25,ty=Y(0)+34,rows=[['Элемент','Профиль, сталь','Длина, мм','Шт.','Масса, кг'],['Подкрановая балка',bs.profile+', '+c.steel,String(Math.round(d.l*1000)),String(Math.round(c.length/d.l*2)),fm(d.mBeams,0)],['Рельс КР70 (46,1 кг/м)','ГОСТ 4121-96','по длине здания','2 нитки',fm(d.mRail,0)],['Консоли колонн (оценка 60 кг), упоры, крепления рельса','—','—',String(d.ncons),fm(d.mBr,0)],['Итого (+5 %)','','','',fm(d.kg,0)]];
+ var cw=[0,100,138,165,185];rows.forEach(function(r,ri){r.forEach(function(t,ci){s2+=T(tx+cw[ci]+1,ty+3.4,t,{sz:2.5})});s2+=L(tx,ty+4.6,tx+205,ty+4.6,ri==0||ri==rows.length-2?0.4:0.15);ty+=4.6});
+ var ay=ty+8;d.assumptions.concat(['Расчёт балки: M='+fm(d.Mx,0)+' кН·м от двух колёс, использование '+fm(d.beam.u,2)+', φb='+fm(d.beam.phib,2)+', прогиб от двух колёс '+fm(d.beam.f,1)+' мм (предел l/400 = '+fm(d.l*1000/400,1)+' мм); тормозные конструкции и общий вес консолей в массу входят только оценкой.']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s2+=para(25,ay,tt,105,2.5);ay+=3.5*wrap(tt,105).length+2});
+ return {body:s+s2}}
+root.RSKCraneSheets={sheet:sheet}})(typeof window!=='undefined'?window:this);
+
+/* Пристрой к ангару: каркас на несколько этажей. Использует подбор балок/колонн антресоли (RSKMezz), добавляет этажи и кровлю. ПРЕДВАРИТЕЛЬНО. */
+(function(root){'use strict';
+function design(P,PL){/* P: len, dep, floors, H (высота здания, м), load (кг/м²), snow (кПа), steel */
+ var F=Math.max(1,P.floors|0),hf=Math.max(2.8,P.H/F),area=P.len*P.dep,d=root.RSKMezz.design({area:area,load:P.load||200,width:P.dep+1.6,length:P.len,eave:P.H*2,steel:P.steel},PL);
+ if(d.error)return d;
+ /* колонны на всю высоту здания: нагрузка с F этажей и кровли; расчётная длина этажа hf при связях и дисках перекрытий */
+ var Ry=d.Ry,N=d.N*(F-1)+1.2*0.9*d.ba*d.bb+1.4*(P.snow||1.5)*d.ba*d.bb,best=null;
+ PL.filter(function(p){return /К\d+$/.test(p.profile)||/Ш\d$/.test(p.profile)}).sort(function(a,b){return a.kg_m-b.kg_m}).some(function(s){var A=s.A_cm2*100,ix=Math.sqrt(s.Ix_cm4*1e4/A),Iy=2*s.tf_mm*Math.pow(s.b_mm,3)/12+(s.h_mm-2*s.tf_mm)*Math.pow(s.tw_mm,3)/12,iy=Math.sqrt(Iy/A),lam=Math.max(hf*1000/ix,hf*1000/iy);if(lam>150)return false;
+   var lb=lam*Math.sqrt(Ry/206000),dd=9.87*(1-0.04+0.09*lb)+lb*lb,phi=lb<=0.4?1:Math.min(1,0.5*(dd-Math.sqrt(Math.max(dd*dd-39.48*lb*lb,0)))/(lb*lb)),u=N*1000*1.05/(phi*A*Ry);if(u<=0.9){best={s:s,u:u,lam:lam};return true}return false});
+ var mCol=best?best.s.kg_m*P.H*d.ncol:0,mFloors=(d.mM+d.mS)*(F-1),roof=(d.mM+d.mS)*0.7;/* кровля: прогоны и балки, ориентировочно 70 % массы этажа */
+ var plates=d.plates,mB=d.mB*F;/* связи на каждом этаже */
+ var kg=(mCol+mFloors+roof+plates+mB)*1.05;
+ var asm=['сетка колонн '+d.ba.toFixed(1).replace('.',',')+'×'+d.bb.toFixed(1).replace('.',',')+' м; сталь '+P.steel,'пристрой примыкает к стене ангара; этажей '+F+' (перекрытий между этажами '+(F-1)+', над верхним этажом — кровля), высота этажа '+hf.toFixed(1).replace('.',',')+' м, полезная нагрузка на перекрытие '+((P.load||200)/100).toFixed(1).replace('.',',')+' кПа; колонны сквозные на всю высоту, связи и диски перекрытий обязательны','кровля односкатная лёгкая (0,9 кПа + снег '+(P.snow||1.5)+' кПа): масса кровельных балок и прогонов — оценка 70 % массы этажа, не подбор','примыкание к каркасу ангара, фундаменты, лестницы и ограждения не рассчитаны; снеговой мешок у стены ангара учтён в калькуляторе отдельно, здесь не проверен'];
+ return {d:d,F:F,hf:hf,N:N,col:best,mCol:mCol,mFloors:mFloors,roof:roof,plates:plates,mB:mB,kg:kg,assumptions:asm}}
+root.RSKAnnex={design:design}})(typeof window!=='undefined'?window:this);
+
+(function(root){'use strict';
+var f=function(x){return (+x).toFixed(2)};
+function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function T(x,y,s,o){o=o||{};return '<text x="'+f(x)+'" y="'+f(y)+'" font-size="'+(o.sz||3)+'" text-anchor="'+(o.a||'start')+'"'+(o.rot?' transform="rotate('+o.rot+' '+f(x)+' '+f(y)+')"':'')+'>'+esc(s)+'</text>'}
+function L(a,b,c,d,w,da){return '<line x1="'+f(a)+'" y1="'+f(b)+'" x2="'+f(c)+'" y2="'+f(d)+'" stroke="#000" stroke-width="'+(w||0.25)+'"'+(da?' stroke-dasharray="'+da+'"':'')+'/>'}
+function R(x,y,w,h,w2,fill){return '<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(h)+'" fill="'+(fill||'#fff')+'" stroke="#000" stroke-width="'+(w2||0.3)+'"/>'}
+function CI(x,y,r,fill){return '<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r)+'" fill="'+(fill||'none')+'" stroke="#000" stroke-width="0.3"/>'}
+function tk(x,y){return L(x-0.8,y+0.8,x+0.8,y-0.8,0.45)}
+function dH(x1,x2,y,lab){return L(x1,y,x2,y,0.18)+tk(x1,y)+tk(x2,y)+T((x1+x2)/2,y-0.8,lab,{a:'middle',sz:2.5})}
+function dV(y1,y2,x,lab){return L(x,y1,x,y2,0.18)+tk(x,y1)+tk(x,y2)+T(x-0.8,(y1+y2)/2,lab,{a:'middle',sz:2.5,rot:-90})}
+function fm(v,d){return (+v).toFixed(d||0).replace('.',',')}
+function wrap(t,n){var w=t.split(' '),l='',o=[];w.forEach(function(x){if((l+' '+x).length>n){o.push(l);l=x}else l=l?l+' '+x:x});if(l)o.push(l);return o}
+function para(x,y,t,n,sz){return wrap(t,n).map(function(l,i){return T(x,y+i*3.5,l,{sz:sz||2.5})}).join('')}
+function section(c,d,a){/* a: RSKAnnex.design result; d: mezz design; c: {floors,H,steel,...} */
+ var F=a.F,hf=a.hf*1000,Ht=c.H*1000,Bd=d.B*1000,ks=0.01,x0=70,yg=140,X=function(v){return x0+v*ks},Y=function(v){return yg-v*ks},s='';
+ var bh=d.main.s.h_mm,sh=d.sec.s.h_mm,cl=a.col?a.col.s.profile:'';
+ s+=T(50,34,'Разрез 1–1 (поперёк пристроя), масштаб 1:100',{sz:3.2});
+ /* стена ангара */
+ s+=R(X(-600),Y(Ht+1500),600*ks,(Ht+1500)*ks,0.4)+T(X(-300),Y(Ht+1500)-1.5,'стена ангара',{a:'middle',sz:2.5});
+ var xs=[];for(var i=0;i<=d.nb;i++)xs.push(i*d.bb*1000);
+ s+=L(X(-1200),Y(0),X(Bd+1500),Y(0),0.5);
+ /* колонны сквозные */
+ var slope=Math.tan(5*Math.PI/180),roofY=function(x){return Ht-x*slope+0};
+ xs.forEach(function(x){s+=R(X(x)-95*ks*1.0,Y(roofY(x)-bh-170),190*ks,(roofY(x)-bh-170)*ks,0.3)+R(X(x)-200*ks,Y(0),400*ks,16*ks,0.3,'#000')});
+ /* перекрытия: Б1 (сечение в разрезе вдоль Б2 пролёта) и настил */
+ for(var f=1;f<=F;f++){var yl=f*hf;if(f===F)continue;s+=R(X(0),Y(yl),Bd*ks,140*ks,0.3,'#ddd');s+=R(X(0),Y(yl-bh),Bd*ks,bh*ks,0.35);s+=T(X(Bd)+2,Y(yl),'+'+fm(yl/1000,3)+' (верх пола '+f+' эт.)',{sz:2.5})}
+ /* кровля: односкатная, падает от стены ангара */
+ var r0=roofY(0),r1=roofY(Bd);s+=L(X(0),Y(r0),X(Bd),Y(r1),0.8)+L(X(0),Y(r0-bh-170),X(Bd),Y(r1-bh-170),0.5)+T(X(Bd/2),Y(roofY(Bd/2))-3,'кровля односкатная, уклон 5° от стены ангара',{a:'middle',sz:2.5});
+ /* связи в первом пролёте */
+ for(var f2=0;f2<F;f2++){var ya=f2*hf,yb2=(f2+1)*hf-(f2+1===F?(r0-Ht)+bh+170+((roofY(d.bb*1000)-Ht)):bh+140);s+=L(X(xs[0])+3,Y(ya+30),X(xs[1])-3,Y(Math.min(yb2,(f2+1)*hf-bh-140)),0.25)+L(X(xs[0])+3,Y(Math.min(yb2,(f2+1)*hf-bh-140)),X(xs[1])-3,Y(ya+30),0.25)}
+ s+=dV(Y(Ht),Y(0),X(Bd)+78,'+'+fm(Ht/1000,3));
+ for(var j=0;j<d.nb;j++)s+=dH(X(xs[j]),X(xs[j+1]),Y(0)+8,String(Math.round(d.bb*1000)));
+ s+=T(X(Bd/2),Y(0)+16,'К1 '+cl+' сквозные на всю высоту, этаж '+fm(hf/1000,2)+' м; перекрытия — настил Н60 по Б1/Б2; связи в плоскости первого пролёта на каждом этаже',{a:'middle',sz:2.5});
+ return s}
+root.RSKAnnexSheets={section:section}})(typeof window!=='undefined'?window:this);
+
+/* Листы ферм, антресоли, крана, пристроя для страницы калькулятора. Вставляется в kmgen.js (build_site.py). PL — таблица профилей. */
+(function(root){'use strict';
+function gp(D){var s=D.s,f=D.f;return {length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind}}
+function single(D){try{var s=D.s,f=D.f;return (f.roof||'gable')==='gable'&&Math.ceil(s.W/(f.cross||12)-1e-9)<=1}catch(e){return false}}
+function annexFl(s){var fl=Math.max(1,Math.min(3,Math.round(s.extFl||1))),eH=Math.min(Math.max(s.extH,fl>1?fl*3.2:0),s.H-0.5);return {F:Math.max(1,Math.min(fl,Math.floor(eH/2.5))),H:eH}}
+function annexLoad(){var e=document.getElementById('v_annex_load');var v=e?parseFloat(e.value):0.5;return Math.round((isFinite(v)&&v>0?v:0.5)*100)}
+function okTruss(D){try{return single(D)&&D.s.truss==='reshetchatye'&&!!root.RSKTruss&&!!root.RSKTrussSheets}catch(e){return false}}
+function buildTruss(D){var p=gp(D),P={span:p.span*1000,step:p.frame_step*1000,snow:p.snow,wind:p.wind,slope:p.slope,steel:p.steel,eave:p.eave*1000},d=RSKTruss.design(P);if(d.error)throw new Error(d.error);
+ var c={span:p.span,slope:p.slope,step:P.step,steel:p.steel.replace('S','С'),snow:p.snow,col:{h:(PL.filter(function(q){return q.profile===(D.calc.raw&&D.calc.raw.column_profile)})[0]||{}).h_mm||400},doc:'РСК-КМ-Ф-'+p.length+'x'+p.span,total:2,stage:'Э',dev:'',date:''};
+ return [RSKKM.frame(c,1,'Ферма Ф1. Схема',RSKTrussSheets.scheme(c,d)),RSKKM.frame(c,2,'Ферма Ф1. Узлы',RSKTrussSheets.nodes(c,d))]}
+function okMezz(D){try{var s=D.s;if(!s.mez||!root.RSKMezz)return false;var d=RSKMezz.design({area:s.mezL*(s.mezW||s.W),load:D.f.mezLoad,width:s.W,length:s.L,eave:s.H,steel:D.f.steel},PL);return !d.error}catch(e){return false}}
+function buildMezz(D){var s=D.s,p=gp(D),P={area:s.mezL*(s.mezW||s.W),load:D.f.mezLoad,width:s.W,length:s.L,eave:s.H,steel:p.steel},d=RSKMezz.design(P,PL);
+ var c={area:P.area,load:P.load,steel:p.steel.replace('S','С'),doc:'РСК-КМ-А-'+p.length+'x'+p.span,total:2,stage:'Э',eave:p.eave,dev:'',date:''},r=RSKMezzSheets.sheet(c,d);
+ return [RSKKM.frame(c,1,'Антресоль. План',r.body),RSKKM.frame(c,2,'Антресоль. Разрез и узел',r.body2)]}
+function okCrane(D){try{var s=D.s;if(!s.crane||s.crane==='none'||!root.RSKCrane)return false;var d=RSKCrane.design({Q:s.craneT,width:s.W,step:D.f.step,length:s.L,eave:s.H,steel:D.f.steel},PL);return !d.error}catch(e){return false}}
+function buildCrane(D){var s=D.s,p=gp(D),km=D.calc.raw&&D.calc.raw.column_profile,col=PL.filter(function(q){return q.profile===km})[0]||{h_mm:500,b_mm:300},P={Q:s.craneT,width:s.W,step:D.f.step,length:s.L,eave:s.H,steel:p.steel},d=RSKCrane.design(P,PL);
+ var c={span:p.span,length:p.length,eave:p.eave,steel:p.steel.replace('S','С'),col:col,doc:'РСК-КМ-К-'+p.length+'x'+p.span,total:1,stage:'Э',dev:'',date:''};
+ return [RSKKM.frame(c,1,'Подкрановые пути',RSKCraneSheets.sheet(c,d).body)]}
+function okAnnex(D){try{var s=D.s;if(!s.ext||s.extShape||!root.RSKAnnex||!root.RSKAnnexSheets)return false;var a=annexFl(s),d=RSKAnnex.design({len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:D.f.snow,steel:D.f.steel},PL);return !d.error&&!!d.col}catch(e){return false}}
+function buildAnnex(D){var s=D.s,p=gp(D),a=annexFl(s),P={len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:p.snow,steel:p.steel},r=RSKAnnex.design(P,PL),F=r.F;
+ var d=Object.assign({},r.d,{nm:r.d.nm*(F-1),ns:r.d.ns*(F-1),mM:r.d.mM*(F-1),mS:r.d.mS*(F-1),nbr:8*F,npl:r.d.ncol*2,col:r.col,colL:P.H*1000,mC:r.mCol,plates:r.plates,mB:r.mB,steelKg:r.kg,Hm:P.H,assumptions:r.assumptions,extraRows:[['Кровля (оценка 70 % массы этажа)','—','—','—',String(Math.round(r.roof))]]});
+ var c={area:P.len*P.dep,load:P.load,steel:p.steel.replace('S','С'),title:'Пристрой',floors:F,noSection:true,doc:'РСК-КМ-П-'+p.length+'x'+p.span,total:2,stage:'Э',eave:P.H,H:P.H,dev:'',date:''},s0=RSKMezzSheets.sheet(c,d),sec=RSKAnnexSheets.section(c,r.d,r);
+ return [RSKKM.frame(c,1,'Пристрой. План типового этажа',s0.body),RSKKM.frame(c,2,'Пристрой. Разрез',sec+s0.body2.replace(/<text[^>]*>Разрез 1–1 \(по оси А[^<]*<\/text>/,''))]}
+root.RSKExt3={okTruss:okTruss,buildTruss:buildTruss,okMezz:okMezz,buildMezz:buildMezz,okCrane:okCrane,buildCrane:buildCrane,okAnnex:okAnnex,buildAnnex:buildAnnex};
+})(typeof window!=='undefined'?window:this);
 
 (function(root){'use strict';
 var PROF={"20Б1":[200.0,100.0,5.5,8.0,21.3],"20Б2":[203.0,101.0,6.5,9.5,25.3],"20Б3":[208.0,102.0,8.0,12.0,31.6],"20ДБ1":[207.0,133.0,5.8,8.4,26.6],"20ДБ2":[210.0,134.0,6.4,10.2,31.4],"20К1":[196.0,199.0,6.5,10.0,41.4],"20К2":[200.0,200.0,8.0,12.0,49.9],"20К3":[204.0,201.0,9.0,14.0,57.8],"20К4":[210.0,201.0,10.5,17.0,69.3],"20К5":[214.0,202.0,12.0,19.0,78.0],"20К6":[220.0,202.0,14.0,22.0,90.3],"20К7":[226.0,203.0,16.0,25.0,102.9],"20К8":[234.0,203.0,18.0,29.0,118.4],"20Ш0":[190.0,149.0,5.0,7.0,24.4],"20Ш1":[194.0,150.0,6.0,9.0,30.6],"20Ш2":[199.0,151.0,7.5,11.5,38.8],"20Ш3":[204.0,152.0,9.0,14.0,47.0],"20Ш4":[211.0,155.0,11.0,17.5,58.9],"20Ш5":[218.0,157.0,13.0,21.0,70.9],"20Ш6":[228.0,159.0,16.0,26.0,88.2],"25Б1":[248.0,124.0,5.0,8.0,25.7],"25Б2":[250.0,125.0,6.0,9.0,29.6],"25Б3":[255.0,126.0,7.5,11.5,37.4],"25Б4":[260.0,127.0,9.0,14.0,45.3],"25ДБ1":[251.0,146.0,6.0,8.6,31.1],"25ДБ2":[256.0,146.0,6.3,10.9,37.0],"25ДБ3":[260.0,147.0,7.2,12.7,43.0],"25ДБ4":[258.0,146.0,6.1,9.1,32.7],"25ДБ5":[262.0,147.0,6.6,11.2,38.7],"25ДБ6":[266.0,148.0,7.6,13.0,44.9],"25К1":[246.0,249.0,8.0,12.0,62.6],"25К10":[298.0,261.0,23.0,38.0,197.5],"25К2":[250.0,250.0,9.0,14.0,72.4],"25К3":[253.0,251.0,10.0,15.5,80.2],"25К4":[257.0,252.0,11.0,17.5,90.1],"25К5":[262.0,253.0,12.5,20.0,103.0],"25К6":[267.0,253.0,14.0,22.5,115.5],"25К7":[274.0,258.0,16.0,26.0,134.9],"25К8":[281.0,259.0,18.0,29.5,153.1],"25К9":[288.0,260.0,20.0,33.0,171.3],"25Ш0":[240.0,174.0,6.0,9.0,36.8],"25Ш1":[244.0,175.0,7.0,11.0,44.2],"25Ш2":[249.0,176.0,8.5,13.5,53.8],"25Ш3":[256.0,177.0,10.5,17.0,67.3],"25Ш4":[264.0,182.0,13.0,21.0,84.4],"25Ш5":[274.0,184.0,16.0,26.0,104.7],"25Ш6":[286.0,186.0,19.0,32.0,128.3],"30Б1":[298.0,149.0,5.5,8.0,32.0],"30Б2":[300.0,150.0,6.5,9.0,36.7],"30Б3":[305.0,151.0,8.0,11.5,46.1],"30Б4":[310.0,152.0,9.5,14.0,55.6],"30ДБ1":[309.0,102.0,6.0,8.9,28.4],"30ДБ2":[313.0,102.0,6.6,10.8,32.8],"30ДБ3":[310.0,165.0,5.8,9.7,38.9],"30ДБ4":[313.0,166.0,6.6,11.2,44.8],"30ДБ5":[317.0,167.0,7.6,13.2,52.5],"30ДБ6":[303.0,165.0,6.0,10.2,40.3],"30ДБ7":[307.0,166.0,6.7,11.8,46.2],"30ДБ8":[310.0,167.0,7.9,13.7,54.0],"30К1":[298.0,299.0,9.0,14.0,87.0],"30К2":[300.0,300.0,10.0,15.0,94.0],"30К3":[300.0,305.0,15.0,15.0,105.8],"30К4":[304.0,301.0,11.0,17.0,105.8],"30К5":[308.0,301.0,12.0,19.0,117.4],"30К6":[312.0,302.0,13.0,21.0,129.3],"30К7":[316.0,302.0,14.5,23.0,142.0],"30Ш0":[290.0,199.0,7.0,10.0,48.3],"30Ш1":[294.0,200.0,8.0,12.0,56.8],"30Ш2":[300.0,201.0,9.0,15.0,68.6],"30Ш3":[306.0,203.0,11.0,18.0,82.9],"30Ш4":[314.0,206.0,13.0,22.0,100.9],"30Ш5":[326.0,208.0,16.0,28.0,127.5],"30Ш6":[342.0,210.0,20.0,36.0,163.3],"35Б1":[346.0,174.0,6.0,9.0,41.4],"35Б2":[350.0,175.0,7.0,11.0,49.6],"35Б3":[355.0,176.0,8.5,13.5,60.5],"35Б4":[361.0,177.0,10.0,16.5,72.9],"40Б1":[396.0,199.0,7.0,11.0,56.6],"40Б2":[400.0,200.0,8.0,13.0,66.0],"40Б3":[406.0,201.0,9.5,16.0,80.1],"40К1":[394.0,398.0,11.0,18.0,146.7],"40К2":[400.0,400.0,13.0,21.0,171.7],"45Б1":[446.0,199.0,8.0,12.0,66.2],"45Б2":[450.0,200.0,9.0,14.0,76.0],"45Б3":[456.0,201.0,10.5,17.0,90.6],"45Б4":[462.0,202.0,12.0,20.0,105.4],"50Б1":[492.0,199.0,8.8,12.0,72.5],"50Б2":[496.0,199.0,9.0,14.0,79.5],"50Б3":[500.0,200.0,10.0,16.0,89.7],"50Б4":[508.0,201.0,12.0,20.0,109.9],"50Б5":[516.0,202.0,15.0,24.0,133.9],"55Б1":[543.0,220.0,9.5,13.5,89.0],"55Б2":[547.0,220.0,10.0,15.5,97.9],"55Б3":[553.0,221.0,12.0,18.5,116.7],"55Б4":[560.0,222.0,14.0,22.0,137.3],"60Б1":[596.0,199.0,10.0,15.0,94.6],"60Б2":[600.0,200.0,11.0,17.0,105.5],"60Б3":[604.0,201.0,12.5,19.0,118.8],"60Б4":[612.0,202.0,15.0,23.0,142.9],"70Б1":[691.0,260.0,12.0,15.5,129.3],"70Б2":[697.0,260.0,12.5,18.5,144.16],"70Б3":[702.0,261.0,14.5,21.0,165.1],"70Б4":[710.0,262.0,17.0,25.0,194.8],"12Б1":[117.6,64.0,3.8,5.1,8.7],"14Б1":[137.4,73.0,3.8,5.6,10.5],"16Б1":[157.0,82.0,4.0,5.9,12.7],"18Б1":[177.0,91.0,4.3,6.5,15.4],"35Ш1":[334.0,249.0,8.0,11.0,65.3],"35Ш2":[340.0,250.0,9.0,14.0,79.7],"40Ш1":[383.0,299.0,9.5,12.5,88.6],"40Ш2":[390.0,300.0,10.0,16.0,106.7],"35К1":[342.0,348.0,10.0,15.0,109.1],"35К2":[350.0,350.0,12.0,19.0,136.5],"35К3":[355.0,351.0,13.5,21.5,154.2],"40К3":[406.0,403.0,16.0,24.0,200.1],"40К4":[414.0,405.0,18.0,28.0,231.9],"40К5":[429.0,400.0,23.0,35.5,290.8],"45Ш1":[440.0,300.0,11.0,18.0,123.6],"45Ш2":[446.0,302.0,13.0,21.0,144.7],"50Ш1":[482.0,300.0,11.0,15.0,114.2],"50Ш2":[487.0,300.0,14.5,17.5,138.4],"50Ш3":[493.0,300.0,15.5,20.5,156.1],"60Ш1":[582.0,300.0,12.0,17.0,137.0],"60Ш2":[589.0,300.0,16.0,20.5,170.7],"60Ш3":[597.0,300.0,18.0,24.5,198.1],"70Ш1":[692.0,300.0,13.0,20.0,166.0],"70Ш2":[698.0,300.0,15.0,23.0,190.4],"70Ш3":[707.0,300.0,18.0,27.5,226.9],"70Ш4":[715.0,300.0,20.5,31.5,258.6],"70Ш5":[725.0,300.0,23.0,36.5,294.9]};
@@ -3620,8 +4070,18 @@ root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:b
     if (kind === 'kzh' && window.RSKKMGen && RSKKMGen.okKZH(D)) {
       try { var kz = RSKKMGen.buildKZH(D); return printDoc('КЖ — предварительный комплект', kz.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
     }
+    if (kind === 'mez' && window.RSKExt3 && RSKExt3.okMezz(D)) {
+      try { var mz = RSKExt3.buildMezz(D); return printDoc('Антресоль — предварительный проект', mz.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+    }
     if (kind === 'km' && window.RSKKMGen && RSKKMGen.ok(D)) {
-      try { var kv = RSKKMGen.build(D); return printDoc('КМ — предварительный комплект', kv.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+      try { var kv = RSKKMGen.build(D), X = window.RSKExt3, ex = [];
+        [['okTruss', 'buildTruss'], ['okCrane', 'buildCrane'], ['okAnnex', 'buildAnnex']].forEach(function (k) { try { if (X && X[k[0]](D)) ex = ex.concat(X[k[1]](D)); } catch (e) { /* лист не строится — пропускаем */ } });
+        return printDoc('КМ — предварительный комплект', kv.concat(ex).map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+    }
+    if (kind === 'km' && window.RSKExt3 && !(window.RSKKMGen && RSKKMGen.ok(D))) {
+      var X2 = RSKExt3, ex2 = [];
+      [['okTruss', 'buildTruss'], ['okCrane', 'buildCrane'], ['okAnnex', 'buildAnnex']].forEach(function (k) { try { if (X2[k[0]](D)) ex2 = ex2.concat(X2[k[1]](D)); } catch (e) { /* пропускаем */ } });
+      if (ex2.length) { try { return printDoc('КМ — предварительные листы: ферма, кран, пристрой (общий комплект для этой схемы ещё не готов)', ex2.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ } }
     }
     var fn = { km: kmSheets, ar: arSheets, kzh: kzhSheets, mez: mezSheets }[kind];
     try { var tmp = fn(D, ctxOf(D, names[kind], 1)); sheets = fn(D, ctxOf(D, names[kind], tmp.length)); } catch (e) { note('Не удалось построить документ: ' + (e && e.message)); return; }
@@ -4034,7 +4494,7 @@ function init3d(){
         const s = readState(), N = (id, d, lo, hi) => numv(id, d, lo, hi), V = id => $(id).value;
         const slab = s.slab ? s.slabT : 0;
         const r = RSKHangar.calc({ length: s.L, span: s.W, eave: s.H, frame_step: N('v_frame', 6, 3, 18), cross_step: N('v_cross', 12, 3, 24), floors: +V('v_floors') || 1, floor_load: N('v_floorLoad', 4, 0, 15),
-          slope: N('v_slope', 10, 0, 25), roof: V('v_roofType'), snow: N('v_snow', 1.5, 0.5, 8), wind: N('v_wind', 0.3, 0.1, 3), steel: V('v_steel'),
+          slope: N('v_slope', 10, 0, 25), roof: V('v_roofType'), truss: V('a_truss'), snow: N('v_snow', 1.5, 0.5, 8), wind: N('v_wind', 0.3, 0.1, 3), steel: V('v_steel'),
           frost_depth: N('v_frost', 1.4, 0, 4), soil: V('v_soil'), soil_R: N('v_soilR', 0, 0, 1500), groundwater: V('v_gw'), heave: V('v_heave'),
           gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 3.6)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
           plinth: $('v_plinth').checked ? 1 : 0, plinth_h: N('v_plinth_h', 0.6, 0, 2.5), plinth_w: N('v_plinth_w', 0.2, 0.12, 0.8), slab_mode: 'manual', slab_th: slab, slab_load: N('v_slabLoad', 1, 0.2, 15),

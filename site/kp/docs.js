@@ -326,8 +326,18 @@
     if (kind === 'kzh' && window.RSKKMGen && RSKKMGen.okKZH(D)) {
       try { var kz = RSKKMGen.buildKZH(D); return printDoc('КЖ — предварительный комплект', kz.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
     }
+    if (kind === 'mez' && window.RSKExt3 && RSKExt3.okMezz(D)) {
+      try { var mz = RSKExt3.buildMezz(D); return printDoc('Антресоль — предварительный проект', mz.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+    }
     if (kind === 'km' && window.RSKKMGen && RSKKMGen.ok(D)) {
-      try { var kv = RSKKMGen.build(D); return printDoc('КМ — предварительный комплект', kv.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+      try { var kv = RSKKMGen.build(D), X = window.RSKExt3, ex = [];
+        [['okTruss', 'buildTruss'], ['okCrane', 'buildCrane'], ['okAnnex', 'buildAnnex']].forEach(function (k) { try { if (X && X[k[0]](D)) ex = ex.concat(X[k[1]](D)); } catch (e) { /* лист не строится — пропускаем */ } });
+        return printDoc('КМ — предварительный комплект', kv.concat(ex).map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+    }
+    if (kind === 'km' && window.RSKExt3 && !(window.RSKKMGen && RSKKMGen.ok(D))) {
+      var X2 = RSKExt3, ex2 = [];
+      [['okTruss', 'buildTruss'], ['okCrane', 'buildCrane'], ['okAnnex', 'buildAnnex']].forEach(function (k) { try { if (X2[k[0]](D)) ex2 = ex2.concat(X2[k[1]](D)); } catch (e) { /* пропускаем */ } });
+      if (ex2.length) { try { return printDoc('КМ — предварительные листы: ферма, кран, пристрой (общий комплект для этой схемы ещё не готов)', ex2.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ } }
     }
     var fn = { km: kmSheets, ar: arSheets, kzh: kzhSheets, mez: mezSheets }[kind];
     try { var tmp = fn(D, ctxOf(D, names[kind], 1)); sheets = fn(D, ctxOf(D, names[kind], tmp.length)); } catch (e) { note('Не удалось построить документ: ' + (e && e.message)); return; }
