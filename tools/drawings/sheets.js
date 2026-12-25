@@ -35,7 +35,7 @@ function spec(c){var s=T(220,20,'Спецификация металлопрок
  function row(r,b){hd=r;s+=L(x,y,xx[7],y,b?0.5:0.2);r.forEach(function(t,i){s+=T(xx[i]+1.5,y+4.2,t,{sz:2.8})});y+=6}
  row(['Поз.','Наименование','Профиль, сталь','Длина, мм','Кол.','Масса, кг','Прим.'],true);
  c.spec.forEach(function(r){row(r)});s+=L(x,y,xx[7],y,0.5);xx.forEach(function(v,i){s+=L(v,28,v,y,i==0||i==7?0.5:0.2)});
- s+=T(x,y+8,'Итого: '+c.totalKg+' кг. Масса ориентировочная, без метизов и сварных швов.',{sz:3});return s}
+ s+=T(x,y+8,'Итого: '+c.totalKg+' кг. Масса ориентировочная; прогоны, связи, рёбра и вуты посчитаны упрощённо, болты и швы не включены.',{sz:3});return s}
 
 function R(x,y,w,h,fill,sw){return '<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(h)+'" fill="'+(fill||'none')+'" stroke="#000" stroke-width="'+(sw||0.25)+'"/>'}
 function C(x,y,r){return '<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r)+'" fill="#fff" stroke="#000" stroke-width="0.3"/>'}
@@ -44,21 +44,32 @@ function dh(x1,x2,y,lab,e){return L(x1,y,x2,y,0.18)+tk(x1,y)+tk(x2,y)+L(x1,e,x1,
 function dv(y1,y2,x,lab,e){return L(x,y1,x,y2,0.18)+tk(x,y1)+tk(x,y2)+L(e,y1,x+(x>e?-1.5:1.5),y1,0.15)+L(e,y2,x+(x>e?-1.5:1.5),y2,0.15)+'<text x="'+f(x-0.8)+'" y="'+f((y1+y2)/2)+'" font-size="2.4" text-anchor="middle" transform="rotate(-90 '+f(x-0.8)+' '+f((y1+y2)/2)+')">'+esc(lab)+'</text>'}
 var AXD='stroke-dasharray="9 1.5 1.5 1.5"';
 function ax(a,b,c,d){return '<line x1="'+f(a)+'" y1="'+f(b)+'" x2="'+f(c)+'" y2="'+f(d)+'" stroke="#000" stroke-width="0.18" '+AXD+'/>'}
-function planKol(c){var n=c.nax,span=c.step*1000,W=c.span*1000,k=((n-1)*span*0.005<=300)?0.005:0.002,x0=60,y0=48,s='';
+function planKol(c){var n=c.nax,span=c.step*1000,W=c.span*1000,k=((n-1)*span*0.005<=300)?0.005:0.002,x0=60,y0=60,s='';
  s+=T(220,24,'План расположения колонн и связей на отм. 0.000',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
- var X=function(i){return x0+i*span*k},Y=function(j){return y0+j*W*k};
- for(var i=0;i<n;i++)s+=ax(X(i),y0-10,X(i),y0+W*k+10);
+ var X=function(i){return x0+i*span*k},Y=function(j){return y0+(1-j)*W*k};/* А — снизу (j=0), Б — сверху (j=1) */
+ for(var i=0;i<n;i++)s+=ax(X(i),y0-8,X(i),y0+W*k+8);
  [0,1].forEach(function(j){s+=ax(x0-10,Y(j),x0+(n-1)*span*k+10,Y(j))});
- for(var i=0;i<n;i++){[0,1].forEach(function(j){var w=c.col.b*k*3,h=c.col.h*k*3;s+=R(X(i)-w/2,Y(j)-h/2,w,h,'#fff',0.5)+L(X(i)-w/2,Y(j),X(i)+w/2,Y(j),0.35)})}
- /* связи в торцевых пролётах и по колоннам */
- [[0,1],[n-2,n-1]].forEach(function(p){[0,1].forEach(function(j){s+=L(X(p[0]),Y(j),X(p[1]),Y(j)+(j?-8:8),0.3)})});
- /* кружки осей */
- for(var i=0;i<n;i++){s+=C(X(i),y0-14,3.5)+T(X(i),y0-12.8,String(i+1),{a:'middle',sz:3.4});s+=C(X(i),y0+W*k+14,3.5)+T(X(i),y0+W*k+15.2,String(i+1),{a:'middle',sz:3.4})}
+ /* колонны К1: двутавр в плане, стенка вдоль пролёта, полки вдоль оси */
+ var bw=c.col.b*k,bh=c.col.h*k,tfk=Math.max(c.col.tf*k,0.35);
+ var I=function(x,y,w,h,tf){return '<path d="M'+f(x-w/2)+' '+f(y-h/2)+'h'+f(w)+'v'+f(tf)+'h'+f(-(w/2-tf/2*0.6))+'v'+f(h-2*tf)+'h'+f(w/2-tf/2*0.6)+'v'+f(tf)+'h'+f(-w)+'v'+f(-tf)+'h'+f(w/2-tf/2*0.6)+'v'+f(-(h-2*tf))+'h'+f(-(w/2-tf/2*0.6))+'z" fill="#000" stroke="#000" stroke-width="0.15"/>'};
+ for(var i=0;i<n;i++)[0,1].forEach(function(j){s+=I(X(i),Y(j),Math.max(bw,1.6),Math.max(bh,3.2),Math.max(tfk,0.5))});
+ /* торцевые стойки СТ1 */
+ var np=Math.max(2,Math.round((c.nPost||6)/2)),pw=Math.max(c.post.b*k,1),ph=Math.max(c.post.h*k,1);
+ [0,n-1].forEach(function(i){for(var m=1;m<=np;m++){var yy=Y(m/(np+1));s+=R(X(i)-pw/2,yy-ph/2,pw,ph,'#000',0.2)}});
+ /* вертикальные связи по осям А и Б в торцевых пролётах */
+ [[0,1],[n-2,n-1]].forEach(function(p){[0,1].forEach(function(j){s+=L(X(p[0])+2,Y(j),X(p[1])-2,Y(j),1.0)+T((X(p[0])+X(p[1]))/2,Y(j)+(j?-2.5:4.5),'ВС1',{a:'middle',sz:2.6})})});
+ /* кружки осей: цифры сверху и снизу, буквы слева (А снизу, Б сверху) */
+ for(var i=0;i<n;i++){s+=C(X(i),y0-12,3.5)+T(X(i),y0-10.8,String(i+1),{a:'middle',sz:3.4})}
  [['А',0],['Б',1]].forEach(function(r){s+=C(x0-14,Y(r[1]),3.5)+T(x0-14,Y(r[1])+1.2,r[0],{a:'middle',sz:3.4})});
+ /* линия разреза 1–1 между осями 3 и 4 */
+ var sx=(X(2)+X(3))/2;s+=L(sx,y0-6,sx,y0+W*k+6,0.9)+L(sx,y0-6,sx+3,y0-6,0.9)+L(sx,y0+W*k+6,sx+3,y0+W*k+6,0.9)+T(sx+4,y0-4.8,'1',{sz:3.4})+T(sx+4,y0+W*k+8,'1',{sz:3.4});
+ /* метки К1 и СТ1 */
+ s+=ld(X(0)+1,Y(1)-bh/2-1,X(0)+12,y0-22,'К1','',1)+ld(X(0)+pw/2,Y(0.5),X(0)+14,Y(0.5)-10,'СТ1','',1);
  /* размеры */
- for(var i=0;i<n-1;i++)s+=dh(X(i),X(i+1),y0+W*k+24,String(span),y0+W*k+8);
- s+=dh(X(0),X(n-1),y0+W*k+31,String(span*(n-1)),y0+W*k+8)+dv(Y(0),Y(1),x0-24,String(W),x0-8);
- s+=T(x0+2,y0+W*k+46,c.colMark+' — колонна '+c.col.name+' ('+(2*(n))+' шт.); связи — в торцевых пролётах, уточняет конструктор.',{sz:3});
+ var yb=y0+W*k+18;for(var i=0;i<n-1;i++)s+=dh(X(i),X(i+1),yb,String(span),y0+W*k+4);
+ s+=dh(X(0),X(n-1),yb+8,String(span*(n-1)),y0+W*k+4)+dv(Y(1),Y(0),x0-26,String(W),x0-8);
+ s+=T(x0,yb+20,'К1 — колонна '+c.col.name+' ('+(2*n)+' шт.); СТ1 — стойка торцевого фахверка '+c.post.name+' ('+(c.nPost||6)+' шт.); ВС1 — вертикальные связи по колоннам.',{sz:2.8});
+ s+=T(x0,yb+25,'Горизонтальные связи по ригелям и прогоны — на схеме покрытия (следующий лист). Краевые балки и ворота — по проекту АР.',{sz:2.8});
  return s}
 function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0=95,yg=185,al=c.slope*Math.PI/180,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k};
  s+=T(220,24,'Разрез 1–1 (поперечная рама)',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});

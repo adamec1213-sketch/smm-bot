@@ -40,7 +40,7 @@ function eave(ctx){var k=ctx.ke||0.1,col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.P
  var ax=[0,0];/* ось ригеля проходит через (0,0) */
  var Oup=isect([0,0],[u[0],u[1]],[cx0,0],[0,1]);Oup=[cx0,Oup[1]+ (hr/2)/Math.cos(al)];/* верхняя линия ригеля при x=cx0 */
  var Ilo=[cx1,(cx1)*Math.tan(al)-(hr/2)/Math.cos(al)];/* нижняя линия ригеля при x=cx1 */
- var Lc=Math.round(ctx.col.h*1.3),Lr=Math.round(ctx.raf.h*3.2);
+ var Lc=Math.round(Math.max(ctx.col.h*1.3,ctx.raf.h*1.3+150)),Lr=Math.round(ctx.raf.h*3.2);
  /* колонна: контур до стыка */
  var colPoly=[[cx0,-Lc],[cx1,-Lc],Ilo,Oup];
  s+=PG(colPoly.map(P));
@@ -75,9 +75,9 @@ function eave(ctx){var k=ctx.ke||0.1,col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.P
  /* выноски */
  var pc=P([cx0+tfc/2,-300]);s+=lead(pc[0],pc[1],pc[0]-30,pc[1]+12,'Колонна '+col.name,'ГОСТ 35087',-1);
  var pr=P(topP(500));s+=lead(pr[0],pr[1],pr[0]+10,pr[1]-22,'Ригель '+raf.name,'ГОСТ 35087',1);
- var pp=P(Sx(rows[0]));s+=lead(pp[0]-6,pp[1]-4,pp[0]-30,pp[1]-22,'t'+tp+', С345 (2 шт.)','',-1);
+ var sp0=Sx(rows[0]);var pp=P([sp0[0]-m[0]*(tp*0.5),sp0[1]-m[1]*(tp*0.5)]);s+=lead(pp[0],pp[1],pp[0]-30,pp[1]-22,'t'+tp+', С345 (2 шт.)','',-1);
  var pb=P(Sx(rows[2]));s+=lead(pb[0]+4,pb[1]-1,pb[0]+46,pb[1]-48,'Болты М'+bd+' кл. 10.9','ГОСТ Р 52644 ('+(rows.length*2)+' шт.)',1);
- var ph=P(botP(500));s+=lead(ph[0],ph[1]+14,ph[0]+22,ph[1]+34,'Вута t8, С255','',1);
+ var ph=P([(Ilo[0]+Hh[0]+B[0])/3,(Ilo[1]+Hh[1]+B[1])/3]);s+=lead(ph[0],ph[1],ph[0]+22,ph[1]+22,'Вута t8, С255','',1);
  var pw=P(Ilo);s+=lead(pw[0]-3,pw[1]+3,pw[0]-32,pw[1]+40,'Шов: ГОСТ 5264-80-Т3-Δ8','',-1);
  /* размеры */
  var Ap=P(A),Bp=P(B);s+=dimAl(Ap,Bp,-14,String(Math.round(L0)),[-m[0],m[1]*0-m[1]]);
