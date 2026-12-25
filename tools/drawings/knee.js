@@ -84,6 +84,7 @@ function eave(ctx){var k=ctx.ke||0.1,col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.P
  s+=L(P([cx0,-Lc])[0],P([cx0,-Lc])[1]+10,P([cx1,-Lc])[0],P([cx1,-Lc])[1]+10,{w:0.18})+tk(P([cx0,-Lc])[0],P([cx0,-Lc])[1]+10)+tk(P([cx1,-Lc])[0],P([cx1,-Lc])[1]+10)+T(P([0,-Lc])[0],P([0,-Lc])[1]+9,String(hc),{a:'middle',sz:2.5});
  s+=T(P([700,350])[0],P([700,350])[1],'уклон '+ctx.slope+'°',{sz:2.5});
  /* вид А и спецификация */
+ ctx.fvE=[L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext];
  s+=flangeView(345,120,0.1*(ctx.fv||1),L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext);
  var tb=[['Поз.','Наименование','Кол.'],['1','Колонна '+col.name+' ГОСТ 35087-2024','1'],['2','Ригель '+raf.name+' ГОСТ 35087-2024','1'],['3','Пластина торцевая t'+tp+', сталь С345','2'],['4','Болт М'+bd+' кл. 10.9 ГОСТ Р 52644-2006, гайка ГОСТ Р 52643-2006, шайбы ГОСТ Р 52646-2006',String(rows.length*2)],['5','Ребро жёсткости колонны t10, сталь С255','4'],['6','Вута, t8, сталь С255','1']];
  s+=table(26,178,tb,175)+notes(['Сварка ручная дуговая по ГОСТ 5264-80, электроды Э50А; катеты — по расчёту.','Высокопрочные болты затягивать на усилие по проекту; контактные поверхности очистить.','Узел типовой: размеры пластин, число болтов и швы уточняет конструктор.'],26,226);
@@ -115,8 +116,9 @@ function ridge(ctx){var k=ctx.kr||0.1,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Mat
  /* размеры */
  var a=P([-tp-70,A]),b=P([-tp-70,B]);s+=L(a[0],a[1],b[0],b[1],{w:0.18})+tk(a[0],a[1])+tk(b[0],b[1])+T(a[0]-0.9,(a[1]+b[1])/2,String(Math.round(A-B)),{a:'middle',sz:2.5,rot:-90});
  s+=T(P([-700,-200])[0],P([-700,-200])[1],'уклон '+ctx.slope+'°',{sz:2.5})+T(P([500,-200])[0],P([500,-200])[1],'уклон '+ctx.slope+'°',{sz:2.5});
+ ctx.fvR=[A-B,Math.round(raf.b+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext];
  s+=flangeView(345,100,0.1*(ctx.fv||1),A-B,Math.round(raf.b+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext);
  var tb=[['Поз.','Наименование','Кол.'],['1','Ригель '+raf.name+' ГОСТ 35087-2024','2'],['2','Пластина торцевая t'+tp+', сталь С345','2'],['3','Болт М'+bd+' кл. 10.9 ГОСТ Р 52644-2006, гайка ГОСТ Р 52643-2006, шайбы ГОСТ Р 52646-2006',String(rows.length*2)]];
  s+=table(26,178,tb,175)+notes(['Сварка ручная дуговая по ГОСТ 5264-80, катеты — по расчёту.','Плоскость стыка вертикальна; уклон кровли '+ctx.slope+'°.','Узел типовой: размеры пластин, число болтов и швы уточняет конструктор.'],26,214);
  return s}
-root.RSKKnee={eave:eave,ridge:ridge}})(typeof window!=='undefined'?window:this);
+root.RSKKnee={eave:eave,ridge:ridge,flangeView:flangeView}})(typeof window!=='undefined'?window:this);

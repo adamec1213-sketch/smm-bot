@@ -2607,6 +2607,7 @@ function eave(ctx){var k=ctx.ke||0.1,col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.P
  s+=L(P([cx0,-Lc])[0],P([cx0,-Lc])[1]+10,P([cx1,-Lc])[0],P([cx1,-Lc])[1]+10,{w:0.18})+tk(P([cx0,-Lc])[0],P([cx0,-Lc])[1]+10)+tk(P([cx1,-Lc])[0],P([cx1,-Lc])[1]+10)+T(P([0,-Lc])[0],P([0,-Lc])[1]+9,String(hc),{a:'middle',sz:2.5});
  s+=T(P([700,350])[0],P([700,350])[1],'уклон '+ctx.slope+'°',{sz:2.5});
  /* вид А и спецификация */
+ ctx.fvE=[L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext];
  s+=flangeView(345,120,0.1*(ctx.fv||1),L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext);
  var tb=[['Поз.','Наименование','Кол.'],['1','Колонна '+col.name+' ГОСТ 35087-2024','1'],['2','Ригель '+raf.name+' ГОСТ 35087-2024','1'],['3','Пластина торцевая t'+tp+', сталь С345','2'],['4','Болт М'+bd+' кл. 10.9 ГОСТ Р 52644-2006, гайка ГОСТ Р 52643-2006, шайбы ГОСТ Р 52646-2006',String(rows.length*2)],['5','Ребро жёсткости колонны t10, сталь С255','4'],['6','Вута, t8, сталь С255','1']];
  s+=table(26,178,tb,175)+notes(['Сварка ручная дуговая по ГОСТ 5264-80, электроды Э50А; катеты — по расчёту.','Высокопрочные болты затягивать на усилие по проекту; контактные поверхности очистить.','Узел типовой: размеры пластин, число болтов и швы уточняет конструктор.'],26,226);
@@ -2638,11 +2639,12 @@ function ridge(ctx){var k=ctx.kr||0.1,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Mat
  /* размеры */
  var a=P([-tp-70,A]),b=P([-tp-70,B]);s+=L(a[0],a[1],b[0],b[1],{w:0.18})+tk(a[0],a[1])+tk(b[0],b[1])+T(a[0]-0.9,(a[1]+b[1])/2,String(Math.round(A-B)),{a:'middle',sz:2.5,rot:-90});
  s+=T(P([-700,-200])[0],P([-700,-200])[1],'уклон '+ctx.slope+'°',{sz:2.5})+T(P([500,-200])[0],P([500,-200])[1],'уклон '+ctx.slope+'°',{sz:2.5});
+ ctx.fvR=[A-B,Math.round(raf.b+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext];
  s+=flangeView(345,100,0.1*(ctx.fv||1),A-B,Math.round(raf.b+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext);
  var tb=[['Поз.','Наименование','Кол.'],['1','Ригель '+raf.name+' ГОСТ 35087-2024','2'],['2','Пластина торцевая t'+tp+', сталь С345','2'],['3','Болт М'+bd+' кл. 10.9 ГОСТ Р 52644-2006, гайка ГОСТ Р 52643-2006, шайбы ГОСТ Р 52646-2006',String(rows.length*2)]];
  s+=table(26,178,tb,175)+notes(['Сварка ручная дуговая по ГОСТ 5264-80, катеты — по расчёту.','Плоскость стыка вертикальна; уклон кровли '+ctx.slope+'°.','Узел типовой: размеры пластин, число болтов и швы уточняет конструктор.'],26,214);
  return s}
-root.RSKKnee={eave:eave,ridge:ridge}})(typeof window!=='undefined'?window:this);
+root.RSKKnee={eave:eave,ridge:ridge,flangeView:flangeView}})(typeof window!=='undefined'?window:this);
 
 (function(root){'use strict';
 var f=function(x){return (+x).toFixed(2)};
@@ -3573,7 +3575,7 @@ function vedomost(c){var m=marks(c),s='';
  return s}
 function sect(x,y,k,p){var h=p.h*k,b=p.b*k,tf=p.tf*k,tw=Math.max(p.tw*k,0.5);
  return PG([[x-b/2,y-h/2],[x+b/2,y-h/2],[x+b/2,y-h/2+tf],[x+tw/2,y-h/2+tf],[x+tw/2,y+h/2-tf],[x+b/2,y+h/2-tf],[x+b/2,y+h/2],[x-b/2,y+h/2],[x-b/2,y+h/2-tf],[x-tw/2,y+h/2-tf],[x-tw/2,y-h/2+tf],[x-b/2,y-h/2+tf]],'#e8e8e8',0.45)}
-function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=40,y0=100,alpha=c.slope*Math.PI/180,hc=c.col.h,hr=c.raf.h,dyc=hr/Math.cos(alpha)-hc*Math.tan(alpha),thc=Math.atan(hc/dyc),dl=Math.round(which===0?dyc:hc/Math.cos(alpha)-hr*Math.tan(alpha)),phi=which===0?thc:Math.acos(dl/Math.sqrt(hc*hc+dyc*dyc)),Lm=k.len,X=function(v){return x0+v*sc},H=p.h*sc,rt=Math.round(p.h*Math.tan(alpha));
+function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=40,y0=62,alpha=c.slope*Math.PI/180,hc=c.col.h,hr=c.raf.h,dyc=hr/Math.cos(alpha)-hc*Math.tan(alpha),thc=Math.atan(hc/dyc),dl=Math.round(which===0?dyc:hc/Math.cos(alpha)-hr*Math.tan(alpha)),phi=which===0?thc:Math.acos(dl/Math.sqrt(hc*hc+dyc*dyc)),Lm=k.len,X=function(v){return x0+v*sc},H=p.h*sc,rt=Math.round(p.h*Math.tan(alpha));
  s+=T(220,24,'Отправочная марка '+k.mark+' — '+k.name+' ('+k.n+' шт.)',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:50 (сечение 1:10)',{a:'middle',sz:3});
  /* вид сбоку на стенку: низ=y0+H, верх=y0 ; левый торец — база (К1) или конёк (Р1), правый — карниз */
  var topY=y0,botY=y0+H,tpE=c.tpE,tpR=c.tpR,vs=c.slope?0:0;
@@ -3606,13 +3608,43 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
  var rows=[['Поз.','Наименование','Сечение, мм','Кол.','Масса 1 шт., кг','Масса, кг']];
  k.parts.forEach(function(q){rows.push([q[0],q[1],q[2],String(Math.round(q[3]*100)/100),String(Math.round(q[4]*10)/10).replace('.',','),String(Math.round(q[3]*q[4]*10)/10).replace('.',',')])});
  rows.push(['','Масса марки','','','',String(Math.round(k.mass*10)/10).replace('.',',')]);
- s+=T(40,170,'Спецификация на отправочный элемент '+k.mark,{sz:3})+table(40,173,0,rows,[12,70,38,14,28,24],6);
- var ty=173+rows.length*6+6;
- s+=T(40,ty,'Площадь окраски марки (по периметру профиля, ориентировочно) ≈ '+(Math.round(k.paint*10)/10).toFixed(1).replace('.',',')+' м². Сварка угловыми швами (ГОСТ 5264-80), катеты предварительно Δ8, по расчёту, монтажные соединения — на высокопрочных болтах (КМ-6/КМ-7).',{sz:2.6});
- s+=T(40,ty+4,'Фланцы на виде показаны условно по длине реза, без выпусков (карниз по 90 мм, конёк по 80 мм с каждой стороны); полная длина — в спецификации, КМ-6, КМ-7.',{sz:2.6});
- s+=T(40,ty+8,'Отверстия, болты и швы не показаны; положение рёбер и размеры деталей — по листам КМ. '+(which===1?'Масса вуты упрощённо, как в КМ-8. ':'')+'Длина — заготовка по калькулятору (не размер реза): чистовую длину определяет конструктор. ПРЕДВАРИТЕЛЬНО.',{sz:2.6});
- return s}
+ s+=T(40,112,'Спецификация на отправочный элемент '+k.mark,{sz:3})+table(40,115,0,rows,[12,70,38,14,28,24],6);
+ var ty=115+rows.length*6+6;
+ var ny=ty,wr=function(t){var w=t.split(' '),cur='',o=[];w.forEach(function(x){if((cur+' '+x).length>135){o.push(cur);cur=x}else cur=(cur?cur+' ':'')+x});o.push(cur);o.forEach(function(q){s+=T(40,ny,q,{sz:2.4});ny+=3.6})};wr('Площадь окраски марки (по периметру профиля, ориентировочно) ≈ '+(Math.round(k.paint*10)/10).toFixed(1).replace('.',',')+' м². Сварка угловыми швами (ГОСТ 5264-80), катеты предварительно Δ8, по расчёту, монтажные соединения — на высокопрочных болтах (КМ-6/КМ-7).');wr('Фланцы на виде показаны условно по длине реза, без выпусков (карниз по 90 мм, конёк по 80 мм с каждой стороны); полная длина — в спецификации, КМ-6, КМ-7.');wr('Положение рёбер и размеры деталей — по листам КМ. '+(which===1?'Масса вуты упрощённо, как в КМ-8. ':'')+'Швы (допущение, проверяет конструктор): полки профиля — стык с плитой, провар на полную толщину; стенка и рёбра — угловые Kf6; электроды Э50А.');
 
+ /* узел приварки плиты/фланца к профилю (разрез, 1:5) */
+ var wk=0.2,tpl=(which===0?c.p1.t:c.tpE),pf=c.col&&which===0?c.col:c.raf,wX=110,wY=214,pw2=90,tw2=Math.max(pf.tw*wk,1),tf2=pf.tf*wk,pt2=tpl*wk;
+ s+=T(wX-25,wY-30,'Узел Б. Приварка '+(which===0?'плиты базы':'фланца карниза')+' к профилю (разрез по стенке, 1:5)',{sz:2.8});
+ s+=R(wX-pw2/2,wY,pw2,pt2,'#bbb',0.5);
+ s+=R(wX-tw2/2,wY-26,tw2,26,'#fff',0.5);
+ s+=PG([[wX-pw2/2+8,wY-tf2],[wX-pw2/2+8+22,wY-tf2],[wX-pw2/2+8+22,wY],[wX-pw2/2+8,wY]],'#fff',0.4)+PG([[wX+pw2/2-30,wY-tf2],[wX+pw2/2-8,wY-tf2],[wX+pw2/2-8,wY],[wX+pw2/2-30,wY]],'#fff',0.4);
+ var kf=1.6;[-1,1].forEach(function(sg){s+=PG([[wX+sg*tw2/2,wY],[wX+sg*(tw2/2+kf),wY],[wX+sg*tw2/2,wY-kf]],'#000',0.2)});
+ s+=PG([[wX-pw2/2+8,wY],[wX-pw2/2+8,wY-tf2],[wX-pw2/2+5,wY]],'#000',0.2);
+ s+=L(wX+tw2/2+kf,wY-kf,wX+30,wY-19,0.18)+T(wX+31,wY-19,'Угловой шов Kf6 (стенка—плита), с двух сторон',{sz:2.4})+L(wX+pw2/2-8,wY-tf2/2,wX+pw2/2+4,wY-8,0.18)+T(wX+pw2/2+5,wY-8,'Полка: провар на полную толщину, разделка кромок',{sz:2.4});
+ s+=dv(wY,wY+pt2,wX+pw2/2+6,'t'+tpl,wX+pw2/2)+dv(wY-tf2,wY,wX-pw2/2-6,'tf'+String(pf.tf).replace('.',','),wX-pw2/2);
+ s+=T(wX-25,wY+pt2+8,'Швы — допущение (СП 16, табл. 38: Kf не менее 6 мм при t20…36); окончательно по расчёту конструктора.',{sz:2.4});
+ return dEnd(c,which,s)}
+
+
+/* детали марки: фланцы с отверстиями, плита базы, швы (КМД) */
+function dEnd(c,which,s){
+ var kk=function(len){return Math.min(0.07,60/len)};
+ var fv=function(a,X,Y,title){var k=kk(a[0]);return T(X,Y-a[0]*k/2-14,title,{a:'middle',sz:2.8})+RSKKnee.flangeView(X,Y,k,a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8])};
+ if(which===0){
+  s+=fv(c.fvE,268,178,'Поз. 3. Фланец карниза (отв. и размеры, мм)');
+  var p=c.p1,a=c.a1,X=362,Y=178,k=0.06,pw=p.x*k,ph=p.y*k;
+  s+=T(X,Y-ph/2-14,'Поз. 2. Плита базы t'+p.t+' (вид сверху)',{a:'middle',sz:2.8});
+  s+=R(X-pw/2,Y-ph/2,pw,ph,'none',0.6)+R(X-c.col.b*k/2,Y-c.col.h*k/2,c.col.b*k,c.col.h*k,'none',0.3);
+  s+=L(X-pw/2-4,Y,X+pw/2+4,Y,0.15,'9 1.5 1.5 1.5')+L(X,Y-ph/2-4,X,Y+ph/2+4,0.15,'9 1.5 1.5 1.5');
+  [-1,1].forEach(function(sx){[-1,1].forEach(function(sy){var cx=X+sx*a[0]*k,cy=Y+sy*a[1]*k;s+=C(cx,cy,p.hole*k/2)+L(cx-2,cy,cx+2,cy,0.12)+L(cx,cy-2,cx,cy+2,0.12)})});
+  s+=dh(X-pw/2,X+pw/2,Y+ph/2+8,num(p.x),Y+ph/2)+dh(X-a[0]*k,X+a[0]*k,Y+ph/2+15,num(2*a[0]),Y+a[1]*k)+dv(Y-ph/2,Y+ph/2,X+pw/2+8,num(p.y),X+pw/2)+dv(Y-a[1]*k,Y+a[1]*k,X+pw/2+15,num(2*a[1]),X+a[0]*k);
+  s+=T(X,Y+ph/2+22,'4 отв. ⌀'+p.hole+' под анкеры М'+p.bolt+' (КМ-5)',{a:'middle',sz:2.4});
+  s+=T(X,Y+ph/2+26,'Шов плита—колонна: Kf8 по контуру профиля',{a:'middle',sz:2.4});
+ }else{
+  s+=fv(c.fvE,268,178,'Поз. 2. Фланец карниза (отв. и размеры, мм)');
+  s+=fv(c.fvR,362,178,'Поз. 3. Фланец конька (отв. и размеры, мм)');
+ }
+ return s}
 /* прочие марки и метизы — из спецификации КМ */
 function rowsCnt(len,bd,tf){var e0=Math.ceil(2.2*bd/5)*5,a=20+tf+50,b=len-20-tf-50,n=Math.max(1,Math.ceil((b-a)/150));return n+3}
 function ref(c,t){if(c.kmBracing)return t;return String(t).replace(/\s*\(КМ-14[^)]*\)/g,'').replace(/;? ?КМ-14( узел \d)?/g,' (узел вне выдачи)')}
