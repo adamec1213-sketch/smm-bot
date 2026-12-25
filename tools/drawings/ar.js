@@ -34,10 +34,10 @@ function ops(c){var g=geo(c),W=g.W,Ln=c.length*1000,out=[],cnt={},seen={};
 function wallOps(c,wall){var g=geo(c),W=g.W,Ln=c.length*1000;return ops(c).filter(function(o){return o.wall===wall}).map(function(o){var xl=wall==='S'?o.cx-o.w/2:wall==='N'?Ln-o.cx-o.w/2:wall==='W'?W-o.cx-o.w/2:o.cx-o.w/2;var r={};for(var k in o)r[k]=o[k];r.xl=xl;return r}).sort(function(p,q){return p.xl-q.xl})}
 function panelLines(g,X,Y,k,x1,x2,s){for(var h=g.pb+1000;h<g.Hr;h+=1000)s+=L(X(x1),Y(h),X(x2),Y(h),0.08);return s}
 function drawOps(arr,X,Y,k,total,yd,s){var seen={};
- arr.forEach(function(o){var y0=o.y;s+=R(X(o.xl),Y(y0+o.h),o.w*k,o.h*k,'#fff',0.6);
+ arr.forEach(function(o,ix){var y0=o.y;s+=R(X(o.xl),Y(y0+o.h),o.w*k,o.h*k,'#fff',0.6);
   if(o.t==='g'||o.t==='d')s+=L(X(o.xl),Y(y0+o.h),X(o.xl+o.w),Y(y0),0.18)+L(X(o.xl),Y(y0),X(o.xl+o.w),Y(y0+o.h),0.18);
   else s+=L(X(o.xl),Y(y0+o.h/2),X(o.xl+o.w),Y(y0+o.h/2),0.18)+L(X(o.xl+o.w/2),Y(y0),X(o.xl+o.w/2),Y(y0+o.h),0.18);
-  s+=T(X(o.xl+o.w/2),Y(y0+o.h)-2,o.mark+(o.t==='w'||o.t==='v'?'  '+o.w+'×'+o.h+', низ '+lev(y0):''),{a:'middle',sz:2.4});
+  s+=T(X(o.xl+o.w/2),Y(y0+o.h)-2-(ix%2)*4.2,o.mark+(o.t==='w'||o.t==='v'?'  '+o.w+'×'+o.h+', низ '+lev(y0):''),{a:'middle',sz:2.4});
   if(!seen[o.key]){seen[o.key]=1;s+=dv(Y(y0),Y(y0+o.h),X(o.xl)-3,String(o.h),X(o.xl)-1)}});
  if(arr.length){var pts=[0];arr.forEach(function(o){pts.push(o.xl,o.xl+o.w)});pts.push(total);for(var i=0;i<pts.length-1;i++){if(pts[i+1]-pts[i]>1)s+=dh(X(pts[i]),X(pts[i+1]),yd,String(Math.round(pts[i+1]-pts[i])),yd-6)}}
  return s}
@@ -79,13 +79,13 @@ var gx=60,gy=230,seenK={},rows=[['Поз.','Наименование','Кол.']
  s+=T(ex2,gy+17,'Стены — сэндвич-панели толщиной '+g.tw+' мм',{sz:2.5})+T(ex2,gy+21,'снаружи колонн (КМ-9); низ панели '+(g.pb?lev(g.pb)+' (на цоколе)':'±0,000')+'.',{sz:2.5})+T(ex2,gy+25,'Проёмы — как в 3D-модели: юг = ось А, север = ось Б,',{sz:2.3})+T(ex2,gy+29,'восток = ось '+c.nax+', запад = ось 1. ■ — стойки фахверка.',{sz:2.3});
  var mn=missNote(op);if(mn)s+=T(gx,gy+rows.length*6+6,mn,{sz:2.5});var pw=postWarn(c,op);if(pw)s+=T(gx,gy+rows.length*6+10,pw,{sz:2.5});var cwn=colWarn(c,op);if(cwn)s+=T(gx,gy+rows.length*6+14,cwn,{sz:2.5});
  return s}
-function side(c,v){v=v||'A';var g=geo(c),Ln=c.length*1000,k=(Ln*0.005<=330)?0.005:0.0025,x0=210-Ln*k/2,yg=175,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},n=c.nax,st=c.step*1000,i;
+function side(c,v){v=v||'A';var g=geo(c),Ln=c.length*1000,k=(Ln*0.005<=330)?0.005:0.0025,x0=210-Ln*k/2,yg=150,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},n=c.nax,st=c.step*1000,i;
  s+=T(220,24,(v==='B'?'Фасад '+n+'–1 (продольный, по оси Б)':'Фасад 1–'+n+' (продольный, по оси А)'),{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
  s+=L(X(-1500),Y(-150),X(Ln+1500),Y(-150),0.6)+R(X(-g.tw),Y(g.Hr),(Ln+2*g.tw)*k,(g.Hr+150)*k,'#fff',0.7)+R(X(-g.tw),Y(g.pb),(Ln+2*g.tw)*k,(g.pb+150)*k,'#d8d8d8',0.3);
  s+=L(X(-g.tw),Y(g.Hr),X(Ln+g.tw),Y(g.Hr),0.5)+L(X(0),Y(g.Rr),X(Ln),Y(g.Rr),0.3,'6 1.2');
  s+=L(X(-g.tw),Y(0),X(Ln+g.tw),Y(0),0.25);
  for(i=0;i<n;i++)s+=L(X(i*st),Y(g.Rr)-3,X(i*st),Y(0)+3,0.12,'2 1.2')+C(X(i*st),Y(g.Rr)-9,3)+T(X(i*st),Y(g.Rr)-8,String(v==='B'?n-i:i+1),{a:'middle',sz:3});
- s+=lvlm(X(Ln)+8,Y(0),'±0,000 (пол)')+T(X(-1700),Y(-150)+3,'−0,150 (планировка, условно)',{a:'end',sz:2.5})+lvlm(X(Ln)+8,Y(g.Hr),lev(g.Hr)+' (карниз)')+lvlm(X(Ln)+8,Y(g.Rr),lev(g.Rr)+' (конёк)');
+ s+=lvlm(X(Ln)+8,Y(0),'±0,000 (пол)')+T(X(Ln)+8,Y(-150)+4,'−0,150 (планировка, условно)',{sz:2.2})+lvlm(X(Ln)+8,Y(g.Hr),lev(g.Hr)+' (карниз)')+lvlm(X(Ln)+8,Y(g.Rr),lev(g.Rr)+' (конёк)');
  for(i=0;i<n-1;i++)s+=dh(X(i*st),X((i+1)*st),Y(-150)+8,String(st),Y(-150)+2);
  s+=dh(X(0),X(Ln),Y(-150)+16,String(Ln),Y(-150)+2);
  s+=panelLines(g,X,Y,k,-g.tw,Ln+g.tw,'');
@@ -93,6 +93,7 @@ function side(c,v){v=v||'A';var g=geo(c),Ln=c.length*1000,k=(Ln*0.005<=330)?0.00
  s+=ld(X(st*1.5),Y(g.H*0.5),X(st*1.5)+10,Y(g.Hr)-26,'Стеновые сэндвич-панели, горизонтальная раскладка','',1)+ld(X(st*4.5),Y(-60),X(st*4.5)+12,Y(-150)+36,(g.pb?'Цоколь монолитный до '+lev(g.pb)+', панель выше; нижний отлив':'Низ панели ±0,000 (край плиты), нижний отлив'),'',1);
  s+=T(40,230,'Фасад по оси '+(v==='B'?'Б':'А')+(wallOps(c,v==='B'?'N':'S').length?': проёмы по расположению в 3D-модели. Рабочая ширина панели ≈1000 мм (раскладка условно, уточняется по каталогу завода); свес кровли не предусмотрен.':' без проёмов. Рабочая ширина панели ≈1000 мм (раскладка условно); свес кровли не предусмотрен.')+' Ворота, двери и окна на торцах — листы 4 и 5. Отметки кровли — по верху кровельной панели.',{sz:2.6});
  s+=T(40,234,'Цвет и тип панелей уточняются заказчиком. Кровля — сэндвич-панели 150 мм по прогонам.',{sz:2.6});
+ var cwn=colWarn(c,ops(c));if(cwn)s+=T(40,239,cwn,{sz:2.6});
  return s}
 function end(c,far){var g=geo(c),W=g.W,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,yg=190,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},op=ops(c),i,arr=wallOps(c,far?'E':'W');
  s+=T(220,24,far?'Торцевой фасад по оси '+c.nax:'Торцевой фасад по оси 1',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
