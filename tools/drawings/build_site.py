@@ -38,8 +38,8 @@ function buildKZH(D){var s=D.s,f=D.f,r=D.calc.raw,km=r.kmd;
  return [RSKKM.frame(c,1,'Плита пола',RSKKZh.slab(c)),RSKKM.frame(c,2,s.piles?'Сваи и оголовки':'Фундаменты',s.piles?RSKKZh2.piles(c):RSKKZh.footing(c)),RSKKM.frame(c,3,'Схема фундаментов',RSKKZh2.plan(c)),RSKKM.frame(c,4,'Узлы плиты и цоколя',RSKKZh2.nodes(c)),RSKKM.frame(c,5,'Армирование плиты',RSKKZh2.rebar(c)),RSKKM.frame(c,6,'Ведомость материалов',RSKKZh2.summary(c))]}
 function buildAR(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
- var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-АР-'+params.length+'x'+params.span,total:4});
- return [RSKKM.frame(c,1,'План на отм. 0,000',RSKAR.plan(c)),RSKKM.frame(c,2,'Продольный фасад',RSKAR.side(c)),RSKKM.frame(c,3,'Торцевой фасад',RSKAR.end(c)),RSKKM.frame(c,4,'Разрез 1–1',RSKAR.section(c))]}
+ var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-АР-'+params.length+'x'+params.span,total:7});
+ return [RSKKM.frame(c,1,'План на отм. 0,000',RSKAR.plan(c)),RSKKM.frame(c,2,'Фасад по оси А',RSKAR.side(c,'A')),RSKKM.frame(c,3,'Фасад по оси Б',RSKAR.side(c,'B')),RSKKM.frame(c,4,'Торец по оси 1',RSKAR.end(c)),RSKKM.frame(c,5,'Торец по оси '+c.nax,RSKAR.end(c,1)),RSKKM.frame(c,6,'План кровли',RSKAR.roof(c)),RSKKM.frame(c,7,'Разрез 1–1',RSKAR.section(c))]}
 function buildKMD(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:3});
