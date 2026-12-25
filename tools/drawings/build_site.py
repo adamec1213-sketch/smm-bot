@@ -12,7 +12,7 @@ body=body.replace("params.steel==='S355'?'С355':'С255'","SN")
 body=body.replace("const sc=","const SN='С'+((/(\\d+)/.exec(params.steel||'')||[0,'255'])[1]),sc=")
 ev=g[g.index("const svgs=await p.evaluate(c=>{")+len("const svgs=await p.evaluate(c=>{"):g.index(",ctx);\nfs.mkdirSync")]
 ev=ev.replace("RSKKM.frame(c,no,t,b)","RSKKM.frame(c,no,t,b)")
-mods=''.join(open(os.path.join(here,f),encoding='utf8').read()+'\n' for f in ['base.js','knee.js','sheets.js','panels.js','kzh.js','kzh2.js','ar.js','kmd.js','truss.js','trusssheets.js','mezz.js','mezzsheets.js','crane.js','cranesheets.js','annex.js','annexsheets.js'])
+mods=''.join(open(os.path.join(here,f),encoding='utf8').read()+'\n' for f in ['base.js','knee.js','sheets.js','panels.js','kmnodes.js','kzh.js','kzh2.js','ar.js','kmd.js','truss.js','trusssheets.js','mezz.js','mezzsheets.js','crane.js','cranesheets.js','annex.js','annexsheets.js'])
 out="/* Автогенерация: tools/drawings/build_site.py. Не править руками. */\nvar PL="+json.dumps(prof,ensure_ascii=False,separators=(",",":"))+";\n"+mods+open(os.path.join(here,"site_extra.js"),encoding="utf8").read()+"""
 (function(root){'use strict';
 var PROF=%s;
