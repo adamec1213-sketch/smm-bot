@@ -1157,7 +1157,7 @@ function vedomost(c){var m=marks(c),s='';
  s+=table(25,34,0,rows,[18,45,38,28,26,36,36,40],7);
  var y=34+rows.length*7+10;
  s+=T(25,y,'Прочие отправочные элементы (краевые балки, стойки фахверка СТ1, связи ВС1, прогоны, ригели стен, анкерные болты) — по спецификации КМ (лист 8); '+(c.kmdOthers?'сводка по ним — на листе 4 этого комплекта.':'марки КМД на них не разработаны.')+'',{sz:2.8});
- s+=T(25,y+6,'Метизы: высокопрочные болты фланцевых соединений — по узлам КМ-6, КМ-7; анкерные болты — по КМ-5. Ведомость метизов — лист 5.',{sz:2.8});
+ s+=T(25,y+6,'Метизы: высокопрочные болты фланцевых соединений — по узлам КМ-6, КМ-7; анкерные болты — по КМ-5. Ведомость метизов — лист 6.',{sz:2.8});
  s+=T(25,y+12,'Длина полуригеля '+num(m[1].len)+' мм'+(m[1].len>13200?' превышает 13 200 мм — нужен монтажный стык, узел не разработан: нужны усилия в месте стыка от расчёта конструктора.':' — вывозится целиком на 13,6-метровом полуприцепе, монтажного стыка нет.'),{sz:2.8});
  s+=T(25,y+18,'Масса марок — по профилю и деталям спецификации КМ, без учёта сварных швов и отходов. Площадь окраски — по периметру профиля, ориентировочно.',{sz:2.8});
  s+=T(25,y+24,'ПРЕДВАРИТЕЛЬНО: КМД выпускается после утверждения КМ и расчёта конструктором.',{sz:2.8});
@@ -1235,6 +1235,31 @@ function dEnd(c,which,s){
  }
  return s}
 
+
+/* КМД: прогоны Z300 и ригели стен С200 (холодногнутые) */
+function zsec(x,y,h,bf,lip,t,k,mirror){/* контур Z: стенка по центру x, верхняя полка вправо, нижняя влево */
+ var th=t*k,H=h*k,B=bf*k,Lp=lip*k,m=mirror?-1:1;
+ var P=function(a,b){return [x+m*a,y+b]};
+ var pts=[P(-th/2,-H/2+0),P(-th/2,H/2),P(-B,H/2),P(-B,H/2-Lp),P(-B+th,H/2-Lp),P(-B+th,H/2-th),P(th/2,H/2-th),P(th/2,-H/2),P(B,-H/2),P(B,-H/2+Lp),P(B-th,-H/2+Lp),P(B-th,-H/2+th),P(-th/2,-H/2+th)];
+ return PG(pts.map(function(q){return [q[0],q[1]]}),'#ddd',0.4)}
+function csec(x,y,h,bf,lip,t,k){var th=t*k,H=h*k,B=bf*k,Lp=lip*k,P=function(a,b){return [x+a,y+b]};
+ return PG([P(B/2,-H/2),P(-B/2,-H/2),P(-B/2,H/2),P(B/2,H/2),P(B/2,H/2-Lp),P(B/2-th,H/2-Lp),P(B/2-th,H/2-th),P(-B/2+th,H/2-th),P(-B/2+th,-H/2+th),P(B/2-th,-H/2+th),P(B/2-th,-H/2+Lp),P(B/2,-H/2+Lp)],'#ddd',0.4)}
+function sheetPr(c){var o=others(c),pr=o.filter(function(a){return a.mark==='Пр1'})[0],rg=o.filter(function(a){return /^Рс/.test(a.mark)}),s='';
+ s+=T(220,24,'Отправочные марки Пр1 (прогон Z300) и Рс1, Рс2 (ригели стен С200)',{a:'middle',sz:4.2});
+ s+=T(220,29,'Холодногнутые профили t3, С390. Отверстия ⌀14 под болты М12 — штамповка; расстояния от торца 50 мм, по шаблону поставщика профиля.',{a:'middle',sz:2.8});
+ var L1=pr?pr.len:6000,k=0.02,x=40,y=52;
+ s+=T(x,y-8,'Пр1. Прогон кровли Z300, L='+num(L1)+' мм, '+(pr?num(pr.n):'')+' шт. (вид сбоку 1:50, сечение 1:2)',{sz:2.8});
+ s+=R(x,y,L1*k,6,'#fff',0.5);[50,L1-50].forEach(function(a){s+=C(x+a*k,y+3,0.6)});
+ s+=dh(x,x+L1*k,y+16,num(L1),y+7)+T(x+L1*k/2,y+22,'отверстия — на расстоянии 50 мм от каждого торца',{a:'middle',sz:2.4});
+ s+=T(x+L1*k+4,y+4,'отв. ⌀14 ×2 на конец',{sz:2.4});
+ s+=T(x+2*0,y+27,'Сечение Z300×80×20×3 (1:2)',{sz:2.6});s+=zsec(x+30,y+46,300,80,20,3,0.1,true)+dh(x+30-8,x+30+8,y+46+17,'80',y+46+14.5)+dv(y+46-15,y+46+15,x+30-12,'300',x+30-9);
+ s+=T(x+70,y+40,'Масса 1 шт.: '+(pr?kg(pr.mass):'')+' кг; всего '+(pr?kg(pr.mass*pr.n):'')+' кг.',{sz:2.6})+T(x+70,y+45,'Прогон разрезной, шаг рам 6 м: стык по длине — на опоре с нахлёстом',{sz:2.4})+T(x+70,y+49,'не менее 300 мм (допущение: нужен расчёт неразрезной схемы).',{sz:2.4});
+ var y2=130;
+ rg.forEach(function(a,i){var yy=y2+i*40;s+=T(x,yy-6,a.mark+'. Ригель стены С200, L='+num(a.len)+' мм, '+num(a.n)+' шт. (1:50)',{sz:2.8});
+  s+=R(x,yy,a.len*k,5,'#fff',0.5);[50,a.len-50].forEach(function(b){s+=C(x+b*k,yy+2.5,0.6)});s+=dh(x,x+a.len*k,yy+14,num(a.len),yy+6)+T(x+a.len*k+4,yy+3.5,'отв. ⌀14 ×2 на конец, масса '+kg(a.mass)+' кг',{sz:2.4});
+  if(i===0)s+=csec(x+a.len*k+60,yy+8,200,70,20,3,0.1)+T(x+a.len*k+45,yy+24,'Сечение С200×70×20×3 (1:2)',{sz:2.4})});
+ s+=T(40,230,'Узлы крепления: прогон — к полке ригеля, болты М12 (КМ-10); ригель стены — к колонне/стойке через уголок, болты М12 (КМ-9). Количество и шаг — по КМ.',{sz:2.5});
+ return s}
 /* КМД: стойки торцевого фахверка СТ1, СТ2 */
 function sheetSt(c){var o=others(c).filter(function(a){return /^СТ/.test(a.mark)}),p=c.post,p2=c.p2||{x:360,y:300,t:20,bolt:20,hole:22},a2=c.a2||[100,150],s='',pb=p.h;
  s+=T(220,24,'Отправочные марки СТ1, СТ2 — стойки торцевого фахверка',{a:'middle',sz:4.2});
@@ -1327,7 +1352,7 @@ function sheet5(c){var r=bolts(c),s='';
  s+=T(25,y+6,'Высокопрочные болты ставятся с гайкой и двумя шайбами, натяг контролируется по ГОСТ Р 52643. К заказу — +3 % на запас.',{sz:2.8});
  s+=T(25,y+12,'ПРЕДВАРИТЕЛЬНО: КМД выпускается после утверждения КМ и расчёта конструктором.',{sz:2.8});
  return s}
-root.RSKKMD={sheetSt:sheetSt,sheet4:sheet4,sheet5:sheet5,others:others,bolts:bolts,vedomost:vedomost,k1:function(c){return markSheet(c,0)},r1:function(c){return markSheet(c,1)}}})(typeof window!=='undefined'?window:this);
+root.RSKKMD={sheetPr:sheetPr,sheetSt:sheetSt,sheet4:sheet4,sheet5:sheet5,others:others,bolts:bolts,vedomost:vedomost,k1:function(c){return markSheet(c,0)},r1:function(c){return markSheet(c,1)}}})(typeof window!=='undefined'?window:this);
 
 /* Ферменный вариант каркаса: расчёт усилий (шарнирная ферма, метод конечных элементов) и подбор сечений по СП 16.13330.
    ПРЕДВАРИТЕЛЬНО: допущения указаны в результате (r.assumptions); проверка конструктором обязательна. */
@@ -1864,7 +1889,7 @@ function buildAR(D){var s=D.s,f=D.f,r=D.calc.raw;
  return [RSKKM.frame(c,1,'План на отм. 0,000',RSKAR.plan(c)),RSKKM.frame(c,2,'Фасад по оси А',RSKAR.side(c,'A')),RSKKM.frame(c,3,'Фасад по оси Б',RSKAR.side(c,'B')),RSKKM.frame(c,4,'Торец по оси 1',RSKAR.end(c)),RSKKM.frame(c,5,'Торец по оси '+c.nax,RSKAR.end(c,1)),RSKKM.frame(c,6,'План кровли',RSKAR.roof(c)),RSKKM.frame(c,7,'Разрез 1–1',RSKAR.section(c))]}
 function buildKMD(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
- var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:(kc.kmdOthers?6:5)});
- return [RSKKM.frame(c,1,'Ведомость отправочных марок',RSKKMD.vedomost(c)),RSKKM.frame(c,2,'Марка К1',RSKKMD.k1(c)),RSKKM.frame(c,3,'Марка Р1',RSKKMD.r1(c)),].concat([RSKKM.frame(c,4,'Стойки СТ1, СТ2',RSKKMD.sheetSt(c)),RSKKM.frame(c,5,'Ведомость метизов',RSKKMD.sheet5(c))]).concat(kc.kmdOthers?[RSKKM.frame(c,6,'Прочие марки',RSKKMD.sheet4(c))]:[])}
+ var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:(kc.kmdOthers?7:6)});
+ return [RSKKM.frame(c,1,'Ведомость отправочных марок',RSKKMD.vedomost(c)),RSKKM.frame(c,2,'Марка К1',RSKKMD.k1(c)),RSKKM.frame(c,3,'Марка Р1',RSKKMD.r1(c)),].concat([RSKKM.frame(c,4,'Стойки СТ1, СТ2',RSKKMD.sheetSt(c)),RSKKM.frame(c,5,'Прогоны и ригели стен',RSKKMD.sheetPr(c)),RSKKM.frame(c,6,'Ведомость метизов',RSKKMD.sheet5(c))]).concat(kc.kmdOthers?[RSKKM.frame(c,7,'Прочие марки',RSKKMD.sheet4(c))]:[])}
 root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
 })(typeof window!=='undefined'?window:this);
