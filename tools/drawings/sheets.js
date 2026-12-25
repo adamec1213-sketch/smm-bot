@@ -81,7 +81,9 @@ function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0
  s+=lv(0,'0,000',X(0)-6)+lv(H,'+'+(H/1000).toFixed(3).replace('.',','),X(0)-6)+lv(ridge,'+'+(ridge/1000).toFixed(3).replace('.',','),X(0)-6);
  s+=dh(X(0),X(W),yg+26,String(W),yg+8)+dv(Y(H),Y(0),X(W)+14,String(H),X(W)+2)+dv(Y(ridge),Y(H),X(W)+22,String(Math.round(ridge-H)),X(W)+2);
  s+=T(X(W/2),Y(ridge)-6,'уклон '+c.slope+'°',{a:'middle',sz:2.8});
- s+='<text x="'+f(x0+2)+'" y="'+f(yg+44)+'" font-size="3">Узлы: базы — лист 5, карниз — лист 6, конёк — лист 7.</text>';
+ var nd=function(px,py,dx,dy,no,sh){return '<circle cx="'+f(px)+'" cy="'+f(py)+'" r="3.2" fill="none" stroke="#000" stroke-width="0.35"/>'+L(px+3.2*(dx>0?1:-1)*0.7,py-3.2*0.7,px+dx,py+dy,0.2)+'<circle cx="'+f(px+dx)+'" cy="'+f(py+dy)+'" r="4" fill="#fff" stroke="#000" stroke-width="0.3"/>'+T(px+dx,py+dy+1.1,String(no),{a:'middle',sz:3})+T(px+dx+6,py+dy+1.1,'лист '+sh,{sz:2.4})};
+ s+=nd(X(0),Y(H),-22,-14,1,6)+nd(X(W/2),Y(ridge),0,-22,2,7)+nd(X(0),yg,-22,-10,3,5);
+ s+='<text x="'+f(x0+2)+'" y="'+f(yg+44)+'" font-size="3">Узлы: 1 — карниз (лист 6), 2 — конёк (лист 7), 3 — база колонны (лист 5). Стык карниза — фланцевый по биссектрисе, вута под ригелем.</text>';
  return s}
 
 function wool(x,y,w,h){/* утеплитель: тонкая косая штриховка */var o='<clipPath id="w'+Math.round(x*7+y*3)+'"><rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(h)+'"/></clipPath><g clip-path="url(#w'+Math.round(x*7+y*3)+')">';for(var d=-h;d<w;d+=1.6)o+=L(x+d,y+h,x+d+h,y,0.1);return o+'</g>'}
