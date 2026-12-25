@@ -11,10 +11,10 @@ const lab=k=>'1:'+Math.round(1/k);
 const bolt=h=>h<=400?20:24;
 const nax=(r.frames_n||11)+0, step=r.frame_step_actual||params.frame_step, nfr=nax;
 const bigB=col.h<=450?{t:25,bolt:24,wash:100}:(col.h<=600?{t:30,bolt:30,wash:120}:{t:36,bolt:36,wash:140});
-const p1={x:Math.round((col.b+200)/10)*10,y:Math.round((col.h+300)/10)*10,t:bigB.t,steel:'С355-5',hole:bigB.bolt+16,bolt:bigB.bolt,wash:bigB.wash};
-const a1=[Math.round((p1.x/2-60)/10)*10,Math.round((p1.y/2-70)/10)*10];
-const p2={post:true,x:Math.max(200,Math.round((post.b+160)/10)*10),y:Math.round((post.h+160)/10)*10,t:20,steel:'С355-5',hole:36,bolt:20,wash:80};
-const a2=[Math.round((p2.x/2-40)/10)*10,Math.round((p2.y/2-40)/10)*10];
+const p1={x:Math.round((col.b+200)/10)*10,y:Math.ceil((col.h+2*bigB.wash+90)/10)*10,t:bigB.t,steel:'С355-5',hole:bigB.bolt+16,bolt:bigB.bolt,wash:bigB.wash};
+const a1=[Math.round((p1.x/2-bigB.wash/2-25)/5)*5,Math.round((col.h/2+bigB.wash/2+20)/5)*5];
+const p2={post:true,x:Math.max(200,Math.round((post.b+160)/10)*10),y:Math.ceil((post.h+2*80+70)/10)*10,t:20,steel:'С355-5',hole:36,bolt:20,wash:80};
+const a2=[Math.round((p2.x/2-40-20)/5)*5,Math.round((post.h/2+40+15)/5)*5];
 const kb=sc(Math.min(0.1,100/p1.y)),ke=sc(Math.min(0.1,190/(raf.h*3.2+col.h))),kr=sc(Math.min(0.1,190/(raf.h*3.2*2)));
 const bdE=bolt(raf.h),tpE=raf.h<=500?20:25,bdR=raf.h<=400?16:20,tpR=raf.h<=500?16:20;
 const nCol=km.columns.reduce((a,c)=>a+c.count,0),nRaf=km.rafters[0].count,nPost=km.end_posts[0].count;
@@ -40,9 +40,9 @@ ctx.fv=0.1/ke>1?1:1;
 ctx.fv=ke/0.1; // вид А в масштабе узла
 fs.writeFileSync('ctx_'+tag+'.json',JSON.stringify(ctx,null,1));
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1600,height:1131}});const er=[];p.on('pageerror',e=>er.push(e.message));
-await p.setContent('<body></body>');for(const f of ['base.js','knee.js','sheets.js'])await p.addScriptTag({content:fs.readFileSync(f,'utf8')});
+await p.setContent('<body></body>');for(const f of ['base.js','knee.js','sheets.js','panels.js'])await p.addScriptTag({content:fs.readFileSync(f,'utf8')});
 const names=['01-titul','02-obshchie','03-plan','04-razrez','05-bazy','06-karniz','07-konyok','08-spetsifikatsiya','09-paneli'];
-const svgs=await p.evaluate(c=>{const F=(no,t,b)=>RSKKM.frame(c,no,t,b);const s6=F(6,'Узел карниза',RSKKnee.eave(c)),s7=F(7,'Узел конька',RSKKnee.ridge(c));const pmx=(a,b,t,n)=>7.85e-6*a*b*t*n;let tot=0;c.spec.forEach(r=>{if(r[1]==='Пластина фланца карниза'){const bb=Math.max(c.col.b,c.raf.b)+30,n=+r[4];r[3]=c.lenE+'×'+bb;r[5]=String(Math.round(pmx(c.lenE,bb,c.tpE,n)))}if(r[1]==='Пластина фланца конька'){const n=+r[4];r[3]=c.lenR+'×'+(c.raf.b+30);r[5]=String(Math.round(pmx(c.lenR,c.raf.b+30,c.tpR,n)))}tot+=+String(r[5]).replace(/\s/g,'')||0});c.totalKg=String(tot).replace(/\B(?=(\d{3})+$)/g,' ');return [F(1,'Титульный лист',RSKSheets.title(c)),F(2,'Общие данные',RSKSheets.general(c)),F(3,'План колонн',RSKSheets.plan(c)),F(4,'Разрез 1–1',RSKSheets.razrez(c)),F(5,'Базы колонн',RSKKM.sheetBases(c)),s6,s7,F(8,'Спецификация металла',RSKSheets.spec(c)),F(9,'Узлы панелей и прогонов',RSKSheets.panels(c))]},ctx);
+const svgs=await p.evaluate(c=>{const F=(no,t,b)=>RSKKM.frame(c,no,t,b);const s6=F(6,'Узел карниза',RSKKnee.eave(c)),s7=F(7,'Узел конька',RSKKnee.ridge(c));const pmx=(a,b,t,n)=>7.85e-6*a*b*t*n;let tot=0;c.spec.forEach(r=>{if(r[1]==='Пластина фланца карниза'){const bb=Math.max(c.col.b,c.raf.b)+30,n=+r[4];r[3]=c.lenE+'×'+bb;r[5]=String(Math.round(pmx(c.lenE,bb,c.tpE,n)))}if(r[1]==='Пластина фланца конька'){const n=+r[4];r[3]=c.lenR+'×'+(c.raf.b+30);r[5]=String(Math.round(pmx(c.lenR,c.raf.b+30,c.tpR,n)))}tot+=+String(r[5]).replace(/\s/g,'')||0});c.totalKg=String(tot).replace(/\B(?=(\d{3})+$)/g,' ');return [F(1,'Титульный лист',RSKSheets.title(c)),F(2,'Общие данные',RSKSheets.general(c)),F(3,'План колонн',RSKSheets.plan(c)),F(4,'Разрез 1–1',RSKSheets.razrez(c)),F(5,'Базы колонн',RSKKM.sheetBases(c)),s6,s7,F(8,'Спецификация металла',RSKSheets.spec(c)),F(9,'Узлы панелей и прогонов',RSKPanels.nodes(c))]},ctx);
 fs.mkdirSync('o_'+tag,{recursive:true});
 for(let i=0;i<svgs.length;i++){await p.setContent('<body style="margin:0;background:#fff">'+svgs[i].replace('width="420mm" height="297mm"','width="1600" height="1131"')+'</body>');await p.screenshot({path:'o_'+tag+'/km-'+names[i]+'.png'});fs.writeFileSync('o_'+tag+'/km-'+names[i]+'.svg',svgs[i])}
 console.log(er,JSON.stringify(ctx.col),JSON.stringify(ctx.raf),ctx.totalKg,ctx.scE,ctx.scR,ctx.kb);await b.close()})()
