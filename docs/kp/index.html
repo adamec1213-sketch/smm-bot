@@ -2703,7 +2703,7 @@ function planKol(c){var n=c.nax,span=c.step*1000,W=c.span*1000,k=((n-1)*span*0.0
  var yb=y0+W*k+18;for(var i=0;i<n-1;i++)s+=dh(X(i),X(i+1),yb,String(span),y0+W*k+4);
  s+=dh(X(0),X(n-1),yb+8,String(span*(n-1)),y0+W*k+4)+dv(Y(1),Y(0),x0-26,String(W),x0-8);
  s+=T(x0,yb+20,'К1 — колонна '+c.col.name+' ('+(2*n)+' шт.); СТ1 — стойка торцевого фахверка '+c.post.name+' ('+(c.nPost||6)+' шт.); ВС1 — вертикальные связи по колоннам.',{sz:2.8});
- s+=T(x0,yb+25,'Схема покрытия и горизонтальные связи — лист 10. Краевые балки, ворота и проёмы в предварительный комплект не входят (уточняет конструктор).',{sz:2.8});
+ s+=T(x0,yb+25,'Схема покрытия и горизонтальные связи — лист 10. Краевые балки в предварительный комплект не входят; проёмы показаны на листе 11, их обрамление не учтено в спецификации (уточняет конструктор).',{sz:2.8});
  return s}
 function roofScheme(c){var n=c.nax,span=c.step*1000,W=c.span*1000,al=c.slope*Math.PI/180,k=((n-1)*span*0.005<=300)?0.005:0.002,x0=60,y0=70,s='';
  s+=T(220,24,'Схема расположения прогонов и горизонтальных связей по покрытию',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
@@ -2735,12 +2735,14 @@ function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W
  s+=L(X(-600),Y(0),X(W+600),Y(0),0.5)+T(X(-700),Y(0)-0.8,'±0,000',{a:'end',sz:2.6})+L(X(0),Y(H),X(W),Y(H),0.18).replace('/>',' stroke-dasharray="9 1.5 1.5 1.5"/>');
  s+=T(X(-700),Y(H)-0.8,'+'+(H/1000).toFixed(3).replace('.',','),{a:'end',sz:2.6})+T(X(W/2),Y(H+rise)-2,'+'+((H+rise)/1000).toFixed(3).replace('.',','),{a:'middle',sz:2.6});
  /* проёмы: ворота равномерно, двери и окна — в оставшихся пролётах */
- var op=[];for(i=0;i<ng;i++)op.push({t:'g',x:W*(i+0.5)/ng-GW/2,w:GW,h:GH});
- for(i=0;i<nd;i++)op.push({t:'d',x:W*0.06+i*1400,w:DW,h:DH});
- var free=function(x,w){return op.every(function(o){return x+w<o.x-300||x>o.x+o.w+300})};
- for(i=0;i<nw;i++){var wx=W*(0.2+0.6*i/Math.max(1,nw)),tries=0;while(!free(wx,WW)&&tries++<20)wx+=500;if(free(wx,WW)&&wx+WW<W-400)op.push({t:'w',x:wx,w:WW,h:WH,y:2200})}
+ var np=Math.max(1,Math.round(c.nPost/2)),nb=np+1,bw=W/nb,op=[],used={},bx=function(j){return j*bw};
+ for(i=0;i<ng;i++){var j=Math.max(0,Math.min(nb-1,Math.round((i+0.5)*nb/Math.max(1,ng)-0.5)));while(used[j]&&j<nb-1)j++;used[j]=1;op.push({t:'g',x:bx(j)+(bw-GW)/2,w:GW,h:GH,bay:j})}
+ var freeBays=[];for(i=0;i<nb;i++)if(!used[i])freeBays.push(i);
+ for(i=0;i<nd;i++){var jb=freeBays.length?freeBays[i%freeBays.length]:i%nb;op.push({t:'d',x:bx(jb)+400+Math.floor(i/Math.max(1,freeBays.length))*1100,w:DW,h:DH,bay:jb})}
+ var wi=0;for(i=0;i<nb&&wi<nw;i++){if(used[i])continue;var wx=bx(i)+(bw-WW)/2,dd=op.filter(function(o){return o.t==='d'&&o.bay===i})[0];if(dd)wx=Math.max(wx,dd.x+dd.w+300);if(wx+WW<bx(i+1)-300){op.push({t:'w',x:wx,w:WW,h:WH,y:2200,bay:i});wi++}}
+ for(i=0;i<nb&&wi<nw;i++){if(used[i])continue;var w2=bx(i)+(bw-WW)/2;if(!op.some(function(o){return o.t==='w'&&o.bay===i})&&!op.some(function(o){return o.t==='d'&&o.bay===i})){op.push({t:'w',x:w2,w:WW,h:WH,y:2200,bay:i});wi++}}
  /* стойки фахверка вне проёмов */
- var np=Math.max(1,Math.round(c.nPost/2)),pw=c.post?c.post.b||160:160,posts=[];
+ var pw=c.post?c.post.b||160:160,posts=[];
  for(i=1;i<=np;i++){var px=W*i/(np+1),inside=op.some(function(o){return o.t!=='w'&&px>o.x-250&&px<o.x+o.w+250});if(!inside){var ph=H+Math.min(px,W-px)*Math.tan(al);posts.push(px);s+=R(X(px)-pw/2*k,Y(ph),pw*k,ph*k,'#fff',0.45)}}
  op.forEach(function(o){var y0=o.y||0;
   s+=R(X(o.x),Y(y0+o.h),o.w*k,o.h*k,'#fff',0.6);
@@ -2754,8 +2756,8 @@ function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W
  if(d0)s+=dh(X(d0.x),X(d0.x+d0.w),Y(0)+8,String(DW),Y(0)+2)+dv(Y(0),Y(d0.h),X(d0.x+d0.w)+4,String(DH),X(d0.x+d0.w)+1);
  if(w0)s+=dh(X(w0.x),X(w0.x+w0.w),Y(w0.y+w0.h)-5,String(WW),Y(w0.y+w0.h)-1);
  s+=ld(X(0),Y(H/2),X(0)-28,Y(H/2)+22,'Колонна К1 '+(c.col?'':''),'по оси А/Б',-1);
- if(posts.length)s+=ld(X(posts[0]),Y(H*0.8),X(posts[0])-gdr*8,Y(H+rise+2400),'Стойка фахверка '+c.postMark,'шаг по ¼ пролёта',-gdr);
- var nt=['Размеры ворот 4,0×4,0 м, дверей 0,9×2,0 м, окон 2,4×1,5 м — типовые значения калькулятора;','точные размеры и расположение проёмов уточняются в проекте.','Стойки фахверка, попадающие в проём, исключаются; обрамление проёма (стойки и ригель) — по уточнению конструктора.','Ворота секционные; направляющие и привод в КМ не показаны.','Количество: ворот — '+ng+' шт., дверей — '+nd+' шт., окон — '+nw+' шт.'];
+ if(posts.length)s+=ld(X(posts[0]),Y(H*0.8),X(posts[0])-gdr*8,Y(H+rise+2400),'Стойка фахверка '+c.postMark,'шаг '+Math.round(W/(np+1))+' мм',-gdr);
+ var nt=['Проёмы размещены между стойками фахверка; низ окон +2,200. Размеры ворот 4,0×4,0 м, дверей 0,9×2,0 м,','окон 2,4×1,5 м — типовые значения калькулятора;','точные размеры и расположение проёмов уточняются в проекте.','Стойки фахверка, попадающие в проём, исключаются; обрамление проёма (стойки и ригель) — по уточнению конструктора.','Ворота секционные; направляющие и привод в КМ не показаны.','Количество: ворот — '+ng+' шт., дверей — '+nd+' шт., окон — '+nw+' шт.'];
  nt.forEach(function(q,j){s+=T(40,206+j*4.6,q,{sz:2.8})});
  return s}
 function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0=95,yg=185,al=c.slope*Math.PI/180,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k};
