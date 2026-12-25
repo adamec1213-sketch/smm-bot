@@ -505,7 +505,7 @@ function doPost(e) {
       new Date(), no, safe_(name, 60), "'" + phone, safe_(d.city, 80), r.kind, safe_(r.title, 120),
       safe_(r.params.map(x => x[0] + ': ' + x[1]).join('; '), 500), Math.round(r.total),
       r.area ? Math.round(r.total / r.area) : '', safe_(kpText_(r), 4000) + (r.missing.length ? '\n⚠ Нет цены в «Справочнике»: ' + r.missing.join(', ') : ''),
-      safe_(d.src, 40), 'Новая', ''
+      safe_(d.src, 40), 'Новая', safe_(d.extra, 600)   // «Комментарий»: пристрой, антресоль, кран, ворота и размеры вне таблицы (на цену не влияют)
     ]);
   } catch (err) {
     return json_({ ok: false, error: 'calc', message: String(err && err.message || err).slice(0, 200) });
@@ -513,8 +513,10 @@ function doPost(e) {
 
   if (NOTIFY_EMAIL) {
     try {
-      MailApp.sendEmail(NOTIFY_EMAIL, 'Заявка с сайта: ' + name + ', ' + phone + ' — ' + rub_(r.total),
+      const extra = String(d.extra || '').slice(0, 600), off = /ВНЕ ТАБЛИЦЫ/.test(extra + ' ' + (d.src || ''));
+      MailApp.sendEmail(NOTIFY_EMAIL, 'Заявка с сайта' + (off ? ' (РАЗМЕРЫ ВНЕ ТАБЛИЦЫ, цену уточнить)' : '') + ': ' + name + ', ' + phone + ' — ' + rub_(r.total),
         'Имя: ' + name + '\nТелефон: ' + phone + '\nГород: ' + (d.city || '—') + '\nИсточник: ' + (d.src || '—') +
+        (extra ? '\nДополнительно (на цену не влияет): ' + extra : '') +
         '\nКП № ' + no + '\n\n' + kpText_(r) + '\n\nТаблица: ' + SpreadsheetApp.getActive().getUrl());
     } catch (err) { /* лимит писем — заявка всё равно в таблице */ }
   }
