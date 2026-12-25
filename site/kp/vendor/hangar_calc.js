@@ -306,6 +306,7 @@
       rafters:[{profile:P[s.ir].n, count:Math.trunc(nfk * n), length_m:rnd3((B / n) * 1.02), kg_per_m:P[s.ir].m}],
       edge_beams:[{profile:P[e.ie].n, count:Math.trunc(2 * (nfk - 1)), length_m:rnd3(step), kg_per_m:P[e.ie].m}],
       end_posts:[{profile:P[e.ip].n, count:Math.trunc(2 * Math.max(Math.ceil(B / 6) - 1, 0)), length_m:rnd3(h + rise / 2), kg_per_m:P[e.ip].m}]};
+    if (trussInfo) kmd.rafters = [{profile:'ферма Ф1 (трубы)', count:Math.trunc(nfk), length_m:rnd3(B), kg_per_m:rnd3(trussInfo.trussKg / B), note:'масса фермы по черновому расчёту RSKTruss, требует проверки конструктором'}];
     if (roof === 'mono') {
       kmd.columns[0].role = 'низкая'; kmd.columns[0].count = Math.trunc(nfk);
       kmd.columns.splice(1, 0, {role:'высокая', profile:P[s.ic].n, count:Math.trunc(nfk), length_m:rnd3(h + rise + ext), kg_per_m:P[s.ic].m});
