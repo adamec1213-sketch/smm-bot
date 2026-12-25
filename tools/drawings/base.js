@@ -56,7 +56,7 @@ function plan(cx,cy,P,anch,title,sub){
  var ax=Math.abs(anch[0][0]),ay=Math.abs(anch[0][1]);
  out+=dH(cx-ax*k,cx,cy+py/2+8,String(ax),cy+ay*k,cy+ay*k)+dH(cx,cx+ax*k,cy+py/2+8,String(ax),cy+ay*k,cy+ay*k)+dH(cx-px/2,cx,cy+py/2+15,String(P.x/2),cy+py/2,cy+py/2)+dH(cx,cx+px/2,cy+py/2+15,String(P.x/2),cy+py/2,cy+py/2);
  out+=dV(cy-ay*k,cy+ay*k,cx+px/2+9,String(2*ay),cx+ax*k+P.wash*k/2,cx+ax*k+P.wash*k/2)+dV(cy-py/2,cy+py/2,cx+px/2+16,String(P.y),cx+px/2,cx+px/2);
- out+=lead(cx-ax*k-1,cy-ay*k-1,cx-px/2-6,cy-py/2-10,'Отв. в плите '+P.hole+' мм','Отв. в шайбе '+Math.round(P.hole*0.72)+' мм',-1);
+ out+=lead(cx-ax*k-1,cy-ay*k-1,cx-px/2-6,cy-py/2-10,'Отв. в плите '+P.hole+' мм','Отв. в шайбе '+(P.bolt+2)+' мм',-1);
  out+=lead(cx+px/2-3,cy-py/2+25,cx+px/2+24,cy-py/2+18,'t'+P.t,P.steel,1);
  return out}
 var P1=ctx.p1,ax1=ctx.a1,P2=ctx.p2;
@@ -87,7 +87,7 @@ function r0(P){return P.bolt*k/2}function section(cx,top,P,aN,title){var o='',x0
  o+=lead(cx+aN[1]*k+r0(P),top-8.5,cx+pw/2+16,top-16,'Анкер М'+P.bolt+', L=800','',1);
  o+=lead(cx+pw/2-6,top+tP/2,cx+pw/2+16,top+tP/2+14,'t'+P.t+' '+P.steel,'',1);
  o+=lead(cx+pw/2-2,top+tP+grout/2,cx+pw/2+16,top+tP+grout/2+24,'Подливка (бетон В30','на мелком заполнителе, см. КЖ)',1);
- o+=lead(cx-pw/2+5,fnd+fh-18,cx-pw/2-12,fnd+fh+4,'Ж.б фундамент','',-1);
+ o+=lead(cx,fnd+fh*0.6,cx-pw/2-12,fnd+fh+4,'Ж.б фундамент','',-1);
  o+=dV(top,top+tP,cx-pw/2-20,String(P.t),cx-pw/2);
  return o}
 s+=section(215,82,P1,[-ax1[1],ax1[1]],'а–а');

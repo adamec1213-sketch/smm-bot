@@ -25,7 +25,7 @@ const add=(n,pf,len,cnt,m,pr)=>{const kg=Math.round(m*cnt);tot+=kg;spec.push([St
 km.columns.forEach(c=>add('Колонна '+(c.role||''),c.profile+' '+(params.steel==='S355'?'С355':'С255'),Math.round(c.length_m*1000),c.count,c.kg_per_m*c.length_m));
 km.rafters.forEach(c=>add('Полуригель (стык в коньке)',c.profile+' '+(params.steel==='S355'?'С355':'С255'),Math.round(c.length_m*1000/2),c.count*2,c.kg_per_m*c.length_m/2));
 km.edge_beams.forEach(c=>add('Краевая балка',c.profile,Math.round(c.length_m*1000),c.count,c.kg_per_m*c.length_m));
-km.end_posts.forEach(c=>add('Стойка торцевого фахверка',c.profile,Math.round(c.length_m*1000),c.count,c.kg_per_m*c.length_m));
+km.end_posts.forEach(c=>{const hi=Math.round(Math.tan(params.slope*Math.PI/180)*params.span/2*1000);const L0=Math.round(c.length_m*1000);if(c.count>=6){add('Стойка торцевого фахверка (у ¼ пролёта)',c.profile,L0,c.count-2,c.kg_per_m*c.length_m);add('Стойка торцевого фахверка (под коньком)',c.profile,L0+Math.round(hi/2),2,c.kg_per_m*(c.length_m+hi/2000))}else add('Стойка торцевого фахверка',c.profile,L0,c.count,c.kg_per_m*c.length_m)});
 const pm=(a,b,t,n)=>7.85e-6*a*b*t*n;
 add('Плита базы колонны','t'+p1.t+' С355-5',p1.x+'×'+p1.y,nCol,pm(p1.x,p1.y,p1.t,1));
 add('Плита базы стойки','t'+p2.t+' С355-5',p2.x+'×'+p2.y,nPost,pm(p2.x,p2.y,p2.t,1));
@@ -37,8 +37,8 @@ add('Анкерный болт М'+p1.bolt+' (колонны)','ГОСТ 24379.1
 
 {const al=params.slope*Math.PI/180,Lslope=(params.span/2)/Math.cos(al),nz=Math.ceil(Lslope/1.5)+1,nLines=2*nz,pieces=nLines*(nfr-1),pl=Math.round(step*1000);
 add('Прогон кровли Z300 (t3)','С390',pl,pieces,10.8*step);
-const nw=Math.ceil(params.eave/1.5),gl=2*nw*(nfr-1);add('Ригель стены С200 (t3)','С390',pl,gl,8.4*step);
-add('Рёбра жёсткости колонны t10','С255',Math.round(col.h-2*col.tf)+'×'+Math.round((col.b-col.tw)/2),2*nodesE,pm(col.h-2*col.tf,(col.b-col.tw)/2,10,1));
+const nw=Math.ceil(params.eave/1.5),gl=2*nw*(nfr-1);add('Ригель стены С200 (t3), продольные стены','С390',pl,gl,8.4*step);add('Ригель стены С200 (t3), торцы','С390',pl,2*nw*Math.max(1,Math.round(params.span/step)),8.4*step);
+add('Рёбра жёсткости колонны t10','С255',Math.round(col.h-2*col.tf)+'×'+Math.round((col.b-col.tw)/2),4*nodesE,pm(col.h-2*col.tf,(col.b-col.tw)/2,10,1));
 add('Вута t8','С255','см. лист 6',nodesE,pm(900,200,8,1));
 const bd=Math.round(Math.hypot(step,params.eave)*1000);add('Вертикальная связь ВС1, труба 100×100×4','С345',bd,8,11.7*bd/1000);
 add('Шайба анкера СТ1 80×80 t20','С255','80×80',4*nPost,pm(80,80,20,1));add('Шайба анкера '+p1.wash+'×'+p1.wash+' t20','С255',p1.wash+'×'+p1.wash,4*nCol,pm(p1.wash,p1.wash,20,1));}
