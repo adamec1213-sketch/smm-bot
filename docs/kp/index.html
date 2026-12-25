@@ -2430,8 +2430,8 @@ function plan(cx,cy,P,anch,title,sub){
  var ax=Math.abs(anch[0][0]),ay=Math.abs(anch[0][1]);
  out+=dH(cx-ax*k,cx,cy+py/2+8,String(ax),cy+ay*k,cy+ay*k)+dH(cx,cx+ax*k,cy+py/2+8,String(ax),cy+ay*k,cy+ay*k)+dH(cx-px/2,cx,cy+py/2+15,String(P.x/2),cy+py/2,cy+py/2)+dH(cx,cx+px/2,cy+py/2+15,String(P.x/2),cy+py/2,cy+py/2);
  out+=dV(cy-ay*k,cy+ay*k,cx+px/2+9,String(2*ay),cx+ax*k+P.wash*k/2,cx+ax*k+P.wash*k/2)+dV(cy-py/2,cy+py/2,cx+px/2+16,String(P.y),cx+px/2,cx+px/2);
- out+=lead(cx-ax*k-1,cy-ay*k-1,cx-px/2-6,cy-py/2-10,'Отв. в плите '+P.hole+' мм','Отв. в шайбе '+(P.bolt+2)+' мм',-1);
- out+=lead(cx+px/2-3,cy-py/2+25,cx+px/2+24,cy-py/2+18,'t'+P.t,P.steel,1);
+ out+=lead(cx-ax*k,cy-ay*k,cx-ax*k+10,cy-py/2-12,'Отв. в плите '+P.hole+' мм','Отв. в шайбе '+(P.bolt+2)+' мм',1);
+ out+=lead(cx+px/2-0.3,cy,cx+px/2+24,cy+8,'t'+P.t,P.steel,1);
  return out}
 var P1=ctx.p1,ax1=ctx.a1,P2=ctx.p2;
 s+=plan(70,86,P1,[[-ax1[0],-ax1[1]],[ax1[0],-ax1[1]],[-ax1[0],ax1[1]],[ax1[0],ax1[1]]],'База колонны '+ctx.colMark,'(рядовая)');
@@ -2457,8 +2457,8 @@ function r0(P){return P.bolt*k/2}function section(cx,top,P,aN,title){var o='',x0
   o+=R(x-r*2.2,fnd+fh-10-2,r*4.4,2,{w:0.35})+R(x-r*1.5,fnd+fh-10-2-P.bolt*0.8*k,r*3,P.bolt*0.8*k,{w:0.35});/* анкерная шайба и гайка */
  });
  o+=axis(cx,top-24,cx,fnd+fh+6);
- o+=lvl(cx-pw/2-12,top+0.5,'−0,200',-1);o+=dV(top-9.5,top+tP+grout+fh-10,cx+pw/2+40,'800',cx+pw/2+10);
- o+=lead(cx+aN[1]*k+r0(P),top-8.5,cx+pw/2+16,top-16,'Анкер М'+P.bolt+', L=800','',1);
+ o+=lvl(cx-pw/2-26,top+0.5,'',-1)+T(cx-pw/2-44,top-1.2,'−0,200',{sz:2.4});
+ o+=lead(cx+aN[1]*k+r0(P),top-8.5,cx+pw/2+16,top-30,'Анкер М'+P.bolt+', L=800','',1);
  o+=lead(cx+pw/2-6,top+tP/2,cx+pw/2+16,top+tP/2+14,'t'+P.t+' '+P.steel,'',1);
  o+=lead(cx+pw/2-2,top+tP+grout/2,cx+pw/2+16,top+tP+grout/2+24,'Подливка (бетон В30','на мелком заполнителе, см. КЖ)',1);
  o+=lead(cx,fnd+fh*0.6,cx-pw/2-12,fnd+fh+4,'Ж.б фундамент','',-1);
@@ -2610,7 +2610,7 @@ function title(c){var s='';
  s+=T(220,140,'Предварительный комплект. Не для производства работ',{a:'middle',sz:6});
  s+=T(220,152,'Конструкции металлические',{a:'middle',sz:5.5});
  s+=T(220,182,c.doc,{a:'middle',sz:7});
- s+=T(220,222,'г. Санкт-Петербург',{a:'middle',sz:4.5})+T(220,229,'2026 г.',{a:'middle',sz:4.5});
+ s+=T(220,222,'2026 г.',{a:'middle',sz:4.5});
  s+=T(60,215,'Главный инженер проекта',{sz:4})+L(120,215.5,170,215.5,0.3)+T(176,215,'уточняет конструктор',{sz:3.5});
  return s}
 function general(c){var s=T(100,20,'Общие данные',{sz:5}),y=30,lines=[
@@ -2663,7 +2663,7 @@ function planKol(c){var n=c.nax,span=c.step*1000,W=c.span*1000,k=((n-1)*span*0.0
  /* линия разреза 1–1 между осями 3 и 4 */
  var sx=(X(2)+X(3))/2;s+=L(sx,y0-6,sx,y0+W*k+6,0.9)+L(sx,y0-6,sx+3,y0-6,0.9)+L(sx,y0+W*k+6,sx+3,y0+W*k+6,0.9)+T(sx+4,y0-4.8,'1',{sz:3.4})+T(sx+4,y0+W*k+8,'1',{sz:3.4});
  /* метки К1 и СТ1 */
- s+=ld(X(0)+1,Y(1)-bh/2-1,X(0)+12,y0-22,'К1','',1)+ld(X(0)+pw/2,Y(0.5),X(0)+14,Y(0.5)-10,'СТ1','',1);
+ s+=ld(X(0)+1,Y(1)-bh/2-1,X(0)+12,y0-22,'К1','',1)+ld(X(0)+pw/2,Y(1/(np+1)),X(0)+14,Y(1/(np+1))-10,'СТ1','',1);
  /* размеры */
  var yb=y0+W*k+18;for(var i=0;i<n-1;i++)s+=dh(X(i),X(i+1),yb,String(span),y0+W*k+4);
  s+=dh(X(0),X(n-1),yb+8,String(span*(n-1)),y0+W*k+4)+dv(Y(1),Y(0),x0-26,String(W),x0-8);
@@ -2674,17 +2674,17 @@ function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0
  s+=T(220,24,'Разрез 1–1 (поперечная рама)',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
  var ridge=H+(W/2)*Math.tan(al),th=c.raf.h;
  /* колонны */
- [0,W].forEach(function(x){s+=R(X(x)-c.col.h/2*k,Y(H),c.col.h*k,(H+200)*k,'#fff',0.5)});
+ [0,W].forEach(function(x){s+=R(X(x)-c.col.h/2*k,Y(H+th/2/Math.cos(al)),c.col.h*k,(H+200+th/2/Math.cos(al))*k,'#fff',0.5)});
  /* ригель: две линии (верх и низ) + толщина */
  var pts=function(dy){return [[X(0),Y(H+dy)],[X(W/2),Y(ridge+dy)],[X(W),Y(H+dy)]]};
- var top=pts(0),bot=pts(-th/Math.cos(al));
+ var hh0=th/2/Math.cos(al),top=pts(hh0),bot=pts(-hh0);
  s+='<polyline points="'+top.map(function(p){return f(p[0])+','+f(p[1])}).join(' ')+'" fill="none" stroke="#000" stroke-width="0.5"/><polyline points="'+bot.map(function(p){return f(p[0])+','+f(p[1])}).join(' ')+'" fill="none" stroke="#000" stroke-width="0.5"/>';
  /* вуты */
- [[0,1],[W,-1]].forEach(function(r){var xa=X(r[0]+r[1]*c.col.h/2),xb=X(r[0]+r[1]*900);s+='<polygon points="'+f(xa)+','+f(bot[0][1])+' '+f(xb)+','+f(Y(H-th/Math.cos(al)+900*Math.tan(al)))+' '+f(xa)+','+f(bot[0][1]+ (r[1]>0?1:1)*200*k)+'" fill="#fff" stroke="#000" stroke-width="0.4"/>'});
+ [[0,1],[W,-1]].forEach(function(r){var xa=X(r[0]+r[1]*c.col.h/2),xb=X(r[0]+r[1]*900);s+='<polygon points="'+f(xa)+','+f(bot[0][1])+' '+f(xb)+','+f(Y(H-th/2/Math.cos(al)+900*Math.tan(al)))+' '+f(xa)+','+f(bot[0][1]+ (r[1]>0?1:1)*200*k)+'" fill="#fff" stroke="#000" stroke-width="0.4"/>'});
  /* косой стык карниза (биссектриса), как на листе 6 */
  [[0,1],[W,-1]].forEach(function(r){var hc=c.col.h/2*k,hh=th/2/Math.cos(al);s+=L(X(r[0])-r[1]*hc,Y(H+hh),X(r[0])+r[1]*hc,Y(H-hh),0.9)});
  /* базы */
- [0,W].forEach(function(x){s+=R(X(x)-190*k,yg,380*k,25*k*1.5,'#fff',0.5)});
+ [0,W].forEach(function(x){s+=R(X(x)-(c.p1?c.p1.y:760)/2*k,yg+200*k,(c.p1?c.p1.y:760)*k,(c.p1?c.p1.t:30)*k,'#fff',0.5)});
  s+=L(X(-3000),yg,X(W+3000),yg,0.5)+'<g stroke="#000" stroke-width="0.15">'+(function(){var h='';for(var x=-3000;x<W+3000;x+=700)h+='<line x1="'+f(X(x))+'" y1="'+f(yg)+'" x2="'+f(X(x)-700*k/2)+'" y2="'+f(yg+3)+'"/>';return h})()+'</g>';
  /* оси */
  [0,W].forEach(function(x,i){s+=ax(X(x),yg+6,X(x),Y(ridge)-10)+C(X(x),yg+12,3.5)+T(X(x),yg+13.2,['А','Б'][i],{a:'middle',sz:3.4})});
@@ -2910,7 +2910,7 @@ add('Рёбра жёсткости колонны t10','С255',Math.round(col.h-
 add('Вута t8','С255','см. лист 6',nodesE,pm(900,200,8,1));
 const bd=Math.round(Math.hypot(step,params.eave)*1000);add('Вертикальная связь ВС1, труба 100×100×4','С345',bd,8,11.7*bd/1000);
 add('Шайба анкера СТ1 80×80 t20','С255','80×80',4*nPost,pm(80,80,20,1));add('Шайба анкера '+p1.wash+'×'+p1.wash+' t20','С255',p1.wash+'×'+p1.wash,4*nCol,pm(p1.wash,p1.wash,20,1));}
-const ctx={nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Э',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:'Санкт-Петербург',size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:SN,eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),total:9,
+const ctx={nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Э',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:(params.city?('г. '+params.city):''),size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:SN,eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),total:9,
  wallT:120,roofT:150,fv:ke/0.1*0.1/ke};
 ctx.fv=0.1/ke>1?1:1;
 ctx.fv=ke/0.1; // вид А в масштабе узла

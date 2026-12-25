@@ -11,7 +11,7 @@ function title(c){var s='';
  s+=T(220,140,'Предварительный комплект. Не для производства работ',{a:'middle',sz:6});
  s+=T(220,152,'Конструкции металлические',{a:'middle',sz:5.5});
  s+=T(220,182,c.doc,{a:'middle',sz:7});
- s+=T(220,222,'г. Санкт-Петербург',{a:'middle',sz:4.5})+T(220,229,'2026 г.',{a:'middle',sz:4.5});
+ s+=T(220,222,'2026 г.',{a:'middle',sz:4.5});
  s+=T(60,215,'Главный инженер проекта',{sz:4})+L(120,215.5,170,215.5,0.3)+T(176,215,'уточняет конструктор',{sz:3.5});
  return s}
 function general(c){var s=T(100,20,'Общие данные',{sz:5}),y=30,lines=[
@@ -64,7 +64,7 @@ function planKol(c){var n=c.nax,span=c.step*1000,W=c.span*1000,k=((n-1)*span*0.0
  /* линия разреза 1–1 между осями 3 и 4 */
  var sx=(X(2)+X(3))/2;s+=L(sx,y0-6,sx,y0+W*k+6,0.9)+L(sx,y0-6,sx+3,y0-6,0.9)+L(sx,y0+W*k+6,sx+3,y0+W*k+6,0.9)+T(sx+4,y0-4.8,'1',{sz:3.4})+T(sx+4,y0+W*k+8,'1',{sz:3.4});
  /* метки К1 и СТ1 */
- s+=ld(X(0)+1,Y(1)-bh/2-1,X(0)+12,y0-22,'К1','',1)+ld(X(0)+pw/2,Y(0.5),X(0)+14,Y(0.5)-10,'СТ1','',1);
+ s+=ld(X(0)+1,Y(1)-bh/2-1,X(0)+12,y0-22,'К1','',1)+ld(X(0)+pw/2,Y(1/(np+1)),X(0)+14,Y(1/(np+1))-10,'СТ1','',1);
  /* размеры */
  var yb=y0+W*k+18;for(var i=0;i<n-1;i++)s+=dh(X(i),X(i+1),yb,String(span),y0+W*k+4);
  s+=dh(X(0),X(n-1),yb+8,String(span*(n-1)),y0+W*k+4)+dv(Y(1),Y(0),x0-26,String(W),x0-8);
@@ -75,17 +75,17 @@ function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0
  s+=T(220,24,'Разрез 1–1 (поперечная рама)',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
  var ridge=H+(W/2)*Math.tan(al),th=c.raf.h;
  /* колонны */
- [0,W].forEach(function(x){s+=R(X(x)-c.col.h/2*k,Y(H),c.col.h*k,(H+200)*k,'#fff',0.5)});
+ [0,W].forEach(function(x){s+=R(X(x)-c.col.h/2*k,Y(H+th/2/Math.cos(al)),c.col.h*k,(H+200+th/2/Math.cos(al))*k,'#fff',0.5)});
  /* ригель: две линии (верх и низ) + толщина */
  var pts=function(dy){return [[X(0),Y(H+dy)],[X(W/2),Y(ridge+dy)],[X(W),Y(H+dy)]]};
- var top=pts(0),bot=pts(-th/Math.cos(al));
+ var hh0=th/2/Math.cos(al),top=pts(hh0),bot=pts(-hh0);
  s+='<polyline points="'+top.map(function(p){return f(p[0])+','+f(p[1])}).join(' ')+'" fill="none" stroke="#000" stroke-width="0.5"/><polyline points="'+bot.map(function(p){return f(p[0])+','+f(p[1])}).join(' ')+'" fill="none" stroke="#000" stroke-width="0.5"/>';
  /* вуты */
- [[0,1],[W,-1]].forEach(function(r){var xa=X(r[0]+r[1]*c.col.h/2),xb=X(r[0]+r[1]*900);s+='<polygon points="'+f(xa)+','+f(bot[0][1])+' '+f(xb)+','+f(Y(H-th/Math.cos(al)+900*Math.tan(al)))+' '+f(xa)+','+f(bot[0][1]+ (r[1]>0?1:1)*200*k)+'" fill="#fff" stroke="#000" stroke-width="0.4"/>'});
+ [[0,1],[W,-1]].forEach(function(r){var xa=X(r[0]+r[1]*c.col.h/2),xb=X(r[0]+r[1]*900);s+='<polygon points="'+f(xa)+','+f(bot[0][1])+' '+f(xb)+','+f(Y(H-th/2/Math.cos(al)+900*Math.tan(al)))+' '+f(xa)+','+f(bot[0][1]+ (r[1]>0?1:1)*200*k)+'" fill="#fff" stroke="#000" stroke-width="0.4"/>'});
  /* косой стык карниза (биссектриса), как на листе 6 */
  [[0,1],[W,-1]].forEach(function(r){var hc=c.col.h/2*k,hh=th/2/Math.cos(al);s+=L(X(r[0])-r[1]*hc,Y(H+hh),X(r[0])+r[1]*hc,Y(H-hh),0.9)});
  /* базы */
- [0,W].forEach(function(x){s+=R(X(x)-190*k,yg,380*k,25*k*1.5,'#fff',0.5)});
+ [0,W].forEach(function(x){s+=R(X(x)-(c.p1?c.p1.y:760)/2*k,yg+200*k,(c.p1?c.p1.y:760)*k,(c.p1?c.p1.t:30)*k,'#fff',0.5)});
  s+=L(X(-3000),yg,X(W+3000),yg,0.5)+'<g stroke="#000" stroke-width="0.15">'+(function(){var h='';for(var x=-3000;x<W+3000;x+=700)h+='<line x1="'+f(X(x))+'" y1="'+f(yg)+'" x2="'+f(X(x)-700*k/2)+'" y2="'+f(yg+3)+'"/>';return h})()+'</g>';
  /* оси */
  [0,W].forEach(function(x,i){s+=ax(X(x),yg+6,X(x),Y(ridge)-10)+C(X(x),yg+12,3.5)+T(X(x),yg+13.2,['А','Б'][i],{a:'middle',sz:3.4})});
