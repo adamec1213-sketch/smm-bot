@@ -22,7 +22,7 @@ const rowsN=(len,tf,ext)=>{let a=ext+tf+50,b=len-ext-tf-50,n=Math.max(1,Math.cei
 const nodesE=nCol; // карнизные узлы
 const spec=[];let tot=0;let i=1;
 const add=(n,pf,len,cnt,m,pr)=>{const kg=Math.round(m*cnt);tot+=kg;spec.push([String(i++),n,pf,String(len),String(cnt),String(kg).replace(/\B(?=(\d{3})+$)/g,' '),pr||''])};
-km.columns.forEach(c=>add('Колонна '+(c.role||''),c.profile+' '+(params.steel==='S355'?'С355':'С255'),Math.round(c.length_m*1000),c.count,c.kg_per_m*c.length_m));
+km.columns.forEach(c=>add('Колонна '+(c.role||''),c.profile+' '+(params.steel==='S355'?'С355':'С255'),Math.round(c.length_m*1000)+200,c.count,c.kg_per_m*(c.length_m+0.2)));
 km.rafters.forEach(c=>add('Полуригель (стык в коньке)',c.profile+' '+(params.steel==='S355'?'С355':'С255'),Math.round(c.length_m*1000/2),c.count*2,c.kg_per_m*c.length_m/2));
 km.edge_beams.forEach(c=>add('Краевая балка',c.profile,Math.round(c.length_m*1000),c.count,c.kg_per_m*c.length_m));
 km.end_posts.forEach(c=>{const hi=Math.round(Math.tan(params.slope*Math.PI/180)*params.span/2*1000);const L0=Math.round(c.length_m*1000);if(c.count>=6){add('Стойка торцевого фахверка (у ¼ пролёта)',c.profile,L0,c.count-2,c.kg_per_m*c.length_m);add('Стойка торцевого фахверка (под коньком)',c.profile,L0+Math.round(hi/2),2,c.kg_per_m*(c.length_m+hi/2000))}else add('Стойка торцевого фахверка',c.profile,L0,c.count,c.kg_per_m*c.length_m)});
@@ -42,7 +42,7 @@ add('Рёбра жёсткости колонны t10','С255',Math.round(col.h-
 add('Вута t8','С255','см. лист 6',nodesE,pm(900,200,8,1));
 const bd=Math.round(Math.hypot(step,params.eave)*1000);add('Вертикальная связь ВС1, труба 100×100×4','С345',bd,8,11.7*bd/1000);
 add('Шайба анкера СТ1 80×80 t20','С255','80×80',4*nPost,pm(80,80,20,1));add('Шайба анкера '+p1.wash+'×'+p1.wash+' t20','С255',p1.wash+'×'+p1.wash,4*nCol,pm(p1.wash,p1.wash,20,1));}
-const ctx={nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Э',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:(params.city?('г. '+params.city):''),size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:params.steel==='S355'?'С355':'С255',eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),total:10,
+const fndA=Math.max(1000,Math.ceil(Math.sqrt((r.found_m3/nCol)/0.9)*10)/10*1000);const ctx={fndA,nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Э',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:(params.city?('г. '+params.city):''),size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:params.steel==='S355'?'С355':'С255',eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),total:10,
  wallT:120,roofT:150,fv:ke/0.1*0.1/ke};
 ctx.fv=0.1/ke>1?1:1;
 ctx.fv=ke/0.1; // вид А в масштабе узла

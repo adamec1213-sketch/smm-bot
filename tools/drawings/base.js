@@ -40,7 +40,7 @@ s+=T(x0+161.5,y0+34,'РСК Групп',{a:'middle',sz:4.5})+T(x0+161.5,y0+47,'r
 s+=T(x0+161.5,y0+39,'ПРЕДВАРИТЕЛЬНО. Требует проверки конструктором',{a:'middle',sz:1.6});
 return s}
 /* ============ лист: базы колонн ============ */
-function sheetBases(ctx){
+function sheetBases(ctx){ctxFnd=ctx.fndA||1200;
 var k=ctx.kb||0.1,s='',col=ctx.col,H=col.h,B=col.b,tw=col.tw,tf=col.tf;
 function column(cx,cy,cc){cc=cc||col;var H=cc.h,B=cc.b,tw=cc.tw,tf=cc.tf;/* плана колонны: две полки горизонтально, стенка вертикально */
  return R(cx-B*k/2,cy-H*k/2,B*k,tf*k,{w:0.5})+R(cx-B*k/2,cy+H*k/2-tf*k,B*k,tf*k,{w:0.5})+R(cx-tw*k/2,cy-H*k/2+tf*k,tw*k,(H-2*tf)*k,{w:0.5})}
@@ -56,15 +56,15 @@ function plan(cx,cy,P,anch,title,sub){
  var ax=Math.abs(anch[0][0]),ay=Math.abs(anch[0][1]);
  out+=dH(cx-ax*k,cx,cy+py/2+8,String(ax),cy+ay*k,cy+ay*k)+dH(cx,cx+ax*k,cy+py/2+8,String(ax),cy+ay*k,cy+ay*k)+dH(cx-px/2,cx,cy+py/2+15,String(P.x/2),cy+py/2,cy+py/2)+dH(cx,cx+px/2,cy+py/2+15,String(P.x/2),cy+py/2,cy+py/2);
  out+=dV(cy-ay*k,cy+ay*k,cx+px/2+9,String(2*ay),cx+ax*k+P.wash*k/2,cx+ax*k+P.wash*k/2)+dV(cy-py/2,cy+py/2,cx+px/2+16,String(P.y),cx+px/2,cx+px/2);
- out+=lead(cx-ax*k,cy-ay*k,cx-ax*k+10,cy-py/2-12,'Отв. в плите '+P.hole+' мм','Отв. в шайбе '+(P.bolt+2)+' мм',1);
+ out+=lead(cx+ax*k,cy-ay*k,cx+px/2+16,cy-py/2+4,'Отв. в плите '+P.hole+' мм','Отв. в шайбе '+(P.bolt+2)+' мм',1);
  out+=lead(cx+px/2-0.3,cy,cx+px/2+24,cy+8,'t'+P.t,P.steel,1);
  return out}
 var P1=ctx.p1,ax1=ctx.a1,P2=ctx.p2;
 s+=plan(70,86,P1,[[-ax1[0],-ax1[1]],[ax1[0],-ax1[1]],[-ax1[0],ax1[1]],[ax1[0],ax1[1]]],'База колонны '+ctx.colMark,'(рядовая)');
 /* сечение а-а: вид сбоку по оси стенки */
-function r0(P){return P.bolt*k/2}function section(cx,top,P,aN,title){var o='',x0=cx,pw=P.y*k,z0=top;
+function r0(P){return P.bolt*k/2}var ctxFnd;function section(cx,top,P,aN,title){var o='',x0=cx,pw=P.y*k,z0=top;
  o+=T(cx,top-24,title,{a:'middle',sz:3.4});
- var zPlate=top+ (0), tP=P.t*k, grout=5, fnd=top+tP+grout;
+ var zPlate=top+ (0), tP=P.t*k, grout=30*k, fnd=top+tP+grout;
  /* колонна выше плиты (обрыв) */
  o+=R(cx-H*k/2,top-18,H*k,18,{w:0.5}).replace('fill="none"','fill="none"');
  o+=L(cx-H*k/2+tf*k,top-18,cx-H*k/2+tf*k,top,{w:0.2})+L(cx+H*k/2-tf*k,top-18,cx+H*k/2-tf*k,top,{w:0.2});
@@ -74,20 +74,20 @@ function r0(P){return P.bolt*k/2}function section(cx,top,P,aN,title){var o='',x0
  /* подливка */
  o+=R(cx-pw/2-3,top+tP,pw+6,grout,{w:0.3,d:'0.6 0.6'});
  /* бетон */
- var fh=Math.max(40,800*k-9.5-tP-grout+10); o+=R(cx-pw/2-12,fnd,pw+24,fh,{w:0.5})+hatch(cx-pw/2-12,fnd,pw+24,fh,5);
+ var fh=900*k,fa=(ctxFnd||1200)*k; o+=R(cx-fa/2,fnd,fa,fh,{w:0.5})+hatch(cx-fa/2,fnd,fa,fh,5);
  aN.forEach(function(ay){var x=cx+ay*k,r=P.bolt*k/2;
-  o+=R(x-r,top-9.5,2*r,9.5+tP+grout+fh-10,{w:0.35}); /* шпилька */
+  o+=R(x-r,top-9.5,2*r,800*k,{w:0.35}); /* шпилька */
   o+=R(x-P.wash*k/2,top-2,P.wash*k,2,{w:0.35}); /* шайба */
   o+=R(x-r*1.5,top-2-P.bolt*0.8*k,r*3,P.bolt*0.8*k,{w:0.35}); /* гайка */
   o+=R(x-r*1.5,top-2-P.bolt*0.8*k-P.bolt*0.8*k-0.2,r*3,P.bolt*0.8*k,{w:0.35});/* контргайка */
-  o+=R(x-r*2.2,fnd+fh-10-2,r*4.4,2,{w:0.35})+R(x-r*1.5,fnd+fh-10-2-P.bolt*0.8*k,r*3,P.bolt*0.8*k,{w:0.35});/* анкерная шайба и гайка */
+  o+=R(x-r*2.2,top-9.5+800*k-2,r*4.4,2,{w:0.35})+R(x-r*1.5,top-9.5+800*k-2-P.bolt*0.8*k,r*3,P.bolt*0.8*k,{w:0.35});/* анкерная шайба и гайка */
  });
- o+=axis(cx,top-24,cx,fnd+fh+6);
+ o+=axis(cx,top-24,cx,fnd+fh+6);o+=R(cx-fa/2-100*k,fnd+fh,fa+200*k,100*k,{w:0.3});
  o+=lvl(cx-pw/2-26,top+0.5,'',-1)+T(cx-pw/2-44,top-1.2,'−0,200',{sz:2.4});
  o+=lead(cx+aN[1]*k+r0(P),top-8.5,cx+pw/2+16,top-30,'Анкер М'+P.bolt+', L=800','',1);
  o+=lead(cx+pw/2-6,top+tP/2,cx+pw/2+16,top+tP/2+14,'t'+P.t+' '+P.steel,'',1);
- o+=lead(cx+pw/2-2,top+tP+grout/2,cx+pw/2+16,top+tP+grout/2+24,'Подливка (бетон В30','на мелком заполнителе, см. КЖ)',1);
- o+=lead(cx,fnd+fh*0.6,cx-pw/2-12,fnd+fh+4,'Ж.б фундамент','',-1);
+ o+=lead(cx-pw/2+2,top+tP+grout/2,cx-pw/2-14,top+tP+28,'Подливка t30 (бетон В30','на мелком заполнителе)',-1);
+ o+=lead(cx-fa/4,fnd+fh*0.6,cx-fa/2-12,fnd+fh+4,'Ж.б. фундамент Ф1 (КЖ, лист 2)','',-1);
  o+=dV(top,top+tP,cx-pw/2-20,String(P.t),cx-pw/2);
  return o}
 s+=section(215,82,P1,[-ax1[1],ax1[1]],'а–а');
