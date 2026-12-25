@@ -21,7 +21,7 @@ function openings(c){var W=c.span*1000,np=Math.max(1,Math.round(c.nPost/2)),nb=n
  var wi=0;for(i=0;i<nb&&wi<nw;i++){if(used[i])continue;var wx=i*bw+(bw-WW)/2,dd=op.filter(function(o){return o.t==='d'&&o.bay===i})[0];if(dd)wx=Math.max(wx,dd.x+dd.w+300);if(wx+WW<(i+1)*bw-300){op.push({t:'w',x:wx,w:WW,h:WH,y:2200,bay:i});wi++}}
  miss.w=nw-wi;op.miss=miss;return op}
 function missNote(op){var m=op.miss,p=[];if(m.g)p.push('ворот '+m.g);if(m.d)p.push('дверей '+m.d);if(m.w)p.push('окон '+m.w);return p.length?'ВНИМАНИЕ: не размещено в торце (нет места между стойками): '+p.join(', ')+'. Расположение уточняется в проекте.':''}
-function geo(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,rise=(W/2)*Math.tan(al),dTop=Math.round(((c.raf?c.raf.h:400)/2+20+300+150)/Math.cos(al)),tw=120,dc=Math.round((c.col?c.col.h:400)/2);return {W:W,H:H,al:al,rise:rise,dTop:dTop,tw:tw,dc:dc,Hr:H+dTop,Rr:H+rise+dTop}}
+function geo(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,rise=(W/2)*Math.tan(al),dTop=Math.round(((c.raf?c.raf.h:400)/2+20+300+150)/Math.cos(al)),tw=120,dc=Math.round((c.col?c.col.h:400)/2);var pb=(c.plH>0)?Math.round(c.plH*1000):0;return {pb:pb,W:W,H:H,al:al,rise:rise,dTop:dTop,tw:tw,dc:dc,Hr:H+dTop,Rr:H+rise+dTop}}
 function plan(c){var g=geo(c),W=g.W,Ln=c.length*1000,k=(Ln*0.005<=300&&W*0.005<=120)?0.005:0.0025,x0=70,y0=60,s='',n=c.nax,st=c.step*1000;
  var X=function(v){return x0+v*k},Y=function(v){return y0+(W-v)*k},ex=Math.round((c.col?c.col.b:200)/2)+g.tw,dd=g.dc+g.tw;
  s+=T(220,24,'План на отм. 0,000',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
@@ -41,19 +41,19 @@ function plan(c){var g=geo(c),W=g.W,Ln=c.length*1000,k=(Ln*0.005<=300&&W*0.005<=
  rows.forEach(function(r,j){var yy=gy+j*6;s+=L(gx,yy,gx+80,yy,j?0.2:0.4)+T(gx+2,yy+4,r[0],{sz:2.8})+T(gx+12,yy+4,r[1],{sz:2.8})+T(gx+72,yy+4,r[2],{sz:2.8})});
  s+=L(gx,gy+24,gx+80,gy+24,0.4)+L(gx,gy,gx,gy+24,0.4)+L(gx+80,gy,gx+80,gy+24,0.4)+L(gx+10,gy,gx+10,gy+24,0.2)+L(gx+70,gy,gx+70,gy+24,0.2);
  var ex2=gx+90;s+=T(ex2+35,gy-3,'Экспликация помещений',{a:'middle',sz:3.2})+L(ex2,gy,ex2+70,gy,0.4)+T(ex2+2,gy+4,'1  Производственно-складское',{sz:2.8})+T(ex2+2,gy+9,'Площадь по осям: '+num((c.length*c.span).toFixed(0))+' м²',{sz:2.8})+L(ex2,gy+11,ex2+70,gy+11,0.4);
- s+=T(ex2,gy+17,'Стены — сэндвич-панели толщиной 120 мм',{sz:2.5})+T(ex2,gy+21,'снаружи колонн (узел 4 листа КМ-9); низ панели −0,150.',{sz:2.5})+T(ex2,gy+25,'Ворота и двери — в торце по оси 1 (лист 3).',{sz:2.5});
+ s+=T(ex2,gy+17,'Стены — сэндвич-панели толщиной 120 мм',{sz:2.5})+T(ex2,gy+21,'снаружи колонн (узел 4 листа КМ-9); низ панели −0,150.',{sz:2.5})+T(ex2,gy+25,'Ворота и двери — в торце по оси 1 (лист 4).',{sz:2.5});
  var mn=missNote(op);if(mn)s+=T(gx,gy+34,mn,{sz:2.5});
  return s}
 function side(c,v){v=v||'A';var g=geo(c),Ln=c.length*1000,k=(Ln*0.005<=330)?0.005:0.0025,x0=210-Ln*k/2,yg=175,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},n=c.nax,st=c.step*1000,i;
  s+=T(220,24,(v==='B'?'Фасад '+n+'–1 (продольный, по оси Б)':'Фасад 1–'+n+' (продольный, по оси А)'),{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
- s+=L(X(-1500),Y(0),X(Ln+1500),Y(0),0.6)+R(X(-g.tw),Y(g.Hr),(Ln+2*g.tw)*k,(g.Hr+150)*k,'#fff',0.7);
+ s+=L(X(-1500),Y(-150),X(Ln+1500),Y(-150),0.6)+R(X(-g.tw),Y(g.Hr),(Ln+2*g.tw)*k,(g.Hr+150)*k,'#fff',0.7)+R(X(-g.tw),Y(g.pb),(Ln+2*g.tw)*k,(g.pb+150)*k,'#d8d8d8',0.3);
  s+=L(X(-g.tw),Y(g.Hr),X(Ln+g.tw),Y(g.Hr),0.5)+L(X(0),Y(g.Rr),X(Ln),Y(g.Rr),0.3,'6 1.2');
  s+=L(X(-g.tw),Y(0),X(Ln+g.tw),Y(0),0.25);
  for(i=0;i<n;i++)s+=L(X(i*st),Y(g.Rr)-3,X(i*st),Y(0)+3,0.12,'2 1.2')+C(X(i*st),Y(g.Rr)-9,3)+T(X(i*st),Y(g.Rr)-8,String(v==='B'?n-i:i+1),{a:'middle',sz:3});
- s+=lvlm(X(Ln)+8,Y(0),'±0,000')+lvlm(X(Ln)+8,Y(g.Hr),lev(g.Hr)+' (карниз, по оси колонны)')+T(X(Ln)+8,Y(g.Rr)-0.6,lev(g.Rr)+' (верх кровли по коньку)',{sz:2.5});
+ s+=lvlm(X(Ln)+8,Y(0),'±0,000 (пол)')+lvlm(X(Ln)+8,Y(-150),'−0,150 (планировка, условно)')+lvlm(X(Ln)+8,Y(g.Hr),lev(g.Hr)+' (карниз)')+lvlm(X(Ln)+8,Y(g.Rr),lev(g.Rr)+' (конёк)')+(g.pb?lvlm(X(Ln)+8,Y(g.pb),lev(g.pb)+' (верх цоколя, низ панели)'):'');
  for(i=0;i<n-1;i++)s+=dh(X(i*st),X((i+1)*st),Y(-150)+8,String(st),Y(-150)+2);
  s+=dh(X(0),X(Ln),Y(-150)+16,String(Ln),Y(-150)+2);
- s+=ld(X(st*1.5),Y(g.H*0.5),X(st*1.5)+10,Y(g.Hr)-26,'Стеновые сэндвич-панели, горизонтальная раскладка','',1)+ld(X(st*4.5),Y(-60),X(st*4.5)+12,Y(-150)+36,'Низ панели −0,150, нижний отлив','',1);
+ s+=ld(X(st*1.5),Y(g.H*0.5),X(st*1.5)+10,Y(g.Hr)-26,'Стеновые сэндвич-панели, горизонтальная раскладка','',1)+ld(X(st*4.5),Y(-60),X(st*4.5)+12,Y(-150)+36,(g.pb?'Цоколь монолитный до '+lev(g.pb)+', панель выше; нижний отлив':'Низ панели ±0,000 (край плиты), нижний отлив'),'',1);
  s+=T(40,230,'Фасад по оси '+(v==='B'?'Б':'А')+' без проёмов; ворота, двери и окна — в торце по оси 1 (лист 4). Отметки кровли — по верху кровельной панели.',{sz:2.6});
  s+=T(40,234,'Цвет и тип панелей уточняются заказчиком. Кровля — сэндвич-панели 150 мм по прогонам.',{sz:2.6});
  return s}
@@ -61,7 +61,7 @@ function end(c,far){var g=geo(c),W=g.W,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,y
  s+=T(220,24,far?'Торцевой фасад по оси '+c.nax:'Торцевой фасад по оси 1',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
  var ow=g.dc+g.tw,pp=[[-ow,-150],[-ow,g.Hr],[W/2,g.Rr],[W+ow,g.Hr],[W+ow,-150]];
  for(i=0;i<4;i++)s+=L(X(pp[i][0]),Y(pp[i][1]),X(pp[i+1][0]),Y(pp[i+1][1]),0.7);
- s+=L(X(-ow),Y(-150),X(W+ow),Y(-150),0.7)+L(X(-1500),Y(0),X(W+1500),Y(0),0.5)+L(X(-ow),Y(g.Hr),X(W+ow),Y(g.Hr),0.18,'9 1.5 1.5 1.5');
+ s+=R(X(-ow),Y(g.pb),(W+2*ow)*k,(g.pb+150)*k,'#d8d8d8',0.3)+L(X(-ow),Y(-150),X(W+ow),Y(-150),0.7)+L(X(-1500),Y(-150),X(W+1500),Y(-150),0.5)+L(X(-1500),Y(0),X(-ow),Y(0),0.15,'4 2')+L(X(-ow),Y(g.Hr),X(W+ow),Y(g.Hr),0.18,'9 1.5 1.5 1.5');
  s+=T(X(-1700),Y(0)-0.8,'±0,000',{a:'end',sz:2.6})+T(X(-ow)-4,Y(g.Hr)-0.8,lev(g.Hr)+' (по оси колонны)',{a:'end',sz:2.6})+T(X(W/2),Y(g.Rr)-2,lev(g.Rr)+' (верх кровли)',{a:'middle',sz:2.6});
  op.forEach(function(o){var y0=o.y||0;s+=R(X(o.x),Y(y0+o.h),o.w*k,o.h*k,'#fff',0.6);
   if(o.t==='g')s+=L(X(o.x),Y(o.h),X(o.x+o.w),Y(0),0.18)+L(X(o.x),Y(0),X(o.x+o.w),Y(o.h),0.18);
@@ -74,7 +74,7 @@ function end(c,far){var g=geo(c),W=g.W,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,y
  if(g0)s+=dh(X(g0.x),X(g0.x+g0.w),Y(0)+8,String(g0.w),Y(0)+2)+dv(Y(0),Y(g0.h),X(g0.x)-4,String(g0.h),X(g0.x)-1)+T(X(g0.x+g0.w/2),Y(g0.h)-2,'В1',{a:'middle',sz:2.6});
  if(d0)s+=dh(X(d0.x),X(d0.x+d0.w),Y(0)+8,String(d0.w),Y(0)+2)+dv(Y(0),Y(d0.h),X(d0.x+d0.w)+4,String(d0.h),X(d0.x+d0.w)+1)+T(X(d0.x+d0.w/2),Y(d0.h)-2,'Д1',{a:'middle',sz:2.6});
  if(w0)s+=dv(Y(w0.y),Y(w0.y+w0.h),X(w0.x)-4,String(w0.h),X(w0.x)-1)+T(X(w0.x+w0.w/2),Y(w0.y+w0.h)-2,'О1  '+w0.w+'×'+w0.h+', низ +2,200',{a:'middle',sz:2.4});
- var nt=far?['Вид снаружи: слева ось А, справа ось Б. Глухой торец без проёмов; стойки фахверка — по КМ.','Низ стеновых панелей −0,150. Отметки кровли — по верху кровельной панели.']:['Вид снаружи: слева ось Б, справа ось А. Проёмы размещены между стойками фахверка.','Размеры ворот 4,0×4,0 м, дверей 0,9×2,0 м, окон 2,4×1,5 м — типовые значения калькулятора; уточняются в проекте.','Ворота секционные; направляющие и привод не показаны. Низ стеновых панелей −0,150.','Количество: ворот — '+(c.gates||0)+' шт., дверей — '+(c.doors||0)+' шт., окон — '+(c.windows||0)+' шт.'];
+ var nt=far?['Вид снаружи: слева ось А, справа ось Б. Глухой торец без проёмов; стойки фахверка — по КМ.',(g.pb?'Цоколь до '+lev(g.pb)+', панели выше.':'Панели стоят на краю плиты (±0,000).')+' Планировка −0,150 (условно). Отметки кровли — по верху кровельной панели.']:['Вид снаружи: слева ось Б, справа ось А. Проёмы размещены между стойками фахверка.','Размеры ворот 4,0×4,0 м, дверей 0,9×2,0 м, окон 2,4×1,5 м — типовые значения калькулятора; уточняются в проекте.','Ворота секционные; направляющие и привод не показаны. '+(g.pb?'Цоколь до '+lev(g.pb)+'.':'Панели от ±0,000.')+' Планировка −0,150 (условно).','Количество: ворот — '+(c.gates||0)+' шт., дверей — '+(c.doors||0)+' шт., окон — '+(c.windows||0)+' шт.'];
  var mn=missNote(op);if(mn)nt.push(mn);
  nt.forEach(function(q,j){s+=T(40,214+j*4.4,q,{sz:2.6})});
  return s}
@@ -86,19 +86,19 @@ function roof(c){var g=geo(c),W=g.W,Ln=c.length*1000,k=(Ln*0.005<=300&&W*0.005<=
  var i,m=Math.max(1,Math.round(Ln/st));
  for(i=0;i<n;i++)s+=L(X(i*st),Y(W)-12,X(i*st),Y(0)+12,0.18,'9 1.5 1.5 1.5')+C(X(i*st),Y(W)-15,3)+T(X(i*st),Y(W)-14,String(i+1),{a:'middle',sz:3});
  [['А',0],['Б',W]].forEach(function(a){s+=L(X(0)-12,Y(a[1]),X(Ln)+8,Y(a[1]),0.18,'9 1.5 1.5 1.5')+C(X(0)-15,Y(a[1]),3)+T(X(0)-15,Y(a[1])+1,a[0],{a:'middle',sz:3})});
- /* стрелки скатов */
- [W*0.25,W*0.75].forEach(function(yy,j){var xa=X(Ln*0.3),ya=Y(yy),dir=j?1:-1;s+=L(xa-10,ya,xa+10,ya,0.3)+'<polygon points="'+f(xa+10)+','+f(ya)+' '+f(xa+6)+','+f(ya-1.2)+' '+f(xa+6)+','+f(ya+1.2)+'" fill="#000" transform="rotate('+(j?90:-90)+' '+f(xa+10)+' '+f(ya)+')"/>'+T(xa+12,ya+1,'уклон '+c.slope+'° (≈'+Math.round(Math.tan(g.al)*100)+'%)',{sz:2.6})});
+ /* стрелки скатов: от конька к карнизу */
+ [[0.45,0.08],[0.55,0.92]].forEach(function(p){var xa=X(Ln*0.3),y1=Y(W*p[0]),y2=Y(W*p[1]),sg=y2>y1?1:-1;s+=L(xa,y1,xa,y2,0.3)+'<polygon points="'+f(xa)+','+f(y2)+' '+f(xa-1.2)+','+f(y2-sg*4)+' '+f(xa+1.2)+','+f(y2-sg*4)+'" fill="#000"/>'+T(xa+3,(y1+y2)/2,'уклон '+c.slope+'° (≈'+Math.round(Math.tan(g.al)*100)+'%)',{sz:2.6})});
  /* прогоны: линии через 1,5 м по скату */
- var gp=Math.max(1,Math.round((W/2/Math.cos(g.al))/1500));for(i=1;i<gp;i++){var yy=i*(W/2)/gp;s+=L(X(-ex),Y(yy),X(Ln+ex),Y(yy),0.12,'3 1.5')+L(X(-ex),Y(W-yy),X(Ln+ex),Y(W-yy),0.12,'3 1.5')}
+ var Ls=(W/2)/Math.cos(g.al),nz=Math.ceil(Ls/1500)+1,dyp=Ls/(nz-1)*Math.cos(g.al);for(i=1;i<nz-1;i++){var yy=i*dyp;s+=L(X(-ex),Y(yy),X(Ln+ex),Y(yy),0.12,'3 1.5')+L(X(-ex),Y(W-yy),X(Ln+ex),Y(W-yy),0.12,'3 1.5')}
  var yb=Y(0)+22;for(i=0;i<n-1;i++)s+=dh(X(i*st),X((i+1)*st),yb,String(st),Y(0)+8);
  s+=dh(X(0),X(Ln),yb+8,String(Ln),Y(0)+8)+dv(Y(W),Y(0),X(0)-24,String(W),X(0)-6)+dv(Y(W),Y(W/2),X(Ln)+30,String(W/2),X(Ln)+12);
- s+=ld(X(Ln*0.7),Y(W*0.8),X(Ln*0.7)+8,Y(W*0.8)-10,'Кровельные сэндвич-панели 150 мм, длинной стороной по скату','',1)+ld(X(Ln*0.55),Y(W*0.5)+0,X(Ln*0.55)+10,Y(W*0.5)+16,'Коньковый узел: нащельник, герметизация','',1);
- s+=T(40,230,'Отметка карниза '+lev(g.Hr)+' (по оси колонны), конька '+lev(g.Rr)+' (по верху кровельной панели). Прогоны Z300 — по КМ-10 (пунктир, шаг ≈1,5 м).',{sz:2.6});
+ s+=ld(X(Ln*0.7),Y(W*0.8),X(Ln*0.7)+8,Y(W*0.8)-10,'Кровельные сэндвич-панели 150 мм, длинной стороной по скату','',1)+ld(X(Ln*0.55),Y(W*0.5),X(Ln*0.55)+10,Y(W*0.5)+30,'Коньковый узел: нащельник, герметизация','',1);
+ s+=T(40,230,'Отметка карниза '+lev(g.Hr)+' (по оси колонны), конька '+lev(g.Rr)+' (по верху кровельной панели). Прогоны Z300 — по КМ-10 (пунктир, шаг не более 1,5 м по скату, как на КМ-10).',{sz:2.6});
  s+=T(40,234,'Водосток, снегозадержатели и кровельное ограждение — по проекту заказчика; на схеме не показаны. Предварительно.',{sz:2.6});
  return s}
 function section(c){var g=geo(c),W=g.W,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,yg=185,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},tw=g.tw,dc=g.dc,pb=150/Math.cos(g.al);
  s+=T(220,24,'Разрез 1–1',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
- s+=L(X(-3000),Y(0),X(W+3000),Y(0),0.6);
+ s+=L(X(-3000),Y(-150),X(W+3000),Y(-150),0.6)+R(X(-dc),Y(0),(W+2*dc)*k,150*k,'#eee',0.3)+R(X(-dc-tw),Y(g.pb),tw*k+dc*k,(g.pb+150)*k,'#d8d8d8',0.2)+R(X(W),Y(g.pb),tw*k+dc*k,(g.pb+150)*k,'#d8d8d8',0.2);
  /* колонны (контур), стены снаружи колонн, кровля по верху ригеля */
  [-dc,W-dc].forEach(function(p){s+=R(X(p),Y(g.H),dc*2*k,g.H*k,'none',0.2)});
  s+=R(X(-dc-tw),Y(g.Hr),tw*k,(g.Hr+150)*k,'#fff',0.5)+R(X(W+dc),Y(g.Hr),tw*k,(g.Hr+150)*k,'#fff',0.5);
