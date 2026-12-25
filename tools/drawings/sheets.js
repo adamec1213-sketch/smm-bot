@@ -26,7 +26,7 @@ function general(c){var s=T(100,20,'Общие данные',{sz:5}),y=30,lines=
  lines.forEach(function(t){wrap(t,95).forEach(function(l){s+=T(30,y,l,{sz:3.2});y+=4.6});y+=2});
  /* ведомость рабочих чертежей */
  y=Math.max(y+6,120);s+=T(250,24,'Ведомость листов',{a:'middle',sz:3.4});
- var rows=[['Лист','Наименование','Прим.'],['1','Титульный лист',''],['2','Общие данные',''],['3','План колонн',''],['4','Разрез 1–1',''],['5','Базы колонн',''],['6','Узел карниза',''],['7','Узел конька',''],['8','Спецификация металла',''],['9','Узлы панелей и прогонов','']],ty=28;
+ var rows=[['Лист','Наименование','Прим.'],['1','Титульный лист',''],['2','Общие данные',''],['3','План колонн',''],['4','Разрез 1–1',''],['5','Базы колонн',''],['6','Узел карниза',''],['7','Узел конька',''],['8','Спецификация металла',''],['9','Узлы панелей и прогонов',''],['10','Схема покрытия','']],ty=28;
  rows.forEach(function(r,i){s+=L(190,ty,410,ty,i?0.25:0.5)+T(193,ty+4,r[0],{sz:3})+T(205,ty+4,r[1],{sz:3})+T(395,ty+4,r[2],{sz:3});ty+=6});
  s+=L(190,ty,410,ty,0.5)+L(190,28,190,ty,0.5)+L(203,28,203,ty,0.25)+L(385,28,385,ty,0.25)+L(410,28,410,ty,0.5);
  return s}
@@ -70,6 +70,28 @@ function planKol(c){var n=c.nax,span=c.step*1000,W=c.span*1000,k=((n-1)*span*0.0
  s+=dh(X(0),X(n-1),yb+8,String(span*(n-1)),y0+W*k+4)+dv(Y(1),Y(0),x0-26,String(W),x0-8);
  s+=T(x0,yb+20,'К1 — колонна '+c.col.name+' ('+(2*n)+' шт.); СТ1 — стойка торцевого фахверка '+c.post.name+' ('+(c.nPost||6)+' шт.); ВС1 — вертикальные связи по колоннам.',{sz:2.8});
  s+=T(x0,yb+25,'Схема покрытия, горизонтальные связи, краевые балки и ворота в этот предварительный комплект не входят (уточняет конструктор).',{sz:2.8});
+ return s}
+function roofScheme(c){var n=c.nax,span=c.step*1000,W=c.span*1000,al=c.slope*Math.PI/180,k=((n-1)*span*0.005<=300)?0.005:0.002,x0=60,y0=70,s='';
+ s+=T(220,24,'Схема расположения прогонов и горизонтальных связей по покрытию',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
+ var X=function(i){return x0+i*span*k},Y=function(m){return y0+m*k};/* m — мм от оси Б вниз до оси А */
+ var Lm=(n-1)*span*k;
+ /* рамы (ригели в плане) */
+ for(var i=0;i<n;i++){s+=L(X(i),Y(0),X(i),Y(W),0.5)+C(X(i),y0-10,3.5)+T(X(i),y0-8.8,String(i+1),{a:'middle',sz:3.2})}
+ s+=L(x0-6,Y(W/2),x0+Lm+6,Y(W/2),0.2).replace('/>',' stroke-dasharray="9 1.5 1.5 1.5"/>');
+ [0,W].forEach(function(m){s+=L(x0,Y(m),x0+Lm,Y(m),0.9)});/* краевые балки */
+ /* прогоны: шаг 1,5 м по скату */
+ var Ls=(W/2)/Math.cos(al),nz=Math.ceil(Ls/1500)+1,dy=Ls/(nz-1)*Math.cos(al);
+ for(var j=1;j<nz;j++){[Y(j*dy),Y(W-j*dy)].forEach(function(yy){s+=L(x0,yy,x0+Lm,yy,0.35)})}
+ /* горизонтальные связи (крестовые) в торцевых пролётах по обоим скатам */
+ [[0,1],[n-2,n-1]].forEach(function(p){[[0,W/2],[W/2,W]].forEach(function(r){var a=Y(r[0]),b=Y(r[1]);s+=L(X(p[0]),a,X(p[1]),b,0.7).replace('/>',' stroke-dasharray="3 1.2"/>')+L(X(p[0]),b,X(p[1]),a,0.7).replace('/>',' stroke-dasharray="3 1.2"/>')})});
+ /* распорки по коньку и карнизу (СР) */
+ s+=T(X(0)-4,Y(0)-2,'Б',{a:'end',sz:3.2})+T(X(0)-4,Y(W)+4,'А',{a:'end',sz:3.2});
+ s+=ld(x0+Lm*0.5,Y(dy),x0+Lm*0.5+20,y0-18,'Прогон Z300, шаг 1,5 м по скату','С390 (2 шт. у конька)',1)+ld(X(0)+(X(1)-X(0))*0.5,Y(W*0.25),X(1)+24,Y(W*0.25),'Горизонтальная связь (крест, труба 100×100×4)','',1)+ld(x0+Lm*0.3,Y(0),x0+Lm*0.3+16,Y(0)-14,'Краевая балка 20Ш0','',1);
+ /* размеры */
+ var yb=Y(W)+16;for(var i=0;i<n-1;i++)s+=dh(X(i),X(i+1),yb,String(span),Y(W)+4);
+ s+=dh(X(0),X(n-1),yb+8,String(span*(n-1)),Y(W)+4)+dv(Y(0),Y(W),x0-14,String(W),x0-2);
+ s+=T(x0,yb+20,'Прогоны Z300 (t3, С390) — '+(2*nz*(n-1))+' шт. длиной '+(c.step*1000)+' мм, стыкуются нахлёстом на ригелях; шаг 1,5 м по скату.',{sz:2.8});
+ s+=T(x0,yb+25,'Связи — крестовые в торцевых пролётах по обоим скатам; сечения и узлы крепления уточняет конструктор.',{sz:2.8});
  return s}
 function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0=95,yg=185,al=c.slope*Math.PI/180,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k};
  s+=T(220,24,'Разрез 1–1 (поперечная рама)',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
@@ -156,4 +178,4 @@ function nodesPanel(c){var k=0.2,s='';
   s+=ld(X,Y+9,X-40,Y+20,'Ригель '+c.raf.name,'',-1);
  })();
  return s}
-root.RSKSheets={title:title,general:general,spec:spec,plan:planKol,razrez:razrez,panels:nodesPanel}})(typeof window!=='undefined'?window:this);
+root.RSKSheets={title:title,general:general,spec:spec,plan:planKol,razrez:razrez,panels:nodesPanel,roof:roofScheme}})(typeof window!=='undefined'?window:this);
