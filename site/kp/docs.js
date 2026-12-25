@@ -320,6 +320,9 @@
     if (kind === 'mez' && !D.s.mez) { note('Антресоль не включена в разделе 4.'); return; }
     var names = { km: 'КМ', ar: 'АР', kzh: 'КЖ', mez: 'Проект антресоли', kmd: 'КМД' }, sheets;
     try { if (kind === 'kmdx') return kmdExcel(D); if (kind === 'kmd') return printDoc('КМД — перечень деталей', kmdHtml(D), true); } catch (e) { note('Не удалось построить КМД: ' + (e && e.message)); return; }
+    if (kind === 'ar' && window.RSKKMGen && RSKKMGen.okAR(D)) {
+      try { var ar = RSKKMGen.buildAR(D); return printDoc('АР — предварительный комплект', ar.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+    }
     if (kind === 'kzh' && window.RSKKMGen && RSKKMGen.okKZH(D)) {
       try { var kz = RSKKMGen.buildKZH(D); return printDoc('КЖ — предварительный комплект', kz.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
     }
@@ -331,5 +334,5 @@
     var ctx = ctxOf(D, names[kind] + ' (эскиз)', sheets.length);
     printDoc(names[kind] + ' — эскиз', sheets.map(function (q, i) { return '<div class="p">' + sheet(ctx, i + 1, q[0], q[1]) + '</div>'; }).join(''));
   }
-  window.RSKDocs = { run: run, svg: function (kind, D) { if (kind === 'kzh' && window.RSKKMGen && RSKKMGen.okKZH(D)) { try { return RSKKMGen.buildKZH(D); } catch (e) { } } if (kind === 'km' && window.RSKKMGen && RSKKMGen.ok(D)) { try { return RSKKMGen.build(D); } catch (e) { } } var fn = { km: kmSheets, ar: arSheets, kzh: kzhSheets, mez: mezSheets }[kind], sh = fn(D, ctxOf(D, kind, 1)), c = ctxOf(D, kind, sh.length); return sh.map(function (q, i) { return sheet(c, i + 1, q[0], q[1]); }); } };
+  window.RSKDocs = { run: run, svg: function (kind, D) { if (kind === 'ar' && window.RSKKMGen && RSKKMGen.okAR(D)) { try { return RSKKMGen.buildAR(D); } catch (e) { } } if (kind === 'kzh' && window.RSKKMGen && RSKKMGen.okKZH(D)) { try { return RSKKMGen.buildKZH(D); } catch (e) { } } if (kind === 'km' && window.RSKKMGen && RSKKMGen.ok(D)) { try { return RSKKMGen.build(D); } catch (e) { } } var fn = { km: kmSheets, ar: arSheets, kzh: kzhSheets, mez: mezSheets }[kind], sh = fn(D, ctxOf(D, kind, 1)), c = ctxOf(D, kind, sh.length); return sh.map(function (q, i) { return sheet(c, i + 1, q[0], q[1]); }); } };
 })();
