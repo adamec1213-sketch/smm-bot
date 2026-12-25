@@ -253,7 +253,7 @@ function general(c){var s=T(100,20,'Общие данные',{sz:5}),y=30,lines=
  lines.forEach(function(t){wrap(t,95).forEach(function(l){s+=T(30,y,l,{sz:3.2});y+=4.6});y+=2});
  /* ведомость рабочих чертежей */
  y=Math.max(y+6,120);s+=T(250,24,'Ведомость листов',{a:'middle',sz:3.4});
- var rows=[['Лист','Наименование','Прим.'],['1','Титульный лист',''],['2','Общие данные',''],['3','План колонн',''],['4','Разрез 1–1',''],['5','Базы колонн',''],['6','Узел карниза',''],['7','Узел конька',''],['8','Спецификация металла',''],['9','Узлы панелей и прогонов',''],['10','Схема покрытия',''],['11','Фасад с проёмами',''],['12','Узлы связей',''],['13','Стойка фахверка СТ1',''],['14','Обрамление проёмов','']].concat(c.splice?[['15','Монтажный стык полуригеля','']]:[]),ty=28;
+ var rows=[['Лист','Наименование','Прим.'],['1','Титульный лист',''],['2','Общие данные',''],['3','План колонн',''],['4','Разрез 1–1',''],['5','Базы колонн',''],['6','Узел карниза',''],['7','Узел конька',''],['8','Спецификация металла',''],['9','Узлы панелей и прогонов',''],['10','Схема покрытия',''],['11','Фасад с проёмами','']].concat(c.kmNodes?[['12','Узлы связей',''],['13','Стойка фахверка СТ1',''],['14','Обрамление проёмов','']]:[]).concat(c.splice?[['15','Монтажный стык полуригеля','']]:[]),ty=28;
  rows.forEach(function(r,i){s+=L(190,ty,410,ty,i?0.25:0.5)+T(193,ty+4,r[0],{sz:3})+T(205,ty+4,r[1],{sz:3})+T(395,ty+4,r[2],{sz:3});ty+=6});
  s+=L(190,ty,410,ty,0.5)+L(190,28,190,ty,0.5)+L(203,28,203,ty,0.25)+L(385,28,385,ty,0.25)+L(410,28,410,ty,0.5);
  return s}
@@ -1175,9 +1175,10 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
 
 /* прочие марки и метизы — из спецификации КМ */
 function rowsCnt(len,bd,tf){var e0=Math.ceil(2.2*bd/5)*5,a=20+tf+50,b=len-20-tf-50,n=Math.max(1,Math.ceil((b-a)/150));return n+3}
+function ref(c,t){if(c.kmNodes)return t;return String(t).replace(/\s*\(КМ-1[234][^)]*\)/g,'').replace(/;? ?КМ-1[234]( узел \d)?/g,' (узел вне выдачи)')}
 function others(c){prep(c);var out=[],S=c.spec,g=function(re){return S.filter(function(r){return re.test(r[1])})};
  var eb=g(/^Краевая балка/)[0],st=g(/^Стойка торцевого/),pr=g(/^Прогон кровли/)[0],rg=g(/^Ригель стены/),vs=g(/^Вертикальная связь ВС1 \(сплошной/)[0],vsb=g(/^Вертикальная связь ВС1 \(половина/)[0],gsa=g(/^Горизонтальная связь ГС1 \(сплошной/)[0],gsb=g(/^Горизонтальная связь ГС1 \(половина/)[0];
- var add=function(mk,nm,r,note){if(!r)return;var n=pn(r[4]),m=pn(r[5]);out.push({mark:mk,name:nm,prof:r[2],len:pn(r[3]),n:n,mass:m/Math.max(n,1),note:note})};
+ var add=function(mk,nm,r,note){if(!r)return;var n=pn(r[4]),m=pn(r[5]);out.push({mark:mk,name:nm,prof:r[2],len:pn(r[3]),n:n,mass:m/Math.max(n,1),note:ref(c,note)})};
  add('Б1','Краевая балка',eb,'Крепится к колоннам К1 на болтах М16 через уголки (отв. ⌀18); уголки уточняет конструктор');
  st.forEach(function(r,i){add('СТ'+(i+1),'Стойка торцевого фахверка',r,(i?'База — КМ-13 узел 1; верх под коньковым стыком не разработан (вопрос конструктору)':'База — КМ-13 узел 1, верх — скользящее опирание на ригель (КМ-13 узел 2)'))});
  add('Пр1','Прогон кровли Z300 t3',pr,'Крепление к полке ригеля болтами М12, 2 шт. на конец');
@@ -1203,7 +1204,7 @@ function bolts(c){prep(c);var S=c.spec,g=function(re){return S.filter(function(r
  if(va&&ga)rows.push(['М9','М16 кл. 5.8 ГОСТ 7798','Пересечения раскосов ВС1 и ГС1 (КМ-12, узел 3)',4*(pn(va[4])+pn(ga[4])),'4 болта на пересечение']);
  if(rs)rows.push(['М10','М16 кл. 5.8 ГОСТ 7798','Распорки РС1 к ригелям (КМ-12, узел 2)',4*pn(rs[4]),'2 болта на конец']);
  if(eb)rows.push(['М11','М16 кл. 5.8 ГОСТ 7798','Краевые балки к колоннам',4*pn(eb[4]),'по 2 болта на конец']);
- return rows}
+ return rows.map(function(r){return r.map(function(v){return typeof v==='string'?ref(c,v):v})})}
 function bar(x,y,len,k,h,mk,dims){var s=R(x,y,len*k,h,'#fff',0.45),i;
  (dims||[]).forEach(function(d){s+=C(x+d*k,y+h/2,0.9)});return s}
 function sheet4(c){var m=others(c),s='';
@@ -1718,7 +1719,7 @@ const bdE=bolt(raf.h),tpE=raf.h<=500?20:25,bdR=raf.h<=400?16:20,tpR=raf.h<=500?1
 const nCol=km.columns.reduce((a,c)=>a+c.count,0),nRaf=km.rafters[0].count,nPost=km.end_posts[0].count;
 const rowsN=(len,tf,ext)=>{let a=ext+tf+50,b=len-ext-tf-50,n=Math.max(1,Math.ceil((b-a)/150));return 2+n+1+1};
 const nodesE=nCol; // карнизные узлы
-const spec=[];let tot=0;let i=1;
+const KM_NODES=(typeof process!=='undefined'&&process.env&&process.env.KM_NODES==='1');const spec=[];let tot=0;let i=1;
 const add=(n,pf,len,cnt,m,pr)=>{const kg=Math.round(m*cnt);tot+=kg;spec.push([String(i++),n,pf,String(len),String(cnt),String(kg).replace(/\B(?=(\d{3})+$)/g,' '),pr||''])};
 km.columns.forEach(c=>add('Колонна '+(c.role||''),c.profile+' '+(SN),Math.round(c.length_m*1000)+200,c.count,c.kg_per_m*(c.length_m+0.2)));
 km.rafters.forEach(c=>add('Полуригель (стык в коньке)',c.profile+' '+(SN),Math.round(c.length_m*1000/2),c.count*2,c.kg_per_m*c.length_m/2));
@@ -1740,7 +1741,7 @@ add('Рёбра жёсткости колонны t10','С255',Math.round(col.h-
 add('Вута t8','С255','см. лист 6',nodesE,pm(900,200,8,1));
 const bd=Math.round(Math.hypot(step,params.eave)*1000);const hb=Math.round((bd-300)/2);add('Вертикальная связь ВС1 (сплошной раскос), труба 100×100×4','С345',bd,4,11.7*bd/1000);add('Вертикальная связь ВС1 (половина раскоса), труба 100×100×4','С345',hb,8,11.7*hb/1000);const gsl=Math.round(Math.hypot(step,(params.span/2)/Math.cos(params.slope*Math.PI/180))*1000);const gh=Math.round((gsl-300)/2);add('Горизонтальная связь ГС1 (сплошной раскос), труба 100×100×4','С345',gsl,4,11.7*gsl/1000);add('Горизонтальная связь ГС1 (половина раскоса), труба 100×100×4','С345',gh,8,11.7*gh/1000);add('Распорка РС1, труба 80×80×4','С345',Math.round(step*1000),2,9.22*step);
 add('Шайба анкера СТ1 80×80 t20','С255','80×80',4*nPost,pm(80,80,20,1));add('Шайба анкера '+p1.wash+'×'+p1.wash+' t20','С255',p1.wash+'×'+p1.wash,4*nCol,pm(p1.wash,p1.wash,20,1));}
-const fndA=Math.max(1000,Math.ceil((r.found_side_m||1)*10-1e-9)/10*1000);const ctx={gates:params.gates||0,doors:params.doors||0,windows:params.windows||0,fndA,nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Э',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:(params.city?('г. '+params.city):''),size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:SN,eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),total:14,splice:false,
+const fndA=Math.max(1000,Math.ceil((r.found_side_m||1)*10-1e-9)/10*1000);const ctx={gates:params.gates||0,doors:params.doors||0,windows:params.windows||0,fndA,nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Э',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:(params.city?('г. '+params.city):''),size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:SN,eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),kmNodes:KM_NODES,total:KM_NODES?14:11,splice:false,
  wallT:120,roofT:150,fv:ke/0.1*0.1/ke};
 ctx.fv=0.1/ke>1?1:1;
 ctx.fv=ke/0.1; // вид А в масштабе узла
@@ -1749,7 +1750,7 @@ ctx.fv=ke/0.1; // вид А в масштабе узла
 function build(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var c=buildCtx(params,r);
- return (function(c){const F=(no,t,b)=>RSKKM.frame(c,no,t,b);const s6=F(6,'Узел карниза',RSKKnee.eave(c)),s7=F(7,'Узел конька',RSKKnee.ridge(c));const pmx=(a,b,t,n)=>7.85e-6*a*b*t*n;let tot=0;c.spec.forEach(r=>{if(r[1]==='Пластина фланца карниза'){const bb=Math.max(c.col.b,c.raf.b)+30,n=+r[4];r[3]=c.lenE+'×'+bb;r[5]=String(Math.round(pmx(c.lenE,bb,c.tpE,n)))}if(r[1]==='Пластина фланца конька'){const n=+r[4];r[3]=c.lenR+'×'+(c.raf.b+30);r[5]=String(Math.round(pmx(c.lenR,c.raf.b+30,c.tpR,n)))}tot+=+String(r[5]).replace(/\s/g,'')||0});c.totalKg=String(tot).replace(/\B(?=(\d{3})+$)/g,' ');return [F(1,'Титульный лист',RSKSheets.title(c)),F(2,'Общие данные',RSKSheets.general(c)),F(3,'План колонн',RSKSheets.plan(c)),F(4,'Разрез 1–1',RSKSheets.razrez(c)),F(5,'Базы колонн',RSKKM.sheetBases(c)),s6,s7,F(8,'Спецификация металла',RSKSheets.spec(c)),F(9,'Узлы панелей и прогонов',RSKPanels.nodes(c)),F(10,'Схема покрытия',RSKSheets.roof(c)),F(11,'Фасад с проёмами',RSKSheets.openings(c)),F(12,'Узлы связей',RSKKMN.bracing(c)),F(13,'Стойка фахверка СТ1',RSKKMN.post(c)),F(14,'Обрамление проёмов',RSKKMN.openings(c))].concat(c.splice?[F(15,'Монтажный стык полуригеля',RSKKMN.splice(c))]:[])})(c)}
+ return (function(c){const F=(no,t,b)=>RSKKM.frame(c,no,t,b);const s6=F(6,'Узел карниза',RSKKnee.eave(c)),s7=F(7,'Узел конька',RSKKnee.ridge(c));const pmx=(a,b,t,n)=>7.85e-6*a*b*t*n;let tot=0;c.spec.forEach(r=>{if(r[1]==='Пластина фланца карниза'){const bb=Math.max(c.col.b,c.raf.b)+30,n=+r[4];r[3]=c.lenE+'×'+bb;r[5]=String(Math.round(pmx(c.lenE,bb,c.tpE,n)))}if(r[1]==='Пластина фланца конька'){const n=+r[4];r[3]=c.lenR+'×'+(c.raf.b+30);r[5]=String(Math.round(pmx(c.lenR,c.raf.b+30,c.tpR,n)))}tot+=+String(r[5]).replace(/\s/g,'')||0});c.totalKg=String(tot).replace(/\B(?=(\d{3})+$)/g,' ');return [F(1,'Титульный лист',RSKSheets.title(c)),F(2,'Общие данные',RSKSheets.general(c)),F(3,'План колонн',RSKSheets.plan(c)),F(4,'Разрез 1–1',RSKSheets.razrez(c)),F(5,'Базы колонн',RSKKM.sheetBases(c)),s6,s7,F(8,'Спецификация металла',RSKSheets.spec(c)),F(9,'Узлы панелей и прогонов',RSKPanels.nodes(c)),F(10,'Схема покрытия',RSKSheets.roof(c)),F(11,'Фасад с проёмами',RSKSheets.openings(c))].concat(c.kmNodes?[F(12,'Узлы связей',RSKKMN.bracing(c)),F(13,'Стойка фахверка СТ1',RSKKMN.post(c)),F(14,'Обрамление проёмов',RSKKMN.openings(c))]:[]).concat(c.splice?[F(15,'Монтажный стык полуригеля',RSKKMN.splice(c))]:[])})(c)}
 
 function okKZH(D){try{if(!ok(D))return false;var s=D.s,r=D.calc.raw;return !!(s.slab&&r.slab_spec&&r.slab_m3>0&&(r.found_m3>0||s.piles)&&r.slab_spec.sand_m3!=null)}catch(e){return false}}
 function buildKZH(D){var s=D.s,f=D.f,r=D.calc.raw,km=r.kmd;

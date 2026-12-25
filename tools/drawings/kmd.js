@@ -92,9 +92,10 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
 
 /* прочие марки и метизы — из спецификации КМ */
 function rowsCnt(len,bd,tf){var e0=Math.ceil(2.2*bd/5)*5,a=20+tf+50,b=len-20-tf-50,n=Math.max(1,Math.ceil((b-a)/150));return n+3}
+function ref(c,t){if(c.kmNodes)return t;return String(t).replace(/\s*\(КМ-1[234][^)]*\)/g,'').replace(/;? ?КМ-1[234]( узел \d)?/g,' (узел вне выдачи)')}
 function others(c){prep(c);var out=[],S=c.spec,g=function(re){return S.filter(function(r){return re.test(r[1])})};
  var eb=g(/^Краевая балка/)[0],st=g(/^Стойка торцевого/),pr=g(/^Прогон кровли/)[0],rg=g(/^Ригель стены/),vs=g(/^Вертикальная связь ВС1 \(сплошной/)[0],vsb=g(/^Вертикальная связь ВС1 \(половина/)[0],gsa=g(/^Горизонтальная связь ГС1 \(сплошной/)[0],gsb=g(/^Горизонтальная связь ГС1 \(половина/)[0];
- var add=function(mk,nm,r,note){if(!r)return;var n=pn(r[4]),m=pn(r[5]);out.push({mark:mk,name:nm,prof:r[2],len:pn(r[3]),n:n,mass:m/Math.max(n,1),note:note})};
+ var add=function(mk,nm,r,note){if(!r)return;var n=pn(r[4]),m=pn(r[5]);out.push({mark:mk,name:nm,prof:r[2],len:pn(r[3]),n:n,mass:m/Math.max(n,1),note:ref(c,note)})};
  add('Б1','Краевая балка',eb,'Крепится к колоннам К1 на болтах М16 через уголки (отв. ⌀18); уголки уточняет конструктор');
  st.forEach(function(r,i){add('СТ'+(i+1),'Стойка торцевого фахверка',r,(i?'База — КМ-13 узел 1; верх под коньковым стыком не разработан (вопрос конструктору)':'База — КМ-13 узел 1, верх — скользящее опирание на ригель (КМ-13 узел 2)'))});
  add('Пр1','Прогон кровли Z300 t3',pr,'Крепление к полке ригеля болтами М12, 2 шт. на конец');
@@ -120,7 +121,7 @@ function bolts(c){prep(c);var S=c.spec,g=function(re){return S.filter(function(r
  if(va&&ga)rows.push(['М9','М16 кл. 5.8 ГОСТ 7798','Пересечения раскосов ВС1 и ГС1 (КМ-12, узел 3)',4*(pn(va[4])+pn(ga[4])),'4 болта на пересечение']);
  if(rs)rows.push(['М10','М16 кл. 5.8 ГОСТ 7798','Распорки РС1 к ригелям (КМ-12, узел 2)',4*pn(rs[4]),'2 болта на конец']);
  if(eb)rows.push(['М11','М16 кл. 5.8 ГОСТ 7798','Краевые балки к колоннам',4*pn(eb[4]),'по 2 болта на конец']);
- return rows}
+ return rows.map(function(r){return r.map(function(v){return typeof v==='string'?ref(c,v):v})})}
 function bar(x,y,len,k,h,mk,dims){var s=R(x,y,len*k,h,'#fff',0.45),i;
  (dims||[]).forEach(function(d){s+=C(x+d*k,y+h/2,0.9)});return s}
 function sheet4(c){var m=others(c),s='';
