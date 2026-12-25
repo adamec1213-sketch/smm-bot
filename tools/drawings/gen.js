@@ -38,11 +38,11 @@ add('Анкерный болт М'+p1.bolt+' (колонны)','ГОСТ 24379.1
 {const al=params.slope*Math.PI/180,Lslope=(params.span/2)/Math.cos(al),nz=Math.ceil(Lslope/1.5)+1,nLines=2*nz,pieces=nLines*(nfr-1),pl=Math.round(step*1000);
 add('Прогон кровли Z300 (t3)','С390',pl,pieces,10.8*step);
 const nw=Math.ceil(params.eave/1.5),gl=2*nw*(nfr-1);add('Ригель стены С200 (t3)','С390',pl,gl,8.4*step);
-add('Рёбра жёсткости колонны t10','С255',Math.round(col.h-2*col.tf)+'×'+Math.round((col.b-col.tw)/2),4*nodesE,pm(col.h-2*col.tf,(col.b-col.tw)/2,10,1));
-add('Вута t8','С255','см. лист 6',2*nodesE,pm(900,raf.h*0.5,8,1));
-const bd=Math.round(Math.hypot(step,params.eave)*1000);add('Вертикальная связь ВС1, труба 100×100×4','С345',bd,16,11.7*bd/1000);
-add('Шайба анкера '+p1.wash+'×'+p1.wash+' t20','С255',p1.wash+'×'+p1.wash,4*nCol,pm(p1.wash,p1.wash,20,1));}
-const ctx={nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Р',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:'Санкт-Петербург',size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:params.steel==='S355'?'С355':'С255',eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),total:9,
+add('Рёбра жёсткости колонны t10','С255',Math.round(col.h-2*col.tf)+'×'+Math.round((col.b-col.tw)/2),2*nodesE,pm(col.h-2*col.tf,(col.b-col.tw)/2,10,1));
+add('Вута t8','С255','см. лист 6',nodesE,pm(900,200,8,1));
+const bd=Math.round(Math.hypot(step,params.eave)*1000);add('Вертикальная связь ВС1, труба 100×100×4','С345',bd,8,11.7*bd/1000);
+add('Шайба анкера СТ1 80×80 t20','С255','80×80',4*nPost,pm(80,80,20,1));add('Шайба анкера '+p1.wash+'×'+p1.wash+' t20','С255',p1.wash+'×'+p1.wash,4*nCol,pm(p1.wash,p1.wash,20,1));}
+const ctx={nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Э',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:'Санкт-Петербург',size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:params.steel==='S355'?'С355':'С255',eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),total:9,
  wallT:120,roofT:150,fv:ke/0.1*0.1/ke};
 ctx.fv=0.1/ke>1?1:1;
 ctx.fv=ke/0.1; // вид А в масштабе узла

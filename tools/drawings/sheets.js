@@ -8,7 +8,7 @@ function title(c){var s='';
  s+=T(220,50,'ОБЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ',{a:'middle',sz:4.5})+T(220,58,'«РСК Групп»',{a:'middle',sz:6});
  s+=T(220,98,c.objFull||'Складское здание',{a:'middle',sz:5.5});
  s+=T(220,108,c.addr||'',{a:'middle',sz:4.5});
- s+=T(220,140,'Рабочая документация',{a:'middle',sz:6});
+ s+=T(220,140,'Предварительный комплект. Не для производства работ',{a:'middle',sz:6});
  s+=T(220,152,'Конструкции металлические',{a:'middle',sz:5.5});
  s+=T(220,182,c.doc,{a:'middle',sz:7});
  s+=T(220,222,'г. Санкт-Петербург',{a:'middle',sz:4.5})+T(220,229,'2026 г.',{a:'middle',sz:4.5});
@@ -69,7 +69,7 @@ function planKol(c){var n=c.nax,span=c.step*1000,W=c.span*1000,k=((n-1)*span*0.0
  var yb=y0+W*k+18;for(var i=0;i<n-1;i++)s+=dh(X(i),X(i+1),yb,String(span),y0+W*k+4);
  s+=dh(X(0),X(n-1),yb+8,String(span*(n-1)),y0+W*k+4)+dv(Y(1),Y(0),x0-26,String(W),x0-8);
  s+=T(x0,yb+20,'К1 — колонна '+c.col.name+' ('+(2*n)+' шт.); СТ1 — стойка торцевого фахверка '+c.post.name+' ('+(c.nPost||6)+' шт.); ВС1 — вертикальные связи по колоннам.',{sz:2.8});
- s+=T(x0,yb+25,'Горизонтальные связи по ригелям и прогоны — на схеме покрытия (следующий лист). Краевые балки и ворота — по проекту АР.',{sz:2.8});
+ s+=T(x0,yb+25,'Схема покрытия, горизонтальные связи, краевые балки и ворота в этот предварительный комплект не входят (уточняет конструктор).',{sz:2.8});
  return s}
 function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0=95,yg=185,al=c.slope*Math.PI/180,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k};
  s+=T(220,24,'Разрез 1–1 (поперечная рама)',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
@@ -93,7 +93,7 @@ function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0
  s+=dh(X(0),X(W),yg+26,String(W),yg+8)+dv(Y(H),Y(0),X(W)+14,String(H),X(W)+2)+dv(Y(ridge),Y(H),X(W)+22,String(Math.round(ridge-H)),X(W)+2);
  s+=T(X(W/2),Y(ridge)-6,'уклон '+c.slope+'°',{a:'middle',sz:2.8});
  var nd=function(px,py,dx,dy,no,sh){return '<circle cx="'+f(px)+'" cy="'+f(py)+'" r="3.2" fill="none" stroke="#000" stroke-width="0.35"/>'+L(px+3.2*(dx>0?1:-1)*0.7,py-3.2*0.7,px+dx,py+dy,0.2)+'<circle cx="'+f(px+dx)+'" cy="'+f(py+dy)+'" r="4" fill="#fff" stroke="#000" stroke-width="0.3"/>'+T(px+dx,py+dy+1.1,String(no),{a:'middle',sz:3})+T(px+dx+6,py+dy+1.1,'лист '+sh,{sz:2.4})};
- s+=nd(X(0),Y(H),-22,-14,1,6)+nd(X(W/2),Y(ridge),0,-22,2,7)+nd(X(0),yg,-22,-10,3,5);
+ s+=nd(X(0),Y(H),24,-16,1,6)+nd(X(W/2),Y(ridge),0,-22,2,7)+nd(X(0),yg,24,-12,3,5);
  s+='<text x="'+f(x0+2)+'" y="'+f(yg+44)+'" font-size="3">Узлы: 1 — карниз (лист 6), 2 — конёк (лист 7), 3 — база колонны (лист 5). Стык карниза — фланцевый по биссектрисе, вута под ригелем.</text>';
  return s}
 
