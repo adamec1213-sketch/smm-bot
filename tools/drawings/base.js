@@ -62,7 +62,7 @@ function plan(cx,cy,P,anch,title,sub){
 var P1=ctx.p1,ax1=ctx.a1,P2=ctx.p2;
 s+=plan(70,86,P1,[[-ax1[0],-ax1[1]],[ax1[0],-ax1[1]],[-ax1[0],ax1[1]],[ax1[0],ax1[1]]],'База колонны '+ctx.colMark,'(рядовая)');
 /* сечение а-а: вид сбоку по оси стенки */
-function section(cx,top,P,aN,title){var o='',x0=cx,pw=P.y*k,z0=top;
+function r0(P){return P.bolt*k/2}function section(cx,top,P,aN,title){var o='',x0=cx,pw=P.y*k,z0=top;
  o+=T(cx,top-24,title,{a:'middle',sz:3.4});
  var zPlate=top+ (0), tP=P.t*k, grout=5, fnd=top+tP+grout;
  /* колонна выше плиты (обрыв) */
@@ -74,17 +74,17 @@ function section(cx,top,P,aN,title){var o='',x0=cx,pw=P.y*k,z0=top;
  /* подливка */
  o+=R(cx-pw/2-3,top+tP,pw+6,grout,{w:0.3,d:'0.6 0.6'});
  /* бетон */
- var fh=78; o+=R(cx-pw/2-12,fnd,pw+24,fh,{w:0.5})+hatch(cx-pw/2-12,fnd,pw+24,fh,5);
+ var fh=Math.max(40,800*k-9.5-tP-grout+10); o+=R(cx-pw/2-12,fnd,pw+24,fh,{w:0.5})+hatch(cx-pw/2-12,fnd,pw+24,fh,5);
  aN.forEach(function(ay){var x=cx+ay*k,r=P.bolt*k/2;
-  o+=R(x-r,top-5.4,2*r,5.4+tP+grout+fh-10,{w:0.35}); /* шпилька */
+  o+=R(x-r,top-9.5,2*r,9.5+tP+grout+fh-10,{w:0.35}); /* шпилька */
   o+=R(x-P.wash*k/2,top-2,P.wash*k,2,{w:0.35}); /* шайба */
   o+=R(x-r*1.5,top-2-P.bolt*0.8*k,r*3,P.bolt*0.8*k,{w:0.35}); /* гайка */
   o+=R(x-r*1.5,top-2-P.bolt*0.8*k-P.bolt*0.8*k-0.2,r*3,P.bolt*0.8*k,{w:0.35});/* контргайка */
   o+=R(x-r*2.2,fnd+fh-10-2,r*4.4,2,{w:0.35})+R(x-r*1.5,fnd+fh-10-2-P.bolt*0.8*k,r*3,P.bolt*0.8*k,{w:0.35});/* анкерная шайба и гайка */
  });
  o+=axis(cx,top-24,cx,fnd+fh+6);
- o+=lvl(cx-pw/2-12,top+0.5,'−0,200',-1);
- o+=lead(cx+aN[1]*k,top-9,cx+pw/2+16,top-16,'Анкер М'+P.bolt,'',1);
+ o+=lvl(cx-pw/2-12,top+0.5,'−0,200',-1);o+=dV(top-9.5,top+tP+grout+fh-10,cx+pw/2+40,'800',cx+pw/2+10);
+ o+=lead(cx+aN[1]*k+r0(P),top-8.5,cx+pw/2+16,top-16,'Анкер М'+P.bolt+', L=800','',1);
  o+=lead(cx+pw/2-6,top+tP/2,cx+pw/2+16,top+tP/2+14,'t'+P.t+' '+P.steel,'',1);
  o+=lead(cx+pw/2-2,top+tP+grout/2,cx+pw/2+16,top+tP+grout/2+24,'Подливка (бетон В30','на мелком заполнителе, см. КЖ)',1);
  o+=lead(cx-pw/2+5,fnd+fh-18,cx-pw/2-12,fnd+fh+4,'Ж.б фундамент','',-1);
