@@ -11,5 +11,7 @@ function design(P,PL){/* P: len, dep, floors, H (высота здания, м),
  var plates=d.plates,mB=d.mB*F;/* связи на каждом этаже */
  var kg=(mCol+mFloors+roof+plates+mB)*1.05;
  var asm=['сетка колонн '+d.ba.toFixed(1).replace('.',',')+'×'+d.bb.toFixed(1).replace('.',',')+' м; сталь '+P.steel,'пристрой примыкает к стене ангара; этажей '+F+' (перекрытий между этажами '+(F-1)+', над верхним этажом — кровля), высота этажа '+hf.toFixed(1).replace('.',',')+' м, полезная нагрузка на перекрытие '+((P.load||200)/100).toFixed(1).replace('.',',')+' кПа; колонны сквозные на всю высоту, связи и диски перекрытий обязательны','кровля односкатная лёгкая (0,9 кПа + снег '+(P.snow||1.5)+' кПа): масса кровельных балок и прогонов — оценка 70 % массы этажа, не подбор','примыкание к каркасу ангара, фундаменты, лестницы и ограждения не рассчитаны; снеговой мешок у стены ангара учтён в калькуляторе отдельно, здесь не проверен'];
- return {d:d,F:F,hf:hf,N:N,col:best,mCol:mCol,mFloors:mFloors,roof:roof,plates:plates,mB:mB,kg:kg,assumptions:asm}}
+ var lowClear=(hf*1000-(P.dep+1.6)*1000*Math.tan(5*Math.PI/180)-d.main.s.h_mm-170);
+ asm.unshift('высота в свету верхнего этажа у низкого края кровли ≈ '+(lowClear/1000).toFixed(1).replace('.',',')+' м'+(lowClear<2200?' — МАЛО (меньше 2,2 м): увеличьте высоту пристроя':''));
+ return {d:d,F:F,lowClear:lowClear,hf:hf,N:N,col:best,mCol:mCol,mFloors:mFloors,roof:roof,plates:plates,mB:mB,kg:kg,assumptions:asm}}
 root.RSKAnnex={design:design}})(typeof window!=='undefined'?window:this);

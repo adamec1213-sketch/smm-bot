@@ -16,20 +16,20 @@ function section(c,d,a){/* a: RSKAnnex.design result; d: mezz design; c: {floors
  var bh=d.main.s.h_mm,sh=d.sec.s.h_mm,cl=a.col?a.col.s.profile:'';
  s+=T(50,34,'Разрез 1–1 (поперёк пристроя), масштаб 1:100',{sz:3.2});
  /* стена ангара */
- s+=R(X(-600),Y(Ht+1500),600*ks,(Ht+1500)*ks,0.4)+T(X(-300),Y(Ht+1500)-1.5,'стена ангара',{a:'middle',sz:2.5});
+ var Wh=c.hall?c.hall*1000:Ht+1500;s+=R(X(-600),Y(Wh),600*ks,Wh*ks,0.4)+T(X(-300),Y(Wh)-1.5,'стена ангара (карниз +'+fm(Wh/1000,1)+')',{a:'middle',sz:2.5});
  var xs=[];for(var i=0;i<=d.nb;i++)xs.push(i*d.bb*1000);
  s+=L(X(-1200),Y(0),X(Bd+1500),Y(0),0.5);
  /* колонны сквозные */
  var slope=Math.tan(5*Math.PI/180),roofY=function(x){return Ht-x*slope+0};
  xs.forEach(function(x){s+=R(X(x)-95*ks*1.0,Y(roofY(x)-bh-170),190*ks,(roofY(x)-bh-170)*ks,0.3)+R(X(x)-200*ks,Y(0),400*ks,16*ks,0.3,'#000')});
  /* перекрытия: Б1 (сечение в разрезе вдоль Б2 пролёта) и настил */
- for(var f=1;f<=F;f++){var yl=f*hf;if(f===F)continue;s+=R(X(0),Y(yl),Bd*ks,140*ks,0.3,'#ddd');s+=R(X(0),Y(yl-bh),Bd*ks,bh*ks,0.35);s+=T(X(Bd)+2,Y(yl),'+'+fm(yl/1000,3)+' (верх пола '+f+' эт.)',{sz:2.5})}
+ for(var f=1;f<=F;f++){var yl=f*hf;if(f===F)continue;s+=R(X(0),Y(yl),Bd*ks,140*ks,0.3,'#ddd');s+=R(X(0),Y(yl-140),Bd*ks,sh*ks,0.35);s+=T(X(Bd)+2,Y(yl),'+'+fm(yl/1000,3)+' (пол '+(f+1)+' этажа)',{sz:2.5})}
  /* кровля: односкатная, падает от стены ангара */
- var r0=roofY(0),r1=roofY(Bd);s+=L(X(0),Y(r0),X(Bd),Y(r1),0.8)+L(X(0),Y(r0-bh-170),X(Bd),Y(r1-bh-170),0.5)+T(X(Bd/2),Y(roofY(Bd/2))-3,'кровля односкатная, уклон 5° от стены ангара',{a:'middle',sz:2.5});
+ var r0=roofY(0),r1=roofY(Bd);s+=L(X(0),Y(r0),X(Bd),Y(r1),0.8)+L(X(0),Y(r0-bh-170),X(Bd),Y(r1-bh-170),0.5)+T(X(Bd/2),Y(roofY(Bd/2))-3,'кровля односкатная, уклон 5° от стены ангара',{a:'middle',sz:2.5})+T(X(Bd)+2,Y(r1-bh-170),'+'+fm((r1-bh-170)/1000,2)+' (низ ригеля у низкого края)',{sz:2.5});
  /* связи в первом пролёте */
  for(var f2=0;f2<F;f2++){var ya=f2*hf,yb2=(f2+1)*hf-(f2+1===F?(r0-Ht)+bh+170+((roofY(d.bb*1000)-Ht)):bh+140);s+=L(X(xs[0])+3,Y(ya+30),X(xs[1])-3,Y(Math.min(yb2,(f2+1)*hf-bh-140)),0.25)+L(X(xs[0])+3,Y(Math.min(yb2,(f2+1)*hf-bh-140)),X(xs[1])-3,Y(ya+30),0.25)}
  s+=dV(Y(Ht),Y(0),X(Bd)+78,'+'+fm(Ht/1000,3));
  for(var j=0;j<d.nb;j++)s+=dH(X(xs[j]),X(xs[j+1]),Y(0)+8,String(Math.round(d.bb*1000)));
- s+=T(X(Bd/2),Y(0)+16,'К1 '+cl+' сквозные на всю высоту, этаж '+fm(hf/1000,2)+' м; перекрытия — настил Н60 по Б1/Б2; связи в плоскости первого пролёта на каждом этаже',{a:'middle',sz:2.5});
+ s+=para(50,Y(0)+16,'К1 '+cl+' сквозные на всю высоту, этаж '+fm(hf/1000,2)+' м; перекрытия — настил Н60 по Б1/Б2; связи в плоскости первого пролёта на каждом этаже',100,2.5);
  return s}
 root.RSKAnnexSheets={section:section}})(typeof window!=='undefined'?window:this);

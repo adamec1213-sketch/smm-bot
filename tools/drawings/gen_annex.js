@@ -5,7 +5,7 @@ const PL=require('/mnt/project-files/raschet-angarov/modul/profiles-list.json');
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1600,height:1131}});const er=[];p.on('pageerror',e=>er.push(e.message));
 await p.setContent('<body></body>');for(const f of ['base.js','mezz.js','annex.js','mezzsheets.js','annexsheets.js'])await p.addScriptTag({content:fs.readFileSync(f,'utf8')});
 const svgs=await p.evaluate(a=>{const P=a.p,r=RSKAnnex.design(P,a.PL);if(r.error)throw new Error(r.error);const F=r.F,d=Object.assign({},r.d,{nm:r.d.nm*(F-1),ns:r.d.ns*(F-1),mM:r.d.mM*(F-1),mS:r.d.mS*(F-1),nbr:8*F,npl:r.d.ncol*2,col:r.col,colL:P.H*1000,mC:r.mCol,plates:r.plates,mB:r.mB,steelKg:r.kg,Hm:P.H,assumptions:r.assumptions,extraRows:[['Кровля (оценка 70 % массы этажа)','—','—','—',String(Math.round(r.roof))]]});
- const c={area:P.len*P.dep,load:P.load,steel:P.steel.replace('S','С'),title:'Пристрой',floors:F,noSection:true,doc:'РСК-КМ-П-'+P.length+'x'+P.span,total:2,stage:'Э',eave:P.H,H:P.H,dev:'',date:''};const s=RSKMezzSheets.sheet(c,d);
+ const c={area:P.len*P.dep,load:P.load,steel:P.steel.replace('S','С'),title:'Пристрой',floors:F,noSection:true,doc:'РСК-КМ-П-'+P.length+'x'+P.span,total:2,stage:'Э',eave:P.H,H:P.H,hall:P.eave,dev:'',date:''};const s=RSKMezzSheets.sheet(c,d);
  const sec=RSKAnnexSheets.section(c,r.d,r);
  return [RSKKM.frame(c,1,'Пристрой. План типового этажа',s.body),RSKKM.frame(c,2,'Пристрой. Разрез',sec+s.body2.replace(/<text[^>]*>Разрез 1–1 \(по оси А[^<]*<\/text>/,''))]},{p:params,PL});
 fs.mkdirSync('o_'+tag,{recursive:true});
