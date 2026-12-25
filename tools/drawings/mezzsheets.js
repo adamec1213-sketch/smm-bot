@@ -12,9 +12,9 @@ function fm(v,d){return (+v).toFixed(d||0).replace('.',',')}
 function wrap(t,n){var w=t.split(' '),l='',o=[];w.forEach(function(x){if((l+' '+x).length>n){o.push(l);l=x}else l=l?l+' '+x:x});if(l)o.push(l);return o}
 function para(x,y,t,n,sz){return wrap(t,n).map(function(l,i){return T(x,y+i*3.5,l,{sz:sz||2.5})}).join('')}
 function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*1000,k=(function(w){var l=[0.01,0.0067,0.005,0.004,0.0033,0.0025,0.002];for(var i=0;i<l.length;i++)if(l[i]<=w)return l[i];return 0.002})(Math.min(0.01,330/Bm,80/Lm)),x0=45,y0=45,X=function(v){return x0+v*k},Y=function(v){return y0+v*k},s='';
- s+=T(220,24,'Антресоль. Схема балок и колонн (площадь '+fm(c.area,0)+' м², полезная нагрузка '+fm(c.load,0)+' кг/м²)',{a:'middle',sz:4})+T(220,29,'План, масштаб 1:'+([100,150,200,250,300,400,500].filter(function(v){return Math.abs(v-1/k)<v*0.1})[0]||Math.round(1/k))+'. Балки Б1 — главные, Б2 — второстепенные, К1 — колонны',{a:'middle',sz:2.8});
+ s+=T(220,24,(c.title||'Антресоль')+'. Схема балок и колонн (площадь '+fm(c.area,0)+' м², полезная нагрузка '+fm(c.load,0)+' кг/м²)',{a:'middle',sz:4})+T(220,29,'План, масштаб 1:'+([100,150,200,250,300,400,500].filter(function(v){return Math.abs(v-1/k)<v*0.1})[0]||Math.round(1/k))+'. Балки Б1 — главные, Б2 — второстепенные, К1 — колонны',{a:'middle',sz:2.8});
  var i,j;
- s+=L(X(-800),Y(-500),X(Bm+800),Y(-500),0.3,'6 1.5 1.5 1.5')+L(X(-800),Y(-500),X(-800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+L(X(Bm+800),Y(-500),X(Bm+800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+T(X(Bm/2),Y(-500)-9,'торцевая стена ангара; по бокам — колонны рам (отступ 800 мм)',{a:'middle',sz:2.5});
+ if(c.title==='Пристрой'){s+=L(X(-450),Y(-300),X(-450),Y(Lm+300),1.6)+T(X(-450)-2,Y(Lm/2),'стена ангара',{a:'middle',sz:2.5,rot:-90})}else{s+=L(X(-800),Y(-500),X(Bm+800),Y(-500),0.3,'6 1.5 1.5 1.5')+L(X(-800),Y(-500),X(-800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+L(X(Bm+800),Y(-500),X(Bm+800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+T(X(Bm/2),Y(-500)-9,'торцевая стена ангара; по бокам — колонны рам (отступ 800 мм)',{a:'middle',sz:2.5});}
  /* второстепенные */
  for(i=0;i<d.nb;i++)for(j=0;j<d.na;j++){var n=d.nint;for(var q=1;q<=n;q++){var y=(j+q/(n+1))*d.ba*1000;s+=L(X(i*d.bb*1000),Y(y),X((i+1)*d.bb*1000),Y(y),0.35)}}
  for(i=0;i<d.nb;i++)for(j=0;j<=d.na;j++)s+=L(X(i*d.bb*1000),Y(j*d.ba*1000),X((i+1)*d.bb*1000),Y(j*d.ba*1000),0.35);
@@ -31,10 +31,11 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
  for(i=0;i<d.nb;i++)s+=dH(X(i*d.bb*1000),X((i+1)*d.bb*1000),Y(Lm)+8,String(Math.round(d.bb*1000)));
  for(j=0;j<d.na;j++)s+=dV(Y(j*d.ba*1000),Y((j+1)*d.ba*1000),X(Bm)+8,String(Math.round(d.ba*1000)));
  s+=dH(X(0),X(Bm),Y(Lm)+15,String(Math.round(Bm)));
- s+=T(X(Bm/2),Y(Lm)+19,'Б2 — по осям колонн и шаг '+fm(d.ba*1000/(d.nint+1),0)+' мм. СВ (штриховые линии) — вертикальные крестовые связи ∟100×8 в плоскостях 4 панелей, показаны со смещением от оси: А и В между осями 1–2, 1 и последняя между А–Б',{a:'middle',sz:2.5})+T(X(0)+3,Y(d.ba*500)-2,'Б1 '+d.main.s.profile+'  К1 '+d.col.s.profile,{sz:2.5})+T(X(d.bb*1000)+3,Y(d.ba*1000*0.5)+8,'Б2 '+d.sec.s.profile,{sz:2.5})+L(X(-2700),Y(0),X(-1500),Y(0),1.0)+L(X(Bm+1800),Y(0),X(Bm+3000),Y(0),1.0)+'<polygon points="'+f(X(-2100))+','+f(Y(0)+4)+' '+f(X(-2100)-1.4)+','+f(Y(0)+1.5)+' '+f(X(-2100)+1.4)+','+f(Y(0)+1.5)+'" fill="#000"/>'+'<polygon points="'+f(X(Bm+2400))+','+f(Y(0)+4)+' '+f(X(Bm+2400)-1.4)+','+f(Y(0)+1.5)+' '+f(X(Bm+2400)+1.4)+','+f(Y(0)+1.5)+'" fill="#000"/>'+T(X(-2100),Y(0)-2,'1',{a:'middle',sz:3})+T(X(Bm+2400),Y(0)-2,'1',{a:'middle',sz:3});
+ s+=para(25,Y(Lm)+24,(c.title==='Пристрой'?'Типовой этаж: ':'')+'Б2 — по осям колонн и шаг '+fm(d.ba*1000/(d.nint+1),0)+' мм. СВ (штриховые линии) — вертикальные крестовые связи ∟100×8 в плоскостях 4 панелей, показаны со смещением от оси: А и В между осями 1–2, 1 и последняя между А–Б',110,2.5)+T(X(0)+3,Y(d.ba*500)-2,'Б1 '+d.main.s.profile+'  К1 '+d.col.s.profile,{sz:2.5})+T(X(d.bb*1000)+3,Y(d.ba*1000*0.5)+8,'Б2 '+d.sec.s.profile,{sz:2.5})+L(X(-2700),Y(0),X(-1500),Y(0),1.0)+L(X(Bm+1800),Y(0),X(Bm+3000),Y(0),1.0)+'<polygon points="'+f(X(-2100))+','+f(Y(0)+4)+' '+f(X(-2100)-1.4)+','+f(Y(0)+1.5)+' '+f(X(-2100)+1.4)+','+f(Y(0)+1.5)+'" fill="#000"/>'+'<polygon points="'+f(X(Bm+2400))+','+f(Y(0)+4)+' '+f(X(Bm+2400)-1.4)+','+f(Y(0)+1.5)+' '+f(X(Bm+2400)+1.4)+','+f(Y(0)+1.5)+'" fill="#000"/>'+T(X(-2100),Y(0)-2,'1',{a:'middle',sz:3})+T(X(Bm+2400),Y(0)-2,'1',{a:'middle',sz:3});
  /* разрез 1–1 */
  var s2='',yb=105,Hm=d.Hm*1000,ks=0.0067,Xs=function(v){return 50+v*ks},Ys=function(v){return yb-v*ks};
  s2+=T(50,yb-Hm*ks-14,'Разрез 1–1 (по оси А), масштаб 1:150',{sz:3.2});
+ var s2save=s2;s2='';
  var n2=d.nb,lw=d.bb*1000,Ls=Bm,bh0=d.main.s.h_mm,cl=d.colL;
  s2+=L(Xs(-800),Ys(0),Xs(Ls+800),Ys(0),0.5);
  for(j=0;j<=n2;j++){var xx=Xs(j*lw);s2+=R(xx-1.5,Ys(cl+16),3,(cl+16)*ks,0.3)+R(xx-4,Ys(0),8,1.6,0.3,'#000')+R(xx-3,Ys(cl+16),6,1.2,0.3,'#000')}
@@ -44,6 +45,7 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
  s2+=dV(Ys(Hm),Ys(0),Xs(Ls+800)+6,String(Math.round(Hm)))+dV(Ys(cl),Ys(0),Xs(Ls+800)+14,'К1 '+Math.round(cl));
  s2+=T(Xs(lw/2),Ys(cl/2)+8,'связь',{a:'middle',sz:2.5});
  s2+=para(50,yb+9,'Настил — профлист Н60 с бетоном по Б2 (бетон над гофрой 80 мм), пол +'+fm(d.Hm,3)+'. Колонны К1 стоят на плите t16 (утоплена в пол) с анкерами; горизонтальную устойчивость обеспечивают вертикальные связи (показаны), без них колонны не проходят. Просвет под Б1 ≈ '+fm((cl-0)/1000,2)+' м. Высота ангара по карнизу '+fm(c.eave,1)+' м: до карниза над антресолью '+fm(c.eave-d.Hm,1)+' м (минус высота ригеля и прогонов).',90);
+ if(c.noSection)s2=s2save;
  /* узел */
  var nx=250,ny=yb+48,kk=0.1;
  s2+=T(nx-10,yb-Hm*ks-14,'Узел А. Опирание балки Б1 на колонну К1 (1:10)',{sz:3.2});
@@ -55,10 +57,10 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
  s2+=L(cx,top-1.6,cx,top,0.3)+T(cx+24,top-hb/2-1.6,'Б1 '+bs.profile,{sz:2.5})+T(cx+24,top-2.5,'оголовок t12 300×300',{sz:2.5})+T(cx+24,top+22,'К1 '+cs.profile,{sz:2.5});
  s2+=para(nx-10,ny+10,'Балка Б1 опирается на оголовок колонны (t12; 4 болта М16 через полки, число и швы — по расчёту); Б2 крепятся к стенке Б1 на уголках, на средней колонне Б1 стыкуются на оголовке. Эскиз, не рассчитан.',50);
  /* спецификация */
- var tx=25,ty=Y(Lm)+24,rows=[['Марка','Профиль, сталь','Длина, мм','Шт.','Масса, кг'],['Б1 (главная)',d.main.s.profile+', '+c.steel,String(Math.round(d.ba*1000)),String(d.nm),fm(d.mM,0)],['Б2 (второстепенная)',d.sec.s.profile+', '+c.steel,String(Math.round(d.bb*1000)),String(d.ns),fm(d.mS,0)],['К1 (колонна)',d.col.s.profile+', '+c.steel,String(Math.round(d.colL)),String(d.ncol),fm(d.mC,0)],['Пластины баз и оголовков','—','—',String(d.ncol*2),fm(d.plates,0)],['Связи вертикальные','∟100×8, '+c.steel,'~7000','8',fm(d.mB,0)],['Итого (+5 % метизы, швы)','','','',fm(d.steelKg,0)]];
+ var tx=25,ty=Y(Lm)+36,rows=[['Марка','Профиль, сталь','Длина, мм','Шт.','Масса, кг'],['Б1 (главная)',d.main.s.profile+', '+c.steel,String(Math.round(d.ba*1000)),String(d.nm),fm(d.mM,0)],['Б2 (второстепенная)',d.sec.s.profile+', '+c.steel,String(Math.round(d.bb*1000)),String(d.ns),fm(d.mS,0)],['К1 (колонна)',d.col.s.profile+', '+c.steel,String(Math.round(d.colL)),String(d.ncol),fm(d.mC,0)],['Пластины баз и оголовков','—','—',String(d.ncol*2),fm(d.plates,0)],['Связи вертикальные','∟100×8, '+c.steel,'~7000','8',fm(d.mB,0)],['Итого (+5 % метизы, швы)','','','',fm(d.steelKg,0)]];
 
  var cw=[0,62,100,128,142];rows.forEach(function(r,ri){r.forEach(function(t,ci){s+=T(tx+cw[ci]+1,ty+3.4,t,{sz:2.5})});s+=L(tx,ty+4.6,tx+175,ty+4.6,ri==0||ri==rows.length-2?0.4:0.15);ty+=4.6});
  s+=L(tx,ty,tx+175,ty,0.4);
- var ay=ty+8;d.assumptions.concat(['Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м², в калькуляторе грубо '+fm(10+0.04*c.load,0)+' кг/м² (сталь только балок и колонн, без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
+ var ay=ty+8;d.assumptions.concat([c.title==='Пристрой'?'Масса стали по расчёту '+fm(d.steelKg/(c.area*(c.floors||1)),0)+' кг на м² всех этажей; в калькуляторе пристрой считается грубо '+fm(30+6*c.load/100,0)+' кг/м² этажей, без кровли.':'Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м², в калькуляторе грубо '+fm(10+0.04*c.load,0)+' кг/м² (сталь только балок и колонн, без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
  return {body:s,body2:s2,rows:rows}}
 root.RSKMezzSheets={sheet:sheet}})(typeof window!=='undefined'?window:this);
