@@ -126,14 +126,14 @@ function bar(x,y,len,k,h,mk,dims){var s=R(x,y,len*k,h,'#fff',0.45),i;
 function sheet4(c){var m=others(c),s='';
  s+=T(25,24,'Прочие отправочные марки',{sz:4.2});
  s+=T(25,30,'Длины и количества — из спецификации КМ (лист 8). Профили — по ГОСТ (двутавры, трубы, гнутые); швы Kf не менее 6 мм.',{sz:2.8});
- var y=40,maxL=Math.max.apply(null,m.map(function(a){return a.len}));var k=Math.min(0.012,260/maxL);
- m.forEach(function(a){
-  s+=T(25,y,a.mark+' — '+a.name+', '+a.prof+', '+num(a.n)+' шт.',{sz:3.2});
-  var x=40,h=6;s+=bar(x,y+4,a.len,k,h,a.mark,[60,a.len-60]);
+ var maxL=Math.max.apply(null,m.map(function(a){return a.len}));var k=Math.min(0.012,120/maxL),per=Math.ceil(m.length/2);
+ m.forEach(function(a,i){var col=i<per?0:1,y=40+(i%per)*30,X0=col?215:25;
+  s+=T(X0,y,a.mark+' — '+a.name+', '+a.prof+', '+num(a.n)+' шт.',{sz:3});
+  var x=X0+15,h=6;s+=bar(x,y+4,a.len,k,h,a.mark,[60,a.len-60]);
   s+=dh(x,x+a.len*k,y+16,'L='+num(a.len),y+10);
   s+=T(x+a.len*k+4,y+9,'масса '+kg(a.mass)+' кг',{sz:2.6});
-  s+=T(40,y+21,a.note,{sz:2.5});
-  y+=27});
+  s+=T(X0+15,y+21,a.note.length>78?a.note.slice(0,78)+'…':a.note,{sz:2.3})});
+ s+=T(25,236,'Масштаб длин условный; сечения и привязки отверстий уточняются при выпуске рабочих чертежей КМД.',{sz:2.6});
  return s}
 function sheet5(c){var r=bolts(c),s='';
  s+=T(220,24,'Ведомость метизов',{a:'middle',sz:4.2});
