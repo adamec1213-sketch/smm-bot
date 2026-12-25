@@ -738,12 +738,12 @@ function marks(c){prep(c);var col=find(c,/^Колонна/),raf=find(c,/Полу
  var K={mark:'К1',name:'Колонна',n:nK,len:pn(col[3]),prof:c.col,parts:[
   ['1','Колонна '+c.col.name+' '+String(col[2]).split(' ')[1],'L='+col[3],1,per(col,nK)],
   ['2','Плита базы t'+th(bp)+' '+String(bp[2]).replace(/^t\d+ /,''),sz(bp).join('×'),1,per(bp,pn(bp[4]))],
-  ['3','Фланец карниза t'+th(fe),sz(fe).join('×'),1,per(fe,pn(fe[4]))],
+  ['3','Фланец карниза t'+th(fe)+' С345',sz(fe).join('×'),1,per(fe,pn(fe[4]))],
   ['4','Ребро жёсткости t10, С255',String(rb[3]),pn(rb[4])/nK,per(rb,pn(rb[4]))]]};
  var Rm={mark:'Р1',name:'Полуригель',n:nR,len:pn(raf[3]),prof:c.raf,parts:[
   ['1','Полуригель '+c.raf.name+' '+String(raf[2]).split(' ')[1],'L='+raf[3],1,per(raf,nR)],
-  ['2','Фланец карниза t'+th(fe),sz(fe).join('×'),1,per(fe,pn(fe[4]))],
-  ['3','Фланец конька t'+th(fr),sz(fr).join('×'),1,per(fr,pn(fr[4]))],
+  ['2','Фланец карниза t'+th(fe)+' С345',sz(fe).join('×'),1,per(fe,pn(fe[4]))],
+  ['3','Фланец конька t'+th(fr)+' С345',sz(fr).join('×'),1,per(fr,pn(fr[4]))],
   ['4','Вута t8, С255','см. КМ-6',1,per(vt,pn(vt[4]))]]};
  [K,Rm].forEach(function(m){m.mass=m.parts.reduce(function(a,p){return a+p[3]*p[4]},0);var p=m.prof;m.paint=((2*p.h+4*p.b-2*p.tw)/1000*m.len/1000)+0.3});
  return [K,Rm]}
@@ -753,7 +753,7 @@ function table(x,y,cols,rows,ws,rh){var s='',W=ws.reduce(function(a,b){return a+
 function vedomost(c){var m=marks(c),s='';
  s+=T(220,24,'Ведомость отправочных марок',{a:'middle',sz:4.2});
  var rows=[['Марка','Наименование','Профиль','Длина, мм','Кол-во, шт.','Масса марки, кг','Масса всего, кг','Площадь окраски, м²']];
- m.forEach(function(k){rows.push([k.mark,k.name,k.prof.name+' ГОСТ 35087',num(k.len),num(k.n),kg(k.mass),kg(k.mass*k.n),String(Math.round(k.paint*k.n))])});
+ m.forEach(function(k){rows.push([k.mark,k.name,k.prof.name+' ГОСТ 35087-2024',num(k.len),num(k.n),kg(k.mass),kg(k.mass*k.n),String(Math.round(k.paint*k.n))])});
  var tot=m.reduce(function(a,k){return a+k.mass*k.n},0),tp=m.reduce(function(a,k){return a+k.paint*k.n},0);
  rows.push(['','Итого по маркам К1, Р1','','','','',kg(tot),String(Math.round(tp))]);
  s+=table(25,34,0,rows,[18,45,38,28,26,36,36,40],7);
@@ -772,7 +772,7 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
  var topY=y0,botY=y0+H,tpE=c.tpE,tpR=c.tpR,vs=c.slope?0:0;
  var rightTop=Lm,rightBot=Lm-dl;
  var pts=[[X(0),topY],[X(rightTop),topY],[X(rightBot),botY],[X(which===0?0:rt),botY]];
- s+=PG(pts,'#fff',0.7)+L(X(which===0?0:0),topY+p.tf*sc,X(rightTop)-(p.tf*sc)*(dl/H),topY+p.tf*sc,0.2)+L(X(which===0?0:rt),botY-p.tf*sc,X(rightBot)+(p.tf*sc)*(dl/H),botY-p.tf*sc,0.2);
+ s+=PG(pts,'#fff',0.7)+L(X(which===0?0:0),topY+p.tf*sc,X(rightTop)-(p.tf*sc)*(dl/p.h),topY+p.tf*sc,0.2)+L(X(which===0?0:rt),botY-p.tf*sc,X(rightBot)+(p.tf*sc)*(dl/p.h),botY-p.tf*sc,0.2);
  /* фланец карниза: пластина вдоль косого реза */
  var nx=-(rightTop-rightBot)*0,tx=(X(rightBot)-X(rightTop)),ty=botY-topY,tl=Math.sqrt(tx*tx+ty*ty),nx2=ty/tl,ny2=-tx/tl,tp=tpE*sc;
  var plate=function(ax,ay,bx,by,th,sgn){return PG([[ax,ay],[bx,by],[bx+sgn*nx2*th*-1,by+sgn*ny2*th*-1],[ax+sgn*nx2*th*-1,ay+sgn*ny2*th*-1]],'#000',0.3)};
@@ -780,18 +780,18 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
  if(which===0){var bpR=find(c,/Плита базы колонны/),pt=pn(String(bpR[2]).replace(/^t(\d+).*/,'$1')),py=pn(String(bpR[3]).split('×')[1]);
   s+=R(X(-pt),y0+H/2-py*sc/2,Math.max(pt*sc,0.8),py*sc,'#000',0.4);
   s+=L(X(0),y0+H/2,X(Lm),y0+H/2,0.15,'9 1.5 1.5 1.5');
-  [Lm-Math.max(dl*0.12,60),Lm-dl*0.88].forEach(function(v){s+=L(X(v),topY+p.tf*sc,X(v),botY-p.tf*sc,0.35)})}
+  var rv1=Lm-dl-14,rv2=rv1-(c.raf.h-2*c.raf.tf);[rv1,rv2].forEach(function(v){s+=L(X(v),topY+p.tf*sc,X(v),botY-p.tf*sc,0.35)})}
  else{s+=L(X(0)-0.01,y0-4,X(0)-0.01,y0+H+4,0.15,'9 1.5 1.5 1.5');
   s+=plate(X(0),topY,X(rt),botY,Math.max(c.tpR*sc,0.8),1);
   /* вута под нижней полкой у карниза */
-  s+=PG([[X(rightBot),botY],[X(rightBot-900),botY],[X(rightBot),botY+Math.max(220*sc,3.5)]],'#fff',0.5)}
+  var ux=(X(rightTop)-X(rightBot)),uy=(topY-botY),ul=Math.sqrt(ux*ux+uy*uy);ux/=ul;uy/=ul;s+=PG([[X(rightBot),botY],[X(rightBot-900),botY],[X(rightBot)-ux*90*sc,botY-uy*90*sc]],'#fff',0.5)}
  var ob=function(px,py,tx,ty,n){return L(px,py,tx,ty,0.18)+C(tx,ty,2.2)+T(tx,ty+0.9,n,{a:'middle',sz:2.6})};
  s+=ob(X(Lm*0.5),topY,X(Lm*0.5)+8,topY-14,'1');
- if(which===0){s+=ob(X(-pt/2),y0+H/2+6,X(-pt)-8,y0-14,'2')+ob(X(Lm-dl*0.5)+1,topY+H*0.5,X(Lm-dl*0.5)+16,botY+16,'3')+ob(X(Lm-dl*0.88),topY+2,X(Lm-dl*0.88)-12,topY-14,'4')}
- else{s+=ob(X(rightBot)+0.5,topY+H*0.5,X(rightBot)+14,botY+16,'2')+ob(X(rt/2),topY+H*0.5,X(0)+14,y0-14,'3')+ob(X(rightBot-450),botY+1.6,X(rightBot-450),botY+16,'4')}
+ if(which===0){s+=ob(X(-pt/2),y0+H/2+6,X(-pt)-8,y0-14,'2')+ob(X(Lm-dl*0.5)+1,topY+H*0.5,X(Lm-dl*0.5)+16,botY+16,'3')+ob(X(Lm-dl-14),topY+2,X(Lm-dl-14)-12,topY-14,'4')}
+ else{s+=ob(X(Lm-dl/2),topY+H*0.5,X(Lm-dl/2)+14,botY+16,'2')+ob(X(rt/2),topY+H*0.5,X(0)+14,y0-14,'3')+ob(X(rightBot-450),botY+1.6,X(rightBot-450),botY+16,'4')}
  /* размеры */
  s+=dh(X(0),X(Lm),botY+26,num(Lm),botY+4)+dv(topY,botY,X(0)-14,num(p.h),X(0)-2);
- s+=T(X(Lm)+4,topY+3,(which===0?'рез карниза: ':'рез карниза: ')+Math.round(phi*180/Math.PI*10)/10+'° к оси (по КМ-6)',{sz:2.4});
+ s+=T(X(Lm)-62,botY+11,(which===0?'рез карниза: ':'рез карниза: ')+String(Math.round(phi*180/Math.PI*10)/10).replace('.',',')+'° к оси (по КМ-6)',{sz:2.4});
  s+=T(X(0),topY-4,which===0?'← низ: база, отм. −0,200':'← конёк (вертикальный стык, скос '+rt+' мм)',{sz:2.4});
  /* сечение */
  s+=T(300,48,'Сечение '+p.name,{sz:3})+sect(320,85,0.1,p)+dh(320-p.b*0.05,320+p.b*0.05,85+p.h*0.05+7,num(p.b),85+p.h*0.05+1)+dv(85-p.h*0.05,85+p.h*0.05,320-p.b*0.05-8,num(p.h),320-p.b*0.05-1)+T(335,85,'tw='+String(p.tw).replace('.',',')+', tf='+String(p.tf).replace('.',','),{sz:2.4});
@@ -801,8 +801,9 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
  rows.push(['','Масса марки','','','',String(Math.round(k.mass*10)/10).replace('.',',')]);
  s+=T(40,170,'Спецификация на отправочный элемент '+k.mark,{sz:3})+table(40,173,0,rows,[12,70,38,14,28,24],6);
  var ty=173+rows.length*6+6;
- s+=T(40,ty,'Площадь окраски марки ≈ '+(Math.round(k.paint*10)/10).toFixed(1).replace('.',',')+' м². Сварка угловыми швами (ГОСТ 5264-80), катеты предварительно Δ8, по расчёту, монтажные соединения — на высокопрочных болтах (КМ-6/КМ-7).',{sz:2.6});
- s+=T(40,ty+4,'Отверстия, болты и швы на виде не показаны; положение рёбер и размеры деталей — по листам КМ. Длина — заготовка по калькулятору (не размер реза): чистовую длину определяет конструктор. ПРЕДВАРИТЕЛЬНО.',{sz:2.6});
+ s+=T(40,ty,'Площадь окраски марки (по периметру профиля, ориентировочно) ≈ '+(Math.round(k.paint*10)/10).toFixed(1).replace('.',',')+' м². Сварка угловыми швами (ГОСТ 5264-80), катеты предварительно Δ8, по расчёту, монтажные соединения — на высокопрочных болтах (КМ-6/КМ-7).',{sz:2.6});
+ s+=T(40,ty+4,'Фланцы на виде показаны условно по длине реза, без выпусков (карниз по 90 мм, конёк по 80 мм с каждой стороны); полная длина — в спецификации, КМ-6, КМ-7.',{sz:2.6});
+ s+=T(40,ty+8,'Отверстия, болты и швы не показаны; положение рёбер и размеры деталей — по листам КМ. '+(which===1?'Масса вуты упрощённо, как в КМ-8. ':'')+'Длина — заготовка по калькулятору (не размер реза): чистовую длину определяет конструктор. ПРЕДВАРИТЕЛЬНО.',{sz:2.6});
  return s}
 root.RSKKMD={vedomost:vedomost,k1:function(c){return markSheet(c,0)},r1:function(c){return markSheet(c,1)}}})(typeof window!=='undefined'?window:this);
 
@@ -878,5 +879,5 @@ function buildKMD(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:3});
  return [RSKKM.frame(c,1,'Ведомость отправочных марок',RSKKMD.vedomost(c)),RSKKM.frame(c,2,'Марка К1',RSKKMD.k1(c)),RSKKM.frame(c,3,'Марка Р1',RSKKMD.r1(c))]}
-root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:function(){return false},/*КМД выключен до перепроверки*/ buildKMD:buildKMD};
+root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
 })(typeof window!=='undefined'?window:this);
