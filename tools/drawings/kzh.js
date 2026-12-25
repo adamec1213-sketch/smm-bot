@@ -1,6 +1,6 @@
 (function(root){'use strict';
 var K=root.RSKKM, f=function(x){return (+x).toFixed(2)};
-var T=K.T,L=K.L,R=K.R,PL=K.PL,dH=K.dH,dV=K.dV,hatch=K.hatch,lead=K.lead,C=K.C,axis=K.axis;
+var T=K.T,L=K.L,R=K.R,PL=K.PL,dH=K.dH,dV=K.dV,hatch=K.hatch,lead=K.lead,C=K.C,axis=K.axis,lvl=K.lvl;
 function slab(c){var z=c.kzh,s='',Lm=z.length*1000,B=z.span*1000;
  var k=(Lm*0.005<=200)?0.005:0.002,x0=45,y0=60,W=Lm*k,H=B*k;
  s+=T(x0,y0-24,'План плиты пола на отм. 0.000',{sz:4.5})+T(x0,y0-19,'Масштаб 1:'+Math.round(1/k),{sz:3});
@@ -34,5 +34,35 @@ function slab(c){var z=c.kzh,s='',Lm=z.length*1000,B=z.span*1000;
  rows.forEach(function(r,i){s+=L(xx,yy,xx+155,yy,{w:i?0.25:0.5})+T(xx+2,yy+4,r[0],{sz:2.8})+T(xx+110,yy+4,r[1],{sz:2.8})+T(xx+153,yy+4,String(r[2]),{a:'end',sz:2.8});yy+=5.6});
  s+=L(xx,yy,xx+155,yy,{w:0.5});
  return s}
-root.RSKKZh={slab:slab};
+var dH=K.dH;function footing(c){var z=c.kzh,s='',n=z.cols,Vf=z.found_m3/n,hf=0.9,a=Math.max(1.0,Math.ceil(Math.sqrt(Vf/hf)*10)/10)*1000,H=hf*1000,k=0.05,x0=45,y0=75;
+ var p1=c.p1,a1=c.a1,P=function(x,y){return [x0+x*k,y0+y*k]};
+ s+=T(x0,y0-30,'Фундамент под колонну Ф1 (план)',{sz:4.5})+T(x0,y0-25,'Масштаб 1:'+Math.round(1/k),{sz:3});
+ var cx=x0+a*k/2,cy=y0+a*k/2;
+ s+=R(x0,y0,a*k,a*k,{w:0.7})+R(cx-p1.x*k/2,cy-p1.y*k/2,p1.x*k,p1.y*k,{w:0.4,d:'3 1.5'});
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){s+=C(cx+q[0]*a1[0]*k,cy+q[1]*a1[1]*k,p1.bolt*k/2,{w:0.4})});
+ s+=axis(cx,y0-6,cx,y0+a*k+6)+axis(x0-6,cy,x0+a*k+6,cy);
+ s+=dH(x0,x0+a*k,y0+a*k+10,String(a),y0+a*k)+dV(y0,y0+a*k,x0-10,String(a),x0);
+ s+=lead(x0+3,y0+3,x0+a*k+14,y0-4,'Ф1, бетон В25 F150 W6','Армирование: нижняя сетка Ø12/200 в обе стороны',1);
+ s+=lead(cx+a1[0]*k,cy+a1[1]*k,x0+a*k+14,cy+a1[1]*k+6,'Анкеры М'+p1.bolt+', 4 шт.','см. лист КМ-5',1);
+ /* разрез */
+ var sx=200,sy=75,w=a*k,h=H*k;s+=T(sx,sy-30,'Разрез 2–2',{sz:4.5})+T(sx,sy-25,'Масштаб 1:'+Math.round(1/k),{sz:3});
+ var top=sy,pl=p1.t*k,gr=3;
+ s+=R(sx,top+pl+gr,w,h,{w:0.7})+hatch(sx,top+pl+gr,w,h,4);
+ s+=R(sx+w/2-p1.x*k/2,top,p1.x*k,pl,{w:0.6})+R(sx+w/2-p1.x*k/2-3,top+pl,p1.x*k+6,gr,{w:0.3,d:'0.6 0.6'});
+ s+=R(sx-10,top+pl+gr+h,w+20,10,{w:0.4})+L(sx-10,top+pl+gr+h+10,sx+w+10,top+pl+gr+h+10,{w:0.6});
+ [-1,1].forEach(function(q){var x=sx+w/2+q*a1[0]*k;s+=R(x-p1.bolt*k/2,top-4,p1.bolt*k,4+pl+gr+800*k-10,{w:0.35})});
+ s+=L(sx+4,top+pl+gr+h-5,sx+w-4,top+pl+gr+h-5,{w:0.5})+L(sx+4,top+pl+gr+h-7.5,sx+w-4,top+pl+gr+h-7.5,{w:0.5});
+ s+=axis(sx+w/2,top-8,sx+w/2,top+pl+gr+h+16);
+ s+=lvl(sx-6,top+pl+gr,'',-1)+T(sx-30,top+pl+gr-1.2,'−0,270',{sz:2.4});
+ s+=dV(top+pl+gr,top+pl+gr+h,sx+w+22,String(Math.round(H)),sx+w+12)+dH(sx,sx+w,top+pl+gr+h+22,String(a),top+pl+gr+h+10);
+ s+=lead(sx+w-3,top+pl+gr+h+5,sx+w+26,top+pl+gr+h+30,'Подготовка бетон В7,5 t100','на уплотнённом основании',1);
+ s+=lead(sx+w/2+6,top+pl+gr+h-5,sx+w+26,top+pl+gr+h-18,'Нижняя арматурная сетка Ø12/200, защитный слой 50','',1);
+ /* ведомость */
+ var yy=190,xx=50;s+=T(xx,yy-4,'Ведомость фундаментов под колонны',{sz:3.6});
+ var rows=[['Позиция','Наименование','Кол-во'],['Ф1','Фундамент '+a+'×'+a+'×'+H+', бетон В25',n+' шт.'],['','Бетон В25, всего',(Vf*n).toFixed(1)+' м³'],['','Подготовка бетон В7,5 t100',(((a+200)/1000)*((a+200)/1000)*0.1*n).toFixed(1)+' м³'],['','Арматура фундаментов (по расчёту калькулятора)',String(z.found_rebar_kg)+' кг']];
+ rows.forEach(function(r,i){s+=L(xx,yy,xx+190,yy,{w:i?0.25:0.5})+T(xx+2,yy+4,r[0],{sz:2.8})+T(xx+22,yy+4,r[1],{sz:2.8})+T(xx+188,yy+4,r[2],{a:'end',sz:2.8});yy+=5.6});
+ s+=L(xx,yy,xx+190,yy,{w:0.5});
+ s+=T(xx,yy+8,'Размеры подошвы и высота — типовые по объёму из расчёта калькулятора; конструктор уточняет по грунтам (инженерно-геологические изыскания).',{sz:2.6});
+ return s}
+root.RSKKZh={slab:slab,footing:footing};
 })(typeof window!=='undefined'?window:this);
