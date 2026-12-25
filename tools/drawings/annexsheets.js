@@ -30,6 +30,6 @@ function section(c,d,a){/* a: RSKAnnex.design result; d: mezz design; c: {floors
  for(var f2=0;f2<F;f2++){var ya=f2*hf,yt0=(f2+1===F)?roofY(xs[0])-bh-170:(f2+1)*hf-140-sh,yt1=(f2+1===F)?roofY(xs[1])-bh-170:yt0;s+=L(X(xs[0])+3,Y(ya+30),X(xs[1])-3,Y(yt1),0.25)+L(X(xs[0])+3,Y(yt0),X(xs[1])-3,Y(ya+30),0.25)}
  s+=dV(Y(Ht),Y(0),X(-1050)-8,'+'+fm(Ht/1000,3));
  for(var j=0;j<d.nb;j++)s+=dH(X(xs[j]),X(xs[j+1]),Y(0)+8,String(Math.round(d.bb*1000)));
- s+=para(50,Y(0)+16,'К1 '+cl+' сквозные на всю высоту, этаж '+fm(hf/1000,2)+' м; перекрытия — настил Н60 по Б1/Б2; связи в плоскости первого пролёта на каждом этаже',100,2.5);
+ s+=para(50,Y(0)+16,'К1 '+cl+' сквозные на всю высоту, этаж '+fm(hf/1000,2)+' м; '+(F>1?'перекрытия — настил Н60 по Б1/Б2; ':'балки покрытия Б1/Б2; ')+' связи в плоскости первого пролёта на каждом этаже',100,2.5);
  return s}
 root.RSKAnnexSheets={section:section}})(typeof window!=='undefined'?window:this);

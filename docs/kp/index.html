@@ -3454,7 +3454,7 @@ function fm(v,d){return (+v).toFixed(d||0).replace('.',',')}
 function wrap(t,n){var w=t.split(' '),l='',o=[];w.forEach(function(x){if((l+' '+x).length>n){o.push(l);l=x}else l=l?l+' '+x:x});if(l)o.push(l);return o}
 function para(x,y,t,n,sz){return wrap(t,n).map(function(l,i){return T(x,y+i*3.5,l,{sz:sz||2.5})}).join('')}
 function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*1000,k=(function(w){var l=[0.01,0.0067,0.005,0.004,0.0033,0.0025,0.002];for(var i=0;i<l.length;i++)if(l[i]<=w)return l[i];return 0.002})(Math.min(0.01,330/Bm,80/Lm)),x0=45,y0=45,X=function(v){return x0+v*k},Y=function(v){return y0+v*k},s='';
- s+=T(220,24,(c.title||'Антресоль')+'. Схема балок и колонн (площадь '+fm(c.area,0)+' м², полезная нагрузка '+fm(c.load,0)+' кг/м²)',{a:'middle',sz:4})+T(220,29,'План, масштаб 1:'+([100,150,200,250,300,400,500].filter(function(v){return Math.abs(v-1/k)<v*0.1})[0]||Math.round(1/k))+'. Балки Б1 — главные, Б2 — второстепенные, К1 — колонны',{a:'middle',sz:2.8});
+ s+=T(220,24,(c.title||'Антресоль')+'. Схема балок и колонн'+(c.title==='Пристрой'&&(c.floors||1)<2?' покрытия':'')+' (площадь '+fm(c.area,0)+' м², полезная нагрузка '+fm(c.load,0)+' кг/м²)',{a:'middle',sz:4})+T(220,29,'План, масштаб 1:'+([100,150,200,250,300,400,500].filter(function(v){return Math.abs(v-1/k)<v*0.1})[0]||Math.round(1/k))+'. Балки Б1 — главные, Б2 — второстепенные, К1 — колонны',{a:'middle',sz:2.8});
  var i,j;
  if(c.title==='Пристрой'){s+=L(X(-450),Y(-300),X(-450),Y(Lm+300),1.6)+T(X(-450)-2,Y(d.ba*500),'стена ангара',{a:'middle',sz:2.5,rot:-90})}else{s+=L(X(-800),Y(-500),X(Bm+800),Y(-500),0.3,'6 1.5 1.5 1.5')+L(X(-800),Y(-500),X(-800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+L(X(Bm+800),Y(-500),X(Bm+800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+T(X(Bm/2),Y(-500)-9,'торцевая стена ангара; по бокам — колонны рам (отступ 800 мм)',{a:'middle',sz:2.5});}
  /* второстепенные */
@@ -3473,7 +3473,7 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
  for(i=0;i<d.nb;i++)s+=dH(X(i*d.bb*1000),X((i+1)*d.bb*1000),Y(Lm)+8,String(Math.round(d.bb*1000)));
  for(j=0;j<d.na;j++)s+=dV(Y(j*d.ba*1000),Y((j+1)*d.ba*1000),X(Bm)+11,String(Math.round(d.ba*1000)));
  s+=dH(X(0),X(Bm),Y(Lm)+15,String(Math.round(Bm)));
- s+=para(25,Y(Lm)+24,(c.title==='Пристрой'?'Типовой этаж: ':'')+'Б2 — по осям колонн и шаг '+fm(d.ba*1000/(d.nint+1),0)+' мм. СВ (штриховые линии) — вертикальные крестовые связи ∟100×8 в плоскостях 4 панелей, показаны со смещением от оси: А и '+String.fromCharCode(1040+d.na)+' между осями 1–2, 1 и '+(d.nb+1)+' между А–Б',110,2.5)+T(X(Bm)+22,Y(Lm*0.4),'Б1 '+d.main.s.profile,{sz:2.5})+T(X(Bm)+22,Y(Lm*0.4)+4,'Б2 '+d.sec.s.profile,{sz:2.5})+T(X(Bm)+22,Y(Lm*0.4)+8,'К1 '+d.col.s.profile,{sz:2.5})+L(x0-21,Y(0),x0-11,Y(0),1.0)+L(X(Bm)+14,Y(0),X(Bm)+24,Y(0),1.0)+'<polygon points="'+f(x0-16)+','+f(Y(0)+4)+' '+f(x0-17.4)+','+f(Y(0)+1.5)+' '+f(x0-14.6)+','+f(Y(0)+1.5)+'" fill="#000"/>'+'<polygon points="'+f(X(Bm)+19)+','+f(Y(0)+4)+' '+f(X(Bm)+17.6)+','+f(Y(0)+1.5)+' '+f(X(Bm)+20.4)+','+f(Y(0)+1.5)+'" fill="#000"/>'+T(x0-16,Y(0)-6.5,'1',{a:'middle',sz:3})+T(X(Bm)+19,Y(0)-6.5,'1',{a:'middle',sz:3});
+ s+=para(25,Y(Lm)+24,(c.title==='Пристрой'?((c.floors||1)>1?'Типовой этаж: ':'Покрытие: '):'')+'Б2 — по осям колонн и шаг '+fm(d.ba*1000/(d.nint+1),0)+' мм. СВ (штриховые линии) — вертикальные крестовые связи ∟100×8 в плоскостях 4 панелей, показаны со смещением от оси: А и '+String.fromCharCode(1040+d.na)+' между осями 1–2, 1 и '+(d.nb+1)+' между А–Б',110,2.5)+T(X(Bm)+22,Y(Lm*0.4),'Б1 '+d.main.s.profile,{sz:2.5})+T(X(Bm)+22,Y(Lm*0.4)+4,'Б2 '+d.sec.s.profile,{sz:2.5})+T(X(Bm)+22,Y(Lm*0.4)+8,'К1 '+d.col.s.profile,{sz:2.5})+L(x0-21,Y(0),x0-11,Y(0),1.0)+L(X(Bm)+14,Y(0),X(Bm)+24,Y(0),1.0)+'<polygon points="'+f(x0-16)+','+f(Y(0)+4)+' '+f(x0-17.4)+','+f(Y(0)+1.5)+' '+f(x0-14.6)+','+f(Y(0)+1.5)+'" fill="#000"/>'+'<polygon points="'+f(X(Bm)+19)+','+f(Y(0)+4)+' '+f(X(Bm)+17.6)+','+f(Y(0)+1.5)+' '+f(X(Bm)+20.4)+','+f(Y(0)+1.5)+'" fill="#000"/>'+T(x0-16,Y(0)-6.5,'1',{a:'middle',sz:3})+T(X(Bm)+19,Y(0)-6.5,'1',{a:'middle',sz:3});
  /* разрез 1–1 */
  var s2='',yb=105,Hm=d.Hm*1000,ks=0.0067,Xs=function(v){return 50+v*ks},Ys=function(v){return yb-v*ks};
  s2+=T(50,yb-Hm*ks-14,'Разрез 1–1 (по оси А), масштаб 1:150',{sz:3.2});
@@ -3502,7 +3502,7 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
   var px=fx2+cs.tf_mm*kk;s2+=R(px,cy-bb2/2-3,1.2,bb2+6,0.4,'#000')+R(px+1.2,cy-bb2/2,30,tfb,0.3,'#fff')+R(px+1.2,cy+bb2/2-tfb,30,tfb,0.3,'#fff')+R(px+1.2,cy-bb2/2,30,bb2,0.3,'none');
   [-1,1].forEach(function(sg){var by2=cy+sg*(bc/2-4);s2+=L(fx2-3,by2,px+6,by2,0.5)+CI(px+6,by2,0.0)});
   s2+=T(px+33,cy,'Б1 '+bs.profile+' (вид сверху: полка и пластина)',{sz:2.5})+T(px+33,cy+5,'пластина t12 на наружной грани полки К1, болты М16 насквозь',{sz:2.2})+T(cx,cy+bc/2+10,'К1 не прерывается на этаже',{a:'middle',sz:2.2});
-  s2+=para(nx-10,ny+34,'Балка Б1 крепится к полке сквозной колонны торцевой пластиной на болтах (число болтов и швы пластины — по расчёту). Б2 — на уголках к стенке Б1, на осях колонн — к стенке колонны. Колонна не разрезается; стыки колонн по высоте — на высоте 1,2 м над перекрытием, не показаны. Эскиз, не рассчитан.',55);
+  s2+=para(nx-10,ny+34,'Балка Б1 крепится к полке сквозной колонны торцевой пластиной на болтах (число болтов и швы пластины — по расчёту). Б2 — на уголках к стенке Б1, на осях колонн — к стенке колонны. Колонна не разрезается; стыки колонн по высоте — на высоте 1,2 м над полом этажа, не показаны. Эскиз, не рассчитан.',55);
  }else{
  s2+=T(nx-10,yb-Hm*ks-14,'Узел А. Опирание балки Б1 на колонну К1 (1:10)',{sz:3.2});
  var cs=d.col.s,bs=d.main.s,cx=nx+25,hc=cs.h_mm*kk,bc=cs.b_mm*kk,tfc=cs.tf_mm*kk,twc=cs.tw_mm*kk,hb=bs.h_mm*kk,bb2=bs.b_mm*kk,tfb=bs.tf_mm*kk,twb=bs.tw_mm*kk,top=ny-40;
@@ -3518,7 +3518,7 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
 
  var cw=[0,62,100,128,142];rows.forEach(function(r,ri){r.forEach(function(t,ci){s+=T(tx+cw[ci]+1,ty+3.4,t,{sz:2.5})});s+=L(tx,ty+4.6,tx+175,ty+4.6,ri==0||ri==rows.length-2?0.4:0.15);ty+=4.6});
  s+=L(tx,ty,tx+175,ty,0.4);
- var ay=ty+8;d.assumptions.concat([c.title==='Пристрой'?'Масса стали по расчёту '+fm(d.steelKg/(c.area*(c.floors||1)),0)+' кг на м² площади всех этажей (с кровлей); сталь кровли — оценка, не подбор.':'Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м² (сталь балок, колонн, связей и плит; без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
+ var ay=ty+8;d.assumptions.concat([c.title==='Пристрой'?'Масса стали по расчёту '+fm(d.steelKg/(c.area*(c.floors||1)),0)+' кг на м² площади этажей (с кровлей); сталь кровли — оценка, не подбор.':'Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м² (сталь балок, колонн, связей и плит; без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
  return {body:s,body2:s2,rows:rows}}
 root.RSKMezzSheets={sheet:sheet}})(typeof window!=='undefined'?window:this);
 
@@ -3615,13 +3615,13 @@ function design(P,PL){/* P: len, dep, floors, H (высота здания, м),
  var F=Math.max(1,P.floors|0),hf=Math.max(2.8,P.H/F),area=P.len*P.dep,d=root.RSKMezz.design({area:area,load:P.load||200,width:P.dep+1.6,length:P.len,eave:P.H*2,steel:P.steel},PL);
  if(d.error)return d;
  /* колонны на всю высоту здания: нагрузка с F этажей и кровли; расчётная длина этажа hf при связях и дисках перекрытий */
- var Ry=d.Ry,N=d.N*(F-1)+1.2*0.9*d.ba*d.bb+1.4*(P.snow||1.5)*d.ba*d.bb,best=null;
+ var lv=F>1?F-1:1,Ry=d.Ry,N=d.N*lv+1.2*0.9*d.ba*d.bb+1.4*(P.snow||1.5)*d.ba*d.bb,best=null;
  PL.filter(function(p){return /К\d+$/.test(p.profile)||/Ш\d$/.test(p.profile)}).sort(function(a,b){return a.kg_m-b.kg_m}).some(function(s){var A=s.A_cm2*100,ix=Math.sqrt(s.Ix_cm4*1e4/A),Iy=2*s.tf_mm*Math.pow(s.b_mm,3)/12+(s.h_mm-2*s.tf_mm)*Math.pow(s.tw_mm,3)/12,iy=Math.sqrt(Iy/A),lam=Math.max(hf*1000/ix,hf*1000/iy);if(lam>150)return false;
    var lb=lam*Math.sqrt(Ry/206000),dd=9.87*(1-0.04+0.09*lb)+lb*lb,phi=lb<=0.4?1:Math.min(1,0.5*(dd-Math.sqrt(Math.max(dd*dd-39.48*lb*lb,0)))/(lb*lb)),u=N*1000*1.05/(phi*A*Ry);if(u<=0.9){best={s:s,u:u,lam:lam};return true}return false});
- var mCol=best?best.s.kg_m*P.H*d.ncol:0,mFloors=(d.mM+d.mS)*(F-1),roof=(d.mM+d.mS)*0.7;/* кровля: прогоны и балки, ориентировочно 70 % массы этажа */
+ var mCol=best?best.s.kg_m*P.H*d.ncol:0,mFloors=(d.mM+d.mS)*lv,roof=F>1?(d.mM+d.mS)*0.7:0;/* кровля: прогоны и балки, ориентировочно 70 % массы этажа */
  var plates=d.plates,mB=d.mB*F;/* связи на каждом этаже */
  var kg=(mCol+mFloors+roof+plates+mB)*1.05;
- var asm=['сетка колонн '+d.ba.toFixed(1).replace('.',',')+'×'+d.bb.toFixed(1).replace('.',',')+' м; сталь '+P.steel,'пристрой примыкает к стене ангара; этажей '+F+' (перекрытий между этажами '+(F-1)+', над верхним этажом — кровля), высота этажа '+hf.toFixed(1).replace('.',',')+' м, полезная нагрузка на перекрытие '+((P.load||200)/100).toFixed(1).replace('.',',')+' кПа; колонны сквозные на всю высоту, связи и диски перекрытий обязательны','кровля односкатная лёгкая (0,9 кПа + снег '+(P.snow||1.5)+' кПа): масса кровельных балок и прогонов — оценка 70 % массы этажа, не подбор','примыкание к каркасу ангара, фундаменты, лестницы и ограждения не рассчитаны; снеговой мешок у стены ангара учтён в калькуляторе отдельно, здесь не проверен'];
+ var asm=['сетка колонн '+d.ba.toFixed(1).replace('.',',')+'×'+d.bb.toFixed(1).replace('.',',')+' м; сталь '+P.steel,F>1?'пристрой примыкает к стене ангара; этажей '+F+' (перекрытий между этажами '+(F-1)+', над верхним этажом — кровля), высота этажа '+hf.toFixed(1).replace('.',',')+' м, полезная нагрузка на перекрытие '+((P.load||200)/100).toFixed(1).replace('.',',')+' кПа; колонны сквозные на всю высоту, связи и диски перекрытий обязательны':'пристрой примыкает к стене ангара; один этаж, высота '+hf.toFixed(1).replace('.',',')+' м; балки покрытия приняты по нагрузке перекрытия '+((P.load||200)/100).toFixed(1).replace('.',',')+' кПа (с запасом, подбор по кровельной нагрузке не выполнялся); связи обязательны',F>1?'кровля односкатная лёгкая (0,9 кПа + снег '+(P.snow||1.5)+' кПа): масса кровельных балок и прогонов — оценка 70 % массы этажа, не подбор':'кровля односкатная лёгкая (0,9 кПа + снег '+(P.snow||1.5).toString().replace('.',',')+' кПа): прогоны по балкам покрытия в массу не включены','примыкание к каркасу ангара, фундаменты, лестницы и ограждения не рассчитаны; снеговой мешок у стены ангара учтён в калькуляторе отдельно, здесь не проверен'];
  var lowClear=(hf*1000-P.dep*1000*Math.tan(5*Math.PI/180)-d.main.s.h_mm-170);
  asm.unshift('высота в свету верхнего этажа у низкого края кровли ≈ '+(lowClear/1000).toFixed(2).replace('.',',')+' м'+(lowClear<2200?' — МАЛО (меньше 2,2 м): увеличьте высоту пристроя':''));
  return {d:d,F:F,lowClear:lowClear,hf:hf,N:N,col:best,mCol:mCol,mFloors:mFloors,roof:roof,plates:plates,mB:mB,kg:kg,assumptions:asm}}
@@ -3659,7 +3659,7 @@ function section(c,d,a){/* a: RSKAnnex.design result; d: mezz design; c: {floors
  for(var f2=0;f2<F;f2++){var ya=f2*hf,yt0=(f2+1===F)?roofY(xs[0])-bh-170:(f2+1)*hf-140-sh,yt1=(f2+1===F)?roofY(xs[1])-bh-170:yt0;s+=L(X(xs[0])+3,Y(ya+30),X(xs[1])-3,Y(yt1),0.25)+L(X(xs[0])+3,Y(yt0),X(xs[1])-3,Y(ya+30),0.25)}
  s+=dV(Y(Ht),Y(0),X(-1050)-8,'+'+fm(Ht/1000,3));
  for(var j=0;j<d.nb;j++)s+=dH(X(xs[j]),X(xs[j+1]),Y(0)+8,String(Math.round(d.bb*1000)));
- s+=para(50,Y(0)+16,'К1 '+cl+' сквозные на всю высоту, этаж '+fm(hf/1000,2)+' м; перекрытия — настил Н60 по Б1/Б2; связи в плоскости первого пролёта на каждом этаже',100,2.5);
+ s+=para(50,Y(0)+16,'К1 '+cl+' сквозные на всю высоту, этаж '+fm(hf/1000,2)+' м; '+(F>1?'перекрытия — настил Н60 по Б1/Б2; ':'балки покрытия Б1/Б2; ')+' связи в плоскости первого пролёта на каждом этаже',100,2.5);
  return s}
 root.RSKAnnexSheets={section:section}})(typeof window!=='undefined'?window:this);
 
@@ -3681,11 +3681,11 @@ function okCrane(D){try{var s=D.s;if(!s.crane||s.crane==='none'||!root.RSKCrane|
 function buildCrane(D){var s=D.s,p=gp(D),km=D.calc.raw&&D.calc.raw.column_profile,col=PL.filter(function(q){return q.profile===km})[0]||{h_mm:500,b_mm:300},P={Q:s.craneT,width:s.W,step:D.f.step,length:s.L,eave:s.H,steel:p.steel},d=RSKCrane.design(P,PL);
  var c={slope:p.slope,step:P.step,span:p.span,length:p.length,eave:p.eave,steel:p.steel.replace('S','С'),col:col,doc:'РСК-КМ-К-'+p.length+'x'+p.span,total:1,stage:'Э',dev:'',date:''};
  return [RSKKM.frame(c,1,'Подкрановые пути',RSKCraneSheets.sheet(c,d).body)]}
-function okAnnex(D){try{var s=D.s;if(!s.ext||s.extShape||!root.RSKAnnex||!root.RSKAnnexSheets||s.extL>30||s.extD>12)return false;var a=annexFl(s),d=RSKAnnex.design({len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:D.f.snow,steel:D.f.steel},PL);return !d.error&&!!d.col&&a.F>=2}catch(e){return false}}
+function okAnnex(D){try{var s=D.s;if(!s.ext||s.extShape||!root.RSKAnnex||!root.RSKAnnexSheets||s.extL>30||s.extD>12)return false;var a=annexFl(s),d=RSKAnnex.design({len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:D.f.snow,steel:D.f.steel},PL);return !d.error&&!!d.col}catch(e){return false}}
 function buildAnnex(D){var s=D.s,p=gp(D),a=annexFl(s),P={len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:p.snow,steel:p.steel},r=RSKAnnex.design(P,PL),F=r.F;
- var d=Object.assign({},r.d,{nm:r.d.nm*(F-1),ns:r.d.ns*(F-1),mM:r.d.mM*(F-1),mS:r.d.mS*(F-1),nbr:8*F,npl:r.d.ncol*2,col:r.col,colL:P.H*1000,colLb:r.hf*1000,mC:r.mCol,plates:r.plates,mB:r.mB,steelKg:r.kg,Hm:P.H,assumptions:r.assumptions,extraRows:[['Кровля (оценка 70 % массы этажа)','—','—','—',String(Math.round(r.roof))]]});
+ var d=Object.assign({},r.d,{nm:r.d.nm*(F>1?F-1:1),ns:r.d.ns*(F>1?F-1:1),mM:r.d.mM*(F>1?F-1:1),mS:r.d.mS*(F>1?F-1:1),nbr:8*F,npl:r.d.ncol*2,col:r.col,colL:P.H*1000,colLb:r.hf*1000,mC:r.mCol,plates:r.plates,mB:r.mB,steelKg:r.kg,Hm:P.H,assumptions:r.assumptions,extraRows:F>1?[['Кровля (оценка 70 % массы этажа)','—','—','—',String(Math.round(r.roof))]]:[]});
  var c={area:P.len*P.dep,load:P.load,steel:p.steel.replace('S','С'),title:'Пристрой',floors:F,noSection:true,doc:'РСК-КМ-П-'+p.length+'x'+p.span,total:2,stage:'Э',eave:P.H,H:P.H,hall:s.H,dev:'',date:''},s0=RSKMezzSheets.sheet(c,d),sec=RSKAnnexSheets.section(c,r.d,r);
- return [RSKKM.frame(c,1,'Пристрой. План типового этажа',s0.body),RSKKM.frame(c,2,'Пристрой. Разрез',sec+s0.body2.replace(/<text[^>]*>Разрез 1–1 \(по оси А[^<]*<\/text>/,''))]}
+ return [RSKKM.frame(c,1,F>1?'Пристрой. План типового этажа':'Пристрой. План покрытия',s0.body),RSKKM.frame(c,2,'Пристрой. Разрез',sec+s0.body2.replace(/<text[^>]*>Разрез 1–1 \(по оси А[^<]*<\/text>/,''))]}
 root.RSKExt3={okTruss:okTruss,buildTruss:buildTruss,okMezz:okMezz,buildMezz:buildMezz,okCrane:okCrane,buildCrane:buildCrane,okAnnex:okAnnex,buildAnnex:buildAnnex};
 })(typeof window!=='undefined'?window:this);
 
