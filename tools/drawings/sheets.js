@@ -82,6 +82,8 @@ function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0
  s+='<polyline points="'+top.map(function(p){return f(p[0])+','+f(p[1])}).join(' ')+'" fill="none" stroke="#000" stroke-width="0.5"/><polyline points="'+bot.map(function(p){return f(p[0])+','+f(p[1])}).join(' ')+'" fill="none" stroke="#000" stroke-width="0.5"/>';
  /* вуты */
  [[0,1],[W,-1]].forEach(function(r){var xa=X(r[0]+r[1]*c.col.h/2),xb=X(r[0]+r[1]*900);s+='<polygon points="'+f(xa)+','+f(bot[0][1])+' '+f(xb)+','+f(Y(H-th/Math.cos(al)+900*Math.tan(al)))+' '+f(xa)+','+f(bot[0][1]+ (r[1]>0?1:1)*200*k)+'" fill="#fff" stroke="#000" stroke-width="0.4"/>'});
+ /* косой стык карниза (биссектриса), как на листе 6 */
+ [[0,1],[W,-1]].forEach(function(r){var hc=c.col.h/2*k,hh=th/2/Math.cos(al);s+=L(X(r[0])-r[1]*hc,Y(H+hh),X(r[0])+r[1]*hc,Y(H-hh),0.9)});
  /* базы */
  [0,W].forEach(function(x){s+=R(X(x)-190*k,yg,380*k,25*k*1.5,'#fff',0.5)});
  s+=L(X(-3000),yg,X(W+3000),yg,0.5)+'<g stroke="#000" stroke-width="0.15">'+(function(){var h='';for(var x=-3000;x<W+3000;x+=700)h+='<line x1="'+f(X(x))+'" y1="'+f(yg)+'" x2="'+f(X(x)-700*k/2)+'" y2="'+f(yg+3)+'"/>';return h})()+'</g>';

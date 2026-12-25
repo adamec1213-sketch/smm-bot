@@ -17,10 +17,10 @@ function num(x,y,n){return C(x,y,4)+T(x,y+1.1,String(n),{a:'middle',sz:3.2})}
 function head(x,y,n,t,sc){return C(x,y,4)+T(x,y+1.1,String(n),{a:'middle',sz:3.2})+T(x+7,y+1.1,t,{sz:3.4})+T(x+7,y+5.2,'Масштаб '+sc,{sz:2.6})}
 
 /* Z-прогон на кронштейне поверх ригеля, в профиль, k = мм→мм листа; координаты: полка ригеля сверху в y=0, x вдоль ската */
-function purlin(c,k,cx,withPanel,panelRight){var s='',tf=c.raf.tf,zh=300,zb=80,tz=3,bw=c.raf.b;
+function purlin(c,k,cx,withPanel,panelRight,ext){var s='',tf=c.raf.tf,zh=300,zb=80,tz=3,bw=c.raf.b;
  var half=bw*k/2;
  /* верхняя полка ригеля (вид в профиль: линия + толщина) */
- s+=R(cx-bw*k/2*1.0-6,0,bw*k+12,tf*k,0.6);
+ if(ext){s+=R(cx-50,0,100,tf*k,0.6)+R(cx-c.raf.tw*k/2,tf*k,c.raf.tw*k,26,0.6)+'<polyline points="'+f(cx-50)+',0 '+f(cx-52)+','+f(tf*k/2)+' '+f(cx-48)+','+f(tf*k)+'" fill="none" stroke="#000" stroke-width="0.3"/>'}else s+=R(cx-bw*k/2*1.0-6,0,bw*k+12,tf*k,0.6);
  /* кронштейн: пластина t6, приварена к полке, h=180 */
  var cl=cx-tz*k-6*k;s+=R(cx-3*k-6*k*0,-180*k,6*k,180*k,0.5);
  /* Z-прогон: стенка слева от кронштейна, полки разнонаправленные */
@@ -44,10 +44,11 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
   s+=R(X,cy,fhw,tf*k,0.7)+R(X+fhw/2-c.col.tw*k/2,cy+tf*k,c.col.tw*k,14,0.6);
   s+='<polyline points="'+f(X+fhw/2-3)+','+f(cy+tf*k+14)+' '+f(X+fhw/2+3)+','+f(cy+tf*k+16)+' '+f(X+fhw/2-3)+','+f(cy+tf*k+18)+'" fill="none" stroke="#000" stroke-width="0.3"/>';
   /* ригель стены С200 на уровне стенки: в горизонтальном разрезе — полоса вдоль стены; кронштейн t6 между ригелем и полкой колонны */
-  var gap=34*k,gy=cy-gap-0.8,gx=X-14,gw=fhw+28,gcx=X+fhw/2;
+  var gap=60*k,gy=cy-gap-0.8,gx=X-14,gw=fhw+28,gcx=X+fhw/2;
   s+=R(gx,gy,gw,0.8,0.6);
-  s+=R(gcx-30*k/2*1.0-4,gy+0.8,30*k+8,gap,0.5);
-  s+=L(gcx,gy-2.4,gcx,gy+0.8+gap-1,0.5)+R(gcx-1.6,gy-2.8,3.2,1.8,0.4)+R(gcx-1.6,gy+0.8+gap-2,3.2,1.2,0.4);
+  /* уголок-кронштейн t6: полка вдоль стены прижата к ригелю, вторая приварена к полке колонны */
+  s+=R(gcx-10,gy+0.8,20,1.2,0.5)+R(gcx-10,gy+0.8,1.2,gap,0.5);
+  [-6,6].forEach(function(dx){var bx=gcx+dx;s+=L(bx,gy-2.2,bx,gy+0.8+1.2+1.5,0.5)+R(bx-1.2,gy-3,2.4,0.8,0.4)+R(bx-1.2,gy+0.8+1.2,2.4,1,0.4)});
   /* панель сверху */
   var py=gy-t*k-1;s+=R(X-14,py,fhw+28,t*k,0.3)+wool(X-14,py,fhw+28,t*k)+L(X-14,py,X+fhw+14,py,0.8)+L(X-14,py+t*k,X+fhw+14,py+t*k,0.8);
   s+=L(X+fhw/2,py,X+fhw/2,py+t*k,0.6)+L(X+fhw/2+0.5,py,X+fhw/2+0.5,py+t*k,0.2);
@@ -57,16 +58,16 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
   s+=ld(X+10,py-0.5,X+fhw+22,py+8,'Саморез 5,5×'+(t+30),'шаг по расчёту',1);
   s+=ld(X+fhw-14,gy+0.4,X+fhw+22,gy+10,'Ригель стены С200','С390',1);
   s+=ld(X+fhw-5,cy+tf*k/2,X+fhw+22,cy+24,'Колонна '+c.col.name,'ГОСТ 35087',1);
-  s+=ld(gcx-5,gy+0.8+gap/2,X+fhw+22,cy+16,'Кронштейн t6, болт М12','',1);
+  s+=ld(gcx-9.6,gy+0.8+gap/2,X+fhw+22,cy+16,'Кронштейн L t6; болты М12 (2 шт.)','',1);
   s+=dh(X,X+fhw,cy+tf*k+24,String(b),cy);
  })();
  /* ---- узел 2: кровельная панель на прогоне, масштаб 1:5, повёрнут на уклон ---- */
  (function(){var k=0.1,X=300,Y=112;s+=head(215,36,5,'Кровельная панель на прогоне','1:10');
-  var g='<g transform="translate('+f(X)+' '+f(Y)+') rotate('+(-al)+')">';var p=purlin(c,k,0,true);g+=p.svg+'</g>';s+=g;
+  var g='<g transform="translate('+f(X)+' '+f(Y)+') rotate('+(-al)+')">';var p=purlin(c,k,0,true,null,true);g+=p.svg+'</g>';s+=g;
   s+=L(X-60,Y,X+60,Y,0.18,'9 1.5 1.5 1.5');
   var ang=al*Math.PI/180;
   s+=ld(X+8,Y-40,X+30,Y-58,'Кровельная панель t='+(c.roofT||150),'ТСП, минвата',1);
-  s+=ld(X-9,Y-24,X-40,Y-46,'Прогон Z300','С390',-1);
+  var cz=Math.cos(al*Math.PI/180),sz=Math.sin(al*Math.PI/180),zlx=-3*k-3*k+0.15,zly=-(20+150)*k;s+=ld(X+zlx*cz+zly*sz,Y-zlx*sz+zly*cz,X-40,Y-46,'Прогон Z300','С390',-1);
   s+=ld(X+1,Y-12,X+30,Y-14,'Кронштейн t6, болт М12','',1);
   s+=ld(X+2,Y+0.8,X+26,Y+14,'Ригель '+c.raf.name,'верхняя полка',1);
   s+=T(X-60,Y+8,'уклон '+al+'°',{sz:2.6});
