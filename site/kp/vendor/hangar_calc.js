@@ -286,7 +286,7 @@
     var npost = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mb = 1.4 * wind * 0.8 * step * hm * hm / 2;
     var floors = Math.trunc(num(p.floors, 1)), q = num(p.floor_load, 4);
     var extraN = floors > 1 ? (floors - 1) * B * L * (1.2 * 3.0 + 1.4 * q) : 0;
-    if (p.mezz) extraN += num(p.mezz_area) * (1.2 * 0.5 + 1.4 * num(p.mezz_load, 400) / 100);
+    if (p.mezz) extraN += num(p.mezz_area) * (1.3 * 3.1 + 1.2 * num(p.mezz_load, 400) / 100);
     if (p.balcony) extraN += num(p.balcony_area) * (1.2 * 0.5 + 1.4 * num(p.balcony_load, 400) / 100);
     var ncols = Math.max(1, 2 * s.frames * n);
     var fnd = foundations(p, s.colN + extraN / ncols, 2 * s.frames, (n - 1) * s.frames, s.colH, s.uplift, Mb, npost);
@@ -294,7 +294,7 @@
     var need = []; if (floors > 1) need.push('этажи'); if (p.mezz) need.push('антресоль'); if (p.balcony) need.push('балкон'); if (num(p.crane_t) > 0) need.push('кран'); if (p.annex) need.push('пристрой');
     parts.floors = floors > 1 ? (floors - 1) * (B * L * (8 + 2 * q) + s.frames * (n + 1) * s.colEach / 2) : 0;
     parts.annex = p.annex ? aa * (30 + 6 * num(p.annex_load, 2)) + (ad ? ad.footprint * 6 * annexSnow(p, snow, h).s_eff : 0) : 0;
-    parts.mezz = p.mezz ? num(p.mezz_area) * (10 + 0.04 * num(p.mezz_load, 400)) : 0;
+    parts.mezz = p.mezz ? num(p.mezz_area) * (24 + 0.05 * num(p.mezz_load, 400)) : 0;
     parts.balcony = p.balcony ? num(p.balcony_area) * (15 + 0.03 * num(p.balcony_load, 400)) : 0;
     var nfk = s.frames, kmd = {columns:[{role:'крайняя', profile:P[s.ic].n, count:Math.trunc(2 * nfk), length_m:rnd3(h + ext), kg_per_m:P[s.ic].m}],
       rafters:[{profile:P[s.ir].n, count:Math.trunc(nfk * n), length_m:rnd3((B / n) * 1.02), kg_per_m:P[s.ir].m}],
