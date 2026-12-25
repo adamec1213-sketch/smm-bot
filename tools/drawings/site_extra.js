@@ -3,7 +3,7 @@
 function gp(D){var s=D.s,f=D.f;return {length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind}}
 function single(D){try{var s=D.s,f=D.f;return (f.roof||'gable')==='gable'&&Math.ceil(s.W/(f.cross||12)-1e-9)<=1}catch(e){return false}}
 function annexFl(s){var fl=Math.max(1,Math.min(3,Math.round(s.extFl||1))),eH=Math.min(Math.max(s.extH,fl>1?fl*3.2:0),s.H-0.5);return {F:Math.max(1,Math.min(fl,Math.floor(eH/2.5))),H:eH}}
-function annexLoad(){var e=document.getElementById('v_annex_load');var v=e?parseFloat(e.value):0.5;return Math.round((isFinite(v)&&v>0?v:0.5)*100)}
+function annexLoad(){var e=document.getElementById('v_annex_load');var v=e?parseFloat(e.value):0.5;return Math.max(200,Math.round((isFinite(v)&&v>0?v:0.5)*1000))}
 function okTruss(D){try{return single(D)&&D.s.truss==='reshetchatye'&&!!root.RSKTruss&&!!root.RSKTrussSheets}catch(e){return false}}
 function buildTruss(D){var p=gp(D),P={span:p.span*1000,step:p.frame_step*1000,snow:p.snow,wind:p.wind,slope:p.slope,steel:p.steel,eave:p.eave*1000},d=RSKTruss.design(P);if(d.error)throw new Error(d.error);
  var c={span:p.span,slope:p.slope,step:P.step,steel:p.steel.replace('S','С'),snow:p.snow,col:{h:(PL.filter(function(q){return q.profile===(D.calc.raw&&D.calc.raw.column_profile)})[0]||{}).h_mm||400},doc:'РСК-КМ-Ф-'+p.length+'x'+p.span,total:2,stage:'Э',dev:'',date:''};
@@ -19,7 +19,7 @@ function buildCrane(D){var s=D.s,p=gp(D),km=D.calc.raw&&D.calc.raw.column_profil
 function okAnnex(D){try{var s=D.s;if(!s.ext||s.extShape||!root.RSKAnnex||!root.RSKAnnexSheets||s.extL>30||s.extD>12)return false;var a=annexFl(s),d=RSKAnnex.design({len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:D.f.snow,steel:D.f.steel},PL);return !d.error&&!!d.col}catch(e){return false}}
 function buildAnnex(D){var s=D.s,p=gp(D),a=annexFl(s),P={len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:p.snow,steel:p.steel},r=RSKAnnex.design(P,PL),F=r.F;
  var d=Object.assign({},r.d,{nm:r.d.nm*(F>1?F-1:1),ns:r.d.ns*(F>1?F-1:1),mM:r.d.mM*(F>1?F-1:1),mS:r.d.mS*(F>1?F-1:1),nbr:8*F,npl:r.d.ncol*2,col:r.col,colL:P.H*1000,colLb:r.hf*1000,mC:r.mCol,plates:r.plates,mB:r.mB,steelKg:r.kg,Hm:P.H,assumptions:r.assumptions,extraRows:F>1?[['Кровля (оценка 70 % массы этажа)','—','—','—',String(Math.round(r.roof))]]:[]});
- var c={area:P.len*P.dep,load:P.load,steel:p.steel.replace('S','С'),title:'Пристрой',floors:F,noSection:true,doc:'РСК-КМ-П-'+p.length+'x'+p.span,total:2,stage:'Э',eave:P.H,H:P.H,hall:s.H,dev:'',date:''},s0=RSKMezzSheets.sheet(c,d),sec=RSKAnnexSheets.section(c,r.d,r);
+ var c={area:P.len*P.dep,load:F<2?r.eq:P.load,steel:p.steel.replace('S','С'),title:'Пристрой',floors:F,roofQ:F<2,noSection:true,doc:'РСК-КМ-П-'+p.length+'x'+p.span,total:2,stage:'Э',eave:P.H,H:P.H,hall:s.H,dev:'',date:''},s0=RSKMezzSheets.sheet(c,d),sec=RSKAnnexSheets.section(c,r.d,r);
  return [RSKKM.frame(c,1,F>1?'Пристрой. План типового этажа':'Пристрой. План покрытия',s0.body),RSKKM.frame(c,2,'Пристрой. Разрез',sec+s0.body2.replace(/<text[^>]*>Разрез 1–1 \(по оси А[^<]*<\/text>/,''))]}
 root.RSKExt3={okTruss:okTruss,buildTruss:buildTruss,okMezz:okMezz,buildMezz:buildMezz,okCrane:okCrane,buildCrane:buildCrane,okAnnex:okAnnex,buildAnnex:buildAnnex};
 })(typeof window!=='undefined'?window:this);
