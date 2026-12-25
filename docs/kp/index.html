@@ -1776,7 +1776,8 @@ function cityDraw(){
   cityList.hidden = !cityHits.length; cityIn.setAttribute('aria-expanded', String(!!cityHits.length));
 }
 function cityFind(){
-  const q = cnorm(cityIn.value);
+  const ALIAS = { 'спб': 'санкт-петербург', 'питер': 'санкт-петербург', 'мск': 'москва', 'екб': 'екатеринбург', 'нск': 'новосибирск', 'нн': 'нижний новгород', 'ростов': 'ростов-на-дону' };
+  const q0 = cnorm(cityIn.value), q = ALIAS[q0] || q0;   // сокращения: спб, питер, мск…
   cityPick = RU_CITIES.find(c => cnorm(cityLabel(c)) === q) || null;
   const same = RU_CITIES.filter(c => cnorm(c[0]) === q);
   if (!cityPick && same.length === 1) cityPick = same[0];
@@ -1934,7 +1935,7 @@ let busy = false;
 $('go').addEventListener('click', async () => {
   if (busy) return;
   $('fail').classList.add('hidden');
-  const name = $('c_name').value.trim(), d = digits(), city = $('c_city').value.trim(), p = params();
+  const name = $('c_name').value.trim(), d = digits(), city = (cityPick ? cityLabel(cityPick) : $('c_city').value).trim(), p = params();
   let e = check(p);
   if (name.length < 2) $('c_name').classList.add('bad');
   if (d.length !== 11) phone.classList.add('bad');
