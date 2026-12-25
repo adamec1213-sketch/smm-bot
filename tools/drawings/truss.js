@@ -26,7 +26,7 @@ function design(P){/* P: span, step (мм), snow, wind (кПа), slope (°), ste
  for(j=1;j<N;j++){var kb=j<=half?j:N-j;mm('B'+j,'B'+(j+1),'bot','Н'+kb,'Н')}
  for(j=1;j<=N;j++){var d1=j<=half?2*j-1:2*(N-j)+2,d2=j<=half?2*j:2*(N-j)+1;mm('T'+(j-1),'B'+j,'web','Р'+d1,'Р');mm('B'+j,'T'+j,'web','Р'+d2,'Р')}
  /* нагрузка */
- var step_m=st/1000,gk=0.45,sk=+P.snow||1.5,q=(1.2*gk+1.4*sk)*step_m; /* кН/м по горизонтали; снег с коэфф. 0,7 к нагрузке калькулятора */
+ var step_m=st/1000,gk=0.45,sk=+P.snow||1.5,q=(1.2*gk+1.4*sk)*step_m; /* кН/м по горизонтали; снег — нормативный из калькулятора */
  asm.push('постоянная нагрузка (панели, прогоны, вес фермы) принята 0,45 кПа');
  asm.push('снег — нормативное значение калькулятора '+sk+' кПа ×1,4; постоянная ×1,2; снег на половине пролёта, отсос ветра и подвесные нагрузки не проверялись');
  var nd=nodes.length,nf=2*nd,K=[];for(i=0;i<nf;i++){K.push(new Array(nf).fill(0))}
@@ -50,7 +50,7 @@ function design(P){/* P: span, step (мм), snow, wind (кПа), slope (°), ste
  var pick=function(o,minT,maxB){var best=null;for(var i3=0;i3<TAB.length;i3++){var s=TAB[i3];if(minT&&(s.b<minT[0]||s.t<minT[1]))continue;if(maxB&&s.b>maxB)continue;
    var ok=true,u=0;if(o.Nt>0){u=Math.max(u,o.Nt*1000/(s.A*Ry));var lamO=(o.grp==='Н'?2*p:o.L)/s.imin;if(lamO>(o.grp==='Н'?400:300))ok=false}
    if(o.Nc>0){var lx=(o.grp==='Р'?0.8:1)*o.L,ly=o.grp==='В'?p:(o.grp==='Р'?o.L:2*p),lam=Math.max(lx/s.ix,ly/s.iy),lim=o.grp==='Р'?150:120;if(lam>lim)ok=false;u=Math.max(u,o.Nc*1000/(chi(lam,Ry)*s.A*Ry));if(o.grp==='В')u=Math.max(u,o.Nc*1000/(chi(lam,Ry)*s.A*Ry)+Mp/(s.Wx*Ry))}
-   if(o.grp==='Р'&&s.b<80)ok=false;if(ok&&u<=0.95){best={s:s,u:u};break}}return best};
+   if(o.grp==='Р'&&s.b<80)ok=false;if(ok&&u<=0.9){best={s:s,u:u};break}}return best};
  var topMax={grp:'В',Nc:0,Nt:0,L:p},botMax={grp:'Н',Nc:0,Nt:0,L:p*2};
  marks.forEach(function(o){if(o.grp==='В'){topMax.Nc=Math.max(topMax.Nc,o.Nc);topMax.Nt=Math.max(topMax.Nt,o.Nt);topMax.L=Math.max(topMax.L,o.L)}if(o.grp==='Н'){botMax.Nc=Math.max(botMax.Nc,o.Nc);botMax.Nt=Math.max(botMax.Nt,o.Nt);botMax.L=Math.max(botMax.L,o.L)}});
  /* раскосы первыми (ширина не больше 120), затем пояса не уже самого широкого раскоса */
@@ -69,11 +69,4 @@ function design(P){/* P: span, step (мм), snow, wind (кПа), slope (°), ste
  asm.push('прогоны через '+(p/2000).toFixed(1).replace('.',',')+' м: изгиб верхнего пояса между узлами учтён упрощённо (M=0,8·P·l/4, сложение с N); нижний пояс разрезан на монтажный стык в середине средней панели (стык не рассчитан); связи по нижним поясам через 6 м предполагаются; усилия — шарнирная ферма, опоры по верхнему поясу; сечения — трубы по СП 16 (прочность, устойчивость, предельные гибкости 120/150/300–400), стыки труб (прочность узлов) не проверялись');
  asm.push('ширина раскосов не больше ширины поясов; сталь '+P.steel+', Ry='+Ry+' МПа, γc=1');
  return {N:N,p:p,hd:hd,q:q,R:Rv,marks:marks.sort(function(a,b){return a.mark.localeCompare(b.mark,'ru')}),members:mem,nodes:nodes,trussKg:trussKg,topS:topS.s,botS:botS.s,Ry:Ry,assumptions:asm}}
-function column(P,R,plist){/* плоская стойка с защемлением внизу и шарниром вверху от фермы */
- var H=P.eave,Ry=/355/.test(P.steel)?335:240,w=0.8*(+P.wind||0.3)*1.4*(P.step/1000),M=w*Math.pow(H/1000,2)/8*1000; /* шарнир сверху: wl²/8, кН·м→ Н·мм ниже */
- var Mnm=w*H*H/8/1000*1000, /* Н·мм: w кН/м = Н/мм */
- Nn=(R+0.45*0+ (H/1000)*(P.step/1000)*0.35 )*1000; /* реакция фермы + вес стены */
- var best=null;plist.forEach(function(s){if(!/Б|ДБ|К|Ш/.test(s.profile))return;var A=s.A_cm2*100,Wx=s.Wx_cm3*1000,Ix=s.Ix_cm4*1e4,ix=Math.sqrt(Ix/A),iy0=Math.sqrt(Math.max(1,(2*s.tf_mm*Math.pow(s.b_mm,3)/12+(s.h_mm-2*s.tf_mm)*Math.pow(s.tw_mm,3)/12))/A);
-  var lamx=0.7*H/ix,lamy=H/iy0,ch=chi(Math.max(lamx,lamy),Ry),u=Nn/(ch*A*Ry)+Mnm/(Wx*Ry);if(lamx>120||lamy>150)return;
-  if(u<=0.95&&(!best||s.kg_m<best.s.kg_m))best={s:s,u:u,Nn:Nn,Mnm:Mnm}});return best}
-root.RSKTruss={design:design,column:column,TAB:TAB}})(typeof window!=='undefined'?window:this);
+root.RSKTruss={design:design,TAB:TAB}})(typeof window!=='undefined'?window:this);
