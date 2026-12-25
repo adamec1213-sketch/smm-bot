@@ -104,7 +104,7 @@ function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W
  var np=Math.max(1,Math.round(c.nPost/2)),nb=np+1,bw=W/nb,op=[],used={},bx=function(j){return j*bw};
  for(i=0;i<ng;i++){var j=Math.max(0,Math.min(nb-1,Math.round((i+0.5)*nb/Math.max(1,ng)-0.5)));while(used[j]&&j<nb-1)j++;used[j]=1;op.push({t:'g',x:bx(j)+(bw-GW)/2,w:GW,h:GH,bay:j})}
  var freeBays=[];for(i=0;i<nb;i++)if(!used[i])freeBays.push(i);
- for(i=0;i<nd;i++){var jb=freeBays.length?freeBays[i%freeBays.length]:i%nb;op.push({t:'d',x:bx(jb)+400+Math.floor(i/Math.max(1,freeBays.length))*1100,w:DW,h:DH,bay:jb})}
+ for(i=0;i<nd;i++){var jb=freeBays.length?freeBays[i%freeBays.length]:i%nb;op.push({t:'d',x:bx(jb)+(jb===0?1000:400)+Math.floor(i/Math.max(1,freeBays.length))*1100,w:DW,h:DH,bay:jb})}
  var wi=0;for(i=0;i<nb&&wi<nw;i++){if(used[i])continue;var wx=bx(i)+(bw-WW)/2,dd=op.filter(function(o){return o.t==='d'&&o.bay===i})[0];if(dd)wx=Math.max(wx,dd.x+dd.w+300);if(wx+WW<bx(i+1)-300){op.push({t:'w',x:wx,w:WW,h:WH,y:2200,bay:i});wi++}}
  for(i=0;i<nb&&wi<nw;i++){if(used[i])continue;var w2=bx(i)+(bw-WW)/2;if(!op.some(function(o){return o.t==='w'&&o.bay===i})&&!op.some(function(o){return o.t==='d'&&o.bay===i})){op.push({t:'w',x:w2,w:WW,h:WH,y:2200,bay:i});wi++}}
  /* стойки фахверка вне проёмов */
@@ -116,6 +116,7 @@ function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W
    s+=R(X(o.x-160),Y(o.h+200),160*k,(o.h+200)*k,'#fff',0.45)+R(X(o.x+o.w),Y(o.h+200),160*k,(o.h+200)*k,'#fff',0.45)}
   if(o.t==='d')s+=L(X(o.x),Y(o.h),X(o.x+o.w),Y(0),0.18)+L(X(o.x),Y(0),X(o.x+o.w),Y(o.h),0.18);
   if(o.t==='w')s+=L(X(o.x),Y(y0+o.h/2),X(o.x+o.w),Y(y0+o.h/2),0.18)+L(X(o.x+o.w/2),Y(y0),X(o.x+o.w/2),Y(y0+o.h),0.18)});
+ [['Б',0],['А',W]].forEach(function(a){s+=C(X(a[1]),Y(H+rise)-14,3)+T(X(a[1]),Y(H+rise)-13,a[0],{a:'middle',sz:3})});
  /* размеры и выноски */
  var g0=op.filter(function(o){return o.t==='g'})[0],d0=op.filter(function(o){return o.t==='d'})[0],w0=op.filter(function(o){return o.t==='w'})[0];
  var gdr=(g0&&posts.length&&g0.x+g0.w/2<posts[0])?-1:1;if(g0){s+=dh(X(g0.x),X(g0.x+g0.w),Y(0)+8,String(GW),Y(0)+2)+dv(Y(0),Y(g0.h),X(g0.x)-4,String(GH),X(g0.x)-1)+ld(X(g0.x+g0.w/2),Y(g0.h+100),X(g0.x+g0.w/2)+gdr*8,Y(H+rise+2400),'Ригель проёма ворот (труба 120×80×5)','стойки обрамления — 2 шт.',gdr)}
@@ -123,7 +124,7 @@ function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W
  if(w0)s+=dh(X(w0.x),X(w0.x+w0.w),Y(w0.y+w0.h)-5,String(WW),Y(w0.y+w0.h)-1);
  s+=ld(X(0),Y(H/2),X(0)-28,Y(H/2)+22,'Колонна К1 '+(c.col?'':''),'по оси А/Б',-1);
  if(posts.length)s+=ld(X(posts[0]),Y(H*0.8),X(posts[0])-gdr*8,Y(H+rise+2400),'Стойка фахверка '+c.postMark,'шаг '+Math.round(W/(np+1))+' мм',-gdr);
- var nt=['Проёмы размещены между стойками фахверка; низ окон +2,200. Размеры ворот 4,0×4,0 м, дверей 0,9×2,0 м,','окон 2,4×1,5 м — типовые значения калькулятора;','точные размеры и расположение проёмов уточняются в проекте.','Стойки фахверка, попадающие в проём, исключаются; обрамление проёма (стойки и ригель) — по уточнению конструктора.','Ворота секционные; направляющие и привод в КМ не показаны.','Количество: ворот — '+ng+' шт., дверей — '+nd+' шт., окон — '+nw+' шт.'];
+ var nt=['Вид снаружи: слева ось Б, справа ось А. Проёмы размещены между стойками фахверка; низ окон +2,200. Размеры ворот 4,0×4,0 м, дверей 0,9×2,0 м,','окон 2,4×1,5 м — типовые значения калькулятора;','точные размеры и расположение проёмов уточняются в проекте.','Обрамление проёмов (стойки и ригель) — по уточнению конструктора; в спецификацию КМ-8 не входит.','Ворота секционные; направляющие и привод в КМ не показаны.','Количество: ворот — '+ng+' шт., дверей — '+nd+' шт., окон — '+nw+' шт.'];
  nt.forEach(function(q,j){s+=T(40,206+j*4.6,q,{sz:2.8})});
  return s}
 function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0=95,yg=185,al=c.slope*Math.PI/180,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k};
@@ -143,7 +144,7 @@ function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=230)?0.01:0.005,x0
  [0,W].forEach(function(x){s+=R(X(x)-(c.p1?c.p1.y:760)/2*k,yg+200*k,(c.p1?c.p1.y:760)*k,(c.p1?c.p1.t:30)*k,'#fff',0.5)});
  s+=L(X(-3000),yg,X(W+3000),yg,0.5)+'<g stroke="#000" stroke-width="0.15">'+(function(){var h='';for(var x=-3000;x<W+3000;x+=700)h+='<line x1="'+f(X(x))+'" y1="'+f(yg)+'" x2="'+f(X(x)-700*k/2)+'" y2="'+f(yg+3)+'"/>';return h})()+'</g>';
  /* оси */
- [0,W].forEach(function(x,i){s+=ax(X(x),yg+6,X(x),Y(ridge)-10)+C(X(x),yg+12,3.5)+T(X(x),yg+13.2,['А','Б'][i],{a:'middle',sz:3.4})});
+ [0,W].forEach(function(x,i){s+=ax(X(x),yg+6,X(x),Y(ridge)-10)+C(X(x),yg+12,3.5)+T(X(x),yg+13.2,['Б','А'][i],{a:'middle',sz:3.4})});
  /* отметки */
  var lv=function(y,lab,x){return L(x,Y(y),x-16,Y(y),0.25)+T(x-15,Y(y)-0.8,lab,{sz:2.6})};
  s+=lv(0,'0,000',X(0)-6)+T(X(0)-40,Y(-200)+6,'−0,200 (верх плиты базы)',{sz:2.4})+lv(H,'+'+(H/1000).toFixed(3).replace('.',','),X(0)-6)+lv(ridge,'+'+(ridge/1000).toFixed(3).replace('.',','),X(0)-6);
