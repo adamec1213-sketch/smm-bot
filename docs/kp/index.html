@@ -2541,8 +2541,8 @@ function brk(x,y,w){return '<polyline points="'+f(x)+','+f(y)+' '+f(x+w*0.35)+',
 function table(tx,ty,rows,W){var s='',y=ty;rows.forEach(function(r,i){var t=String(r[1]),ln=[],cur='';t.split(' ').forEach(function(w){if((cur+' '+w).trim().length>74){ln.push(cur);cur=w}else cur=(cur+' '+w).trim()});ln.push(cur);var h=5.4+(ln.length-1)*3.2;s+=L(tx,y,tx+W,y,{w:i==0?0.5:0.2})+T(tx+2,y+3.9,r[0],{sz:2.6})+T(tx+W-6,y+3.9,r[2],{sz:2.6,a:'middle'});ln.forEach(function(l,k){s+=T(tx+14,y+3.9+k*3.2,l,{sz:2.5})});y+=h});return s+L(tx,y,tx+W,y,{w:0.5})+L(tx,ty,tx,y,{w:0.5})+L(tx+12,ty,tx+12,y,{w:0.2})+L(tx+W-12,ty,tx+W-12,y,{w:0.2})+L(tx+W,ty,tx+W,y,{w:0.5})}
 function notes(a,x,y){var s=T(x,y,'Примечания:',{sz:3});a.forEach(function(t,i){s+=T(x,y+5+i*4,(i+1)+'. '+t,{sz:2.5})});return s}
 /* фланцевый стык: вид на пластину, длина вдоль линии стыка */
-function flangeView(X,Y,k,len,bp,rows,gauge,hole,prof,tfTop,tfBot,webOff){var s='',y0=Y-len*k/2;
- s+=T(X,y0-9,'Вид А',{a:'middle',sz:3.2})+R(X-bp*k/2,y0,bp*k,len*k,{w:0.6});
+function flangeView(X,Y,k,len,bp,rows,gauge,hole,prof,tfTop,tfBot,webOff,lab){var s='',y0=Y-len*k/2;
+ s+=T(X,y0-9,lab||'Вид А',{a:'middle',sz:3.2})+R(X-bp*k/2,y0,bp*k,len*k,{w:0.6});
  var ry=function(v){return y0+v*k};
  s+=R(X-prof.b*k/2,ry(webOff),prof.b*k,tfTop*k,{w:0.3,d:'1.6 1'});
  rows.forEach(function(v){[-1,1].forEach(function(e){s+=C(X+e*gauge*k/2,ry(v),hole*k/2,{w:0.35})+L(X+e*gauge*k/2-2,ry(v),X+e*gauge*k/2+2,ry(v),{w:0.12})+L(X+e*gauge*k/2,ry(v)-2,X+e*gauge*k/2,ry(v)+2,{w:0.12})})});
@@ -2739,7 +2739,7 @@ function roofScheme(c){var n=c.nax,span=c.step*1000,W=c.span*1000,al=c.slope*Mat
  /* размеры */
  var yb=Y(W)+16;for(var i=0;i<n-1;i++)s+=dh(X(i),X(i+1),yb,String(span),Y(W)+4);
  s+=dh(X(0),X(n-1),yb+8,String(span*(n-1)),Y(W)+4)+dv(Y(0),Y(W),x0-14,String(W),x0-2);
- s+=T(x0,yb+20,'Прогоны Z300 (t3, С390) — '+(2*nz*(n-1))+' шт. длиной '+(c.step*1000)+' мм, стыкуются нахлёстом на ригелях; шаг ≈'+(Ls/(nz-1)/1000).toFixed(2).replace('.',',')+' м по скату (не более 1,5 м).',{sz:2.8});
+ s+=T(x0,yb+20,'Прогоны Z300 (t3, С390) — '+(2*nz*(n-1))+' шт. длиной '+(c.step*1000)+' мм, разрезные, концы на соседних рамах (стык встык, без нахлёста — допущение); шаг ≈'+(Ls/(nz-1)/1000).toFixed(2).replace('.',',')+' м по скату (не более 1,5 м).',{sz:2.8});
  s+=T(x0,yb+25,'Связи ГС1 — крестовые в торцевых пролётах по обоим скатам (4 креста); распорки РС1 по коньку в торцевых пролётах (2 шт.); сечения и узлы крепления уточняет конструктор.',{sz:2.8});
  return s}
 function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,yg=190,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},rise=(W/2)*Math.tan(al);
@@ -3630,11 +3630,11 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
   /* вута под нижней полкой у карниза */
   var ux=(X(rightTop)-X(rightBot)),uy=(topY-botY),ul=Math.sqrt(ux*ux+uy*uy);ux/=ul;uy/=ul;s+=PG([[X(rightBot),botY],[X(rightBot-900),botY],[X(rightBot)-ux*90*sc,botY-uy*90*sc]],'#fff',0.5)}
  var ob=function(px,py,tx,ty,n){return L(px,py,tx,ty,0.18)+C(tx,ty,2.2)+T(tx,ty+0.9,n,{a:'middle',sz:2.6})};
- s+=ob(X(Lm*0.5),topY,X(Lm*0.5)+8,topY-14,'1')+T(X(Lm)-70,topY-6,'Вид А — фланец карниза (поз. '+(which===0?3:2)+'), см. ниже',{sz:2.4})+T(X(0)+3,botY+9,which===0?'Узел Б — плита базы (поз. 2)':'Узел Б — фланец конька (поз. 3)',{sz:2.4});
+ s+=ob(X(Lm*0.5),topY,X(Lm*0.5)+8,topY-14,'1')+T(X(Lm)-70,topY-6,'Вид А — фланец карниза (поз. '+(which===0?3:2)+'), см. ниже',{sz:2.4})+T(X(0)+3,botY+9,which===0?'Узел Б — плита базы (поз. 2)':'Узел Б — фланец карниза (поз. 2)',{sz:2.4});
  if(which===0){s+=ob(X(-pt/2),y0+H/2+6,X(-pt)-8,y0-14,'2')+ob(X(Lm-dl*0.5)+1,topY+H*0.5,X(Lm-dl*0.5)+16,botY+16,'3')+ob(X(Lm-dl-14),topY+2,X(Lm-dl-14)-12,topY-14,'4')}
  else{s+=ob(X(Lm-dl/2),topY+H*0.5,X(Lm-dl/2)+14,botY+16,'2')+ob(X(rt/2),topY+H*0.5,X(0)+14,y0-14,'3')+ob(X(rightBot-450),botY+1.6,X(rightBot-450),botY+16,'4')}
  /* размеры */
- s+=dh(X(0),X(Lm),botY+26,num(Lm)+' (по верхней полке)',botY+4)+dh(X(which===0?0:rt),X(rightBot),botY+17,num(Lm-dl)+' (по нижней полке)',botY+1)+dv(topY,botY,X(0)-14,num(p.h),X(0)-2);
+ s+=dh(X(0),X(Lm),botY+26,num(Lm)+' (по верхней полке)',botY+4)+dh(X(which===0?0:rt),X(rightBot),botY+17,num(Lm-dl-(which===1?rt:0))+' (по нижней полке)',botY+1)+dv(topY,botY,X(0)-14,num(p.h),X(0)-2);
  s+=T(X(Lm)-62,botY+11,(which===0?'рез карниза: ':'рез карниза: ')+String(Math.round(phi*180/Math.PI*10)/10).replace('.',',')+'° к оси (по КМ-6)',{sz:2.4});
  s+=T(X(0),topY-4,which===0?'← низ: база, отм. −0,200':'← конёк (вертикальный стык, скос '+rt+' мм)',{sz:2.4});
  /* сечение */
@@ -3652,11 +3652,10 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
  s+=T(wX-25,wY-30,'Узел Б. Приварка '+(which===0?'плиты базы':'фланца карниза')+' к профилю (разрез по стенке, 1:5)',{sz:2.8});
  s+=R(wX-pw2/2,wY,pw2,pt2,'#bbb',0.5);
  s+=R(wX-tw2/2,wY-26,tw2,26,'#fff',0.5);
- s+=PG([[wX-pw2/2+8,wY-tf2],[wX-pw2/2+8+22,wY-tf2],[wX-pw2/2+8+22,wY],[wX-pw2/2+8,wY]],'#fff',0.4)+PG([[wX+pw2/2-30,wY-tf2],[wX+pw2/2-8,wY-tf2],[wX+pw2/2-8,wY],[wX+pw2/2-30,wY]],'#fff',0.4);
+ 
  var kf=1.6;[-1,1].forEach(function(sg){s+=PG([[wX+sg*tw2/2,wY],[wX+sg*(tw2/2+kf),wY],[wX+sg*tw2/2,wY-kf]],'#000',0.2)});
- s+=PG([[wX-pw2/2+8,wY],[wX-pw2/2+8,wY-tf2],[wX-pw2/2+5,wY]],'#000',0.2);
- s+=L(wX+tw2/2+kf,wY-kf,wX+30,wY-19,0.18)+T(wX+31,wY-19,'Угловой шов Kf6 (стенка—плита), с двух сторон',{sz:2.4})+L(wX+pw2/2-8,wY-tf2/2,wX+pw2/2+4,wY-8,0.18)+T(wX+pw2/2+5,wY-8,'Полка: провар на полную толщину, разделка кромок',{sz:2.4});
- s+=dv(wY,wY+pt2,wX+pw2/2+6,'t'+tpl,wX+pw2/2)+dv(wY-tf2,wY,wX-pw2/2-6,'tf'+String(pf.tf).replace('.',','),wX-pw2/2);
+ s+=L(wX+tw2/2+kf,wY-kf,wX+30,wY-19,0.18)+T(wX+31,wY-19,'Угловой шов Kf6 (стенка—плита), с двух сторон',{sz:2.4})+T(wX-pw2/2,wY+22,'Разрез по стенке. Полки профиля (в плоскостях, перпендикулярных разрезу) — стыковой шов с полным проваром, разделка кромок (вид А).',{sz:2.2});
+ s+=dv(wY,wY+pt2,wX+pw2/2+6,'t'+tpl,wX+pw2/2);
  s+=T(wX-25,wY+pt2+8,'Швы — допущение (СП 16, табл. 38: Kf не менее 6 мм при t20…36); окончательно по расчёту конструктора.',{sz:2.4});
  return dEnd(c,which,s)}
 
@@ -3664,7 +3663,7 @@ function markSheet(c,which){var m=marks(c),k=m[which],p=k.prof,s='',sc=0.02,x0=4
 /* детали марки: фланцы с отверстиями, плита базы, швы (КМД) */
 function dEnd(c,which,s){
  var kk=function(len){return Math.min(0.07,60/len)};
- var fv=function(a,X,Y,title){var k=kk(a[0]);return T(X,Y-a[0]*k/2-14,title,{a:'middle',sz:2.8})+RSKKnee.flangeView(X,Y,k,a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8])};
+ var fv=function(a,X,Y,title,lab){var k=kk(a[0]);return T(X,Y-a[0]*k/2-14,title,{a:'middle',sz:2.8})+RSKKnee.flangeView(X,Y,k,a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8],lab)};
  if(which===0){
   s+=fv(c.fvE,268,178,'Поз. 3. Фланец карниза (отв. и размеры, мм)');
   var p=c.p1,a=c.a1,X=362,Y=178,k=0.06,pw=p.x*k,ph=p.y*k;
@@ -3677,7 +3676,7 @@ function dEnd(c,which,s){
   s+=T(X,Y+ph/2+26,'Швы плита—колонна: см. узел Б',{a:'middle',sz:2.4});
  }else{
   s+=fv(c.fvE,268,178,'Поз. 2. Фланец карниза (отв. и размеры, мм)');
-  s+=fv(c.fvR,362,178,'Поз. 3. Фланец конька (отв. и размеры, мм)');
+  s+=fv(c.fvR,362,178,'Поз. 3. Фланец конька (отв. и размеры, мм)','Вид Б');
  }
  return s}
 
@@ -3699,7 +3698,7 @@ function sheetPr(c){var o=others(c),pr=o.filter(function(a){return a.mark==='П�
  s+=dh(x,x+L1*k,y+16,num(L1),y+7)+T(x+L1*k/2,y+22,'отверстия — на расстоянии 50 мм от каждого торца',{a:'middle',sz:2.4});
  s+=T(x+L1*k+4,y+4,'отв. ⌀14 ×2 на конец',{sz:2.4});
  s+=T(x+2*0,y+27,'Сечение Z300×80×20×3 (1:2)',{sz:2.6});s+=zsec(x+30,y+46,300,80,20,3,0.1,true)+dh(x+30-8,x+30+8,y+46+17,'80',y+46+14.5)+dv(y+46-15,y+46+15,x+30-12,'300',x+30-9);
- s+=T(x+70,y+40,'Масса 1 шт.: '+(pr?kg(pr.mass):'')+' кг; всего '+(pr?kg(pr.mass*pr.n):'')+' кг.',{sz:2.6})+T(x+70,y+45,'Прогон разрезной, шаг рам 6 м: стык по длине — на опоре с нахлёстом',{sz:2.4})+T(x+70,y+49,'не менее 300 мм (допущение: нужен расчёт неразрезной схемы).',{sz:2.4});
+ s+=T(x+70,y+40,'Масса 1 шт.: '+(pr?kg(pr.mass):'')+' кг; всего '+(pr?kg(pr.mass*pr.n):'')+' кг.',{sz:2.6})+T(x+70,y+45,'Прогон разрезной, длина равна шагу рам 6 м:',{sz:2.4})+T(x+70,y+49,'стык встык на ригеле, без нахлёста (допущение: расчёт разрезной схемы).',{sz:2.4});
  var y2=130;
  rg.forEach(function(a,i){var yy=y2+i*40;s+=T(x,yy-6,a.mark+'. Ригель стены С200, L='+num(a.len)+' мм, '+num(a.n)+' шт. (1:50)',{sz:2.8});
   s+=R(x,yy,a.len*k,5,'#fff',0.5);[50,a.len-50].forEach(function(b){s+=C(x+b*k,yy+2.5,0.6)});s+=dh(x,x+a.len*k,yy+14,num(a.len),yy+6)+T(x+a.len*k+4,yy+3.5,'отв. ⌀14 ×2 на конец, масса '+kg(a.mass)+' кг',{sz:2.4});
@@ -3717,24 +3716,24 @@ function sheetSt(c){var o=others(c).filter(function(a){return /^СТ/.test(a.mar
  var half=hh/2,w=pb*k*2;
  s+=R(x0,y0,w,half-2,'#fff',0.5)+R(x0,y0+half+2,w,half-2,'#fff',0.5)+brk(x0-3,y0+half,w+6);
  s+=dv(y0,y0+hh,x0+w+10,num(L1),x0+w)+R(x0-3,y0+hh,w+6,1.5,'#999',0.4)+R(x0-4,y0-3,w+8,3,'#bbb',0.4);
- s+=T(x0+w+14,y0+hh+4,'↑ плита поз. 2 (внизу)',{sz:2.4})+T(x0+w+14,y0-1,'накладки поз. 3 (верх)',{sz:2.4});
+ s+=T(x0+w+14,y0+hh+4,'↑ плита поз. 2 (внизу)',{sz:2.4})+T(x0+w+14,y0-1,'верх — скользящее опирание',{sz:2.4});
  /* вид плиты поз. 2: 1:5 */
  var kk=0.12,X=150,Y=100,pw=p2.x*kk,ph=p2.y*kk;
  s+=T(X-pw/2-6,Y-ph/2-12,'Поз. 2. Плита t'+p2.t+' '+p2.x+'×'+p2.y+', С355-5 (вид сверху, 1:5)',{sz:2.8});
  s+=R(X-pw/2,Y-ph/2,pw,ph,'none',0.6)+R(X-p.b*kk/2,Y-p.h*kk/2,p.b*kk,p.h*kk,'none',0.3);
  [-1,1].forEach(function(sx){[-1,1].forEach(function(sy){var cx=X+sx*a2[0]*kk,cy=Y+sy*a2[1]*kk;s+=C(cx,cy,p2.hole*kk/2)+L(cx-2,cy,cx+2,cy,0.12)+L(cx,cy-2,cx,cy+2,0.12)})});
  s+=dh(X-pw/2,X+pw/2,Y+ph/2+8,num(p2.x),Y+ph/2)+dh(X-a2[0]*kk,X+a2[0]*kk,Y+ph/2+15,num(2*a2[0]),Y+a2[1]*kk)+dv(Y-ph/2,Y+ph/2,X+pw/2+8,num(p2.y),X+pw/2)+dv(Y-a2[1]*kk,Y+a2[1]*kk,X-pw/2-8,num(2*a2[1]),X-a2[0]*kk);
- s+=T(X-pw/2-6,Y+ph/2+22,'4 отв. ⌀'+p2.hole+' под анкеры М'+p2.bolt+'; шайбы 80×80 t20 (поз. 4) — по месту',{sz:2.4})+T(X-pw/2-6,Y+ph/2+26,'Шов плита—стойка: Kf6 по контуру профиля (допущение)',{sz:2.4});
+ s+=T(X-pw/2-6,Y+ph/2+22,'4 отв. ⌀'+p2.hole+' под анкеры М'+p2.bolt+'; шайбы 80×80 t20 — по месту',{sz:2.4})+T(X-pw/2-6,Y+ph/2+26,'Шов плита—стойка: Kf6 по контуру профиля (допущение)',{sz:2.4});
  /* накладки поз. 3: 1:5 */
  var X3=300,Y3=98,rh=250*0.2;
- s+=T(X3-30,Y3-40,'Поз. 3. Накладки t20, 200×250 (СТ1) / 200×350 (СТ2)',{sz:2.8});
+ s+=T(X3-30,Y3-40,'Накладки t20 — на ригеле торцевой рамы (см. КМ-12, узел 2/3)',{sz:2.8});
  s+=R(X3-p.b*0.1,Y3-20,p.b*0.2,60,'#fff',0.6);
  [-1,1].forEach(function(e){s+=R(X3+e*(p.b*0.1+2)-1.5,Y3-20+5,3,rh,'#999',0.5)});
  s+=dv(Y3-15,Y3-15+rh,X3+p.b*0.1+12,'250',X3+p.b*0.1+3)+dh(X3-p.b*0.1-4,X3+p.b*0.1+4,Y3+45,num(p.b+40),Y3+40);
- s+=T(X3-30,Y3+55,'Шов накладка—полка: Kf6 по периметру, 2 накладки на стойку (по бокам полок).',{sz:2.4})+T(X3-30,Y3+59,'Рёбра t10 (поз. 5), 2 шт. — под нижним торцом накладок, шов Kf6.',{sz:2.4});
+ s+=T(X3-30,Y3+55,'Накладки приварены к нижней полке ригеля (в составе его монтажных деталей),',{sz:2.4})+T(X3-30,Y3+59,'стойка в них скользит: зазор до полок стойки 2 мм, ход вниз 100 мм (СТ1) / 180 мм (СТ2).',{sz:2.4});
  /* спецификация */
  var rows=[['Поз.','Наименование','Сечение, мм','Кол.','Масса 1 шт., кг','Масса, кг']],mp=0;
- var pms=[['1','Стойка '+p.name+' С355','L='+num(L1),1,o[0]?o[0].mass:0],['2','Плита базы t'+p2.t+' С355-5',p2.x+'×'+p2.y,1,7.85e-6*p2.x*p2.y*p2.t],['3','Накладка t20 С345','200×250',2,7.85e-6*200*250*20],['4','Шайба анкера t20','80×80',4,7.85e-6*80*80*20],['5','Ребро t10 С255','60×120',2,7.85e-6*60*120*10]];
+ var pms=[['1','Стойка '+p.name+' С355','L='+num(L1),1,o[0]?o[0].mass:0],['2','Плита базы t'+p2.t+' С355-5',p2.x+'×'+p2.y,1,7.85e-6*p2.x*p2.y*p2.t],['4','Шайба анкера t20','80×80',4,7.85e-6*80*80*20],['3','Ребро t10 С255','60×120',2,7.85e-6*60*120*10]];
  pms.forEach(function(q){rows.push([q[0],q[1],q[2],String(q[3]),(Math.round(q[4]*10)/10).toString().replace('.',','),(Math.round(q[3]*q[4]*10)/10).toString().replace('.',',')]);mp+=q[3]*q[4]});
  rows.push(['','Масса марки СТ1','','','',(Math.round(mp*10)/10).toString().replace('.',',')]);
  s+=T(40,168,'Спецификация на отправочный элемент СТ1',{sz:3})+table(40,171,0,rows,[12,70,38,14,28,24],6);
@@ -4294,7 +4293,7 @@ const add=(n,pf,len,cnt,m,pr)=>{const kg=Math.round(m*cnt);tot+=kg;spec.push([St
 km.columns.forEach(c=>add('Колонна '+(c.role||''),c.profile+' '+(SN),Math.round(c.length_m*1000)+200,c.count,c.kg_per_m*(c.length_m+0.2)));
 km.rafters.forEach(c=>add('Полуригель (стык в коньке)',c.profile+' '+(SN),Math.round(c.length_m*1000/2),c.count*2,c.kg_per_m*c.length_m/2));
 km.edge_beams.forEach(c=>add('Краевая балка',c.profile,Math.round(c.length_m*1000),c.count,c.kg_per_m*c.length_m));
-km.end_posts.forEach(c=>{const tn=Math.tan(params.slope*Math.PI/180),np=Math.max(1,Math.round(c.count/2)),groups={};for(let m=1;m<=np;m++){const pos=params.span*1000*m/(np+1),rise=Math.min(pos,params.span*1000-pos)*tn,len=Math.round((params.eave*1000+rise+200-raf.h/2/Math.cos(params.slope*Math.PI/180)-100)/10)*10;groups[len]=(groups[len]||0)+2}Object.keys(groups).sort((x,y)=>x-y).forEach(len=>add('Стойка торцевого фахверка СТ1',c.profile,+len,groups[len],c.kg_per_m*len/1000))});
+km.end_posts.forEach(c=>{const tn=Math.tan(params.slope*Math.PI/180),np=Math.max(1,Math.round(c.count/2)),groups={};for(let m=1;m<=np;m++){const pos=params.span*1000*m/(np+1),rise=Math.min(pos,params.span*1000-pos)*tn,len=Math.round((params.eave*1000+rise+200-raf.h/2/Math.cos(params.slope*Math.PI/180)-100-(Math.abs(pos-params.span*500)<1?80:0))/10)*10;groups[len]=(groups[len]||0)+2}Object.keys(groups).sort((x,y)=>x-y).forEach(len=>add('Стойка торцевого фахверка СТ1',c.profile,+len,groups[len],c.kg_per_m*len/1000))});
 const pm=(a,b,t,n)=>7.85e-6*a*b*t*n;
 add('Плита базы колонны','t'+p1.t+' С355-5',p1.x+'×'+p1.y,nCol,pm(p1.x,p1.y,p1.t,1));
 add('Плита базы стойки','t'+p2.t+' С355-5',p2.x+'×'+p2.y,nPost,pm(p2.x,p2.y,p2.t,1));

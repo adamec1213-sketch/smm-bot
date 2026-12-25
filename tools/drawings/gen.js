@@ -25,7 +25,7 @@ const add=(n,pf,len,cnt,m,pr)=>{const kg=Math.round(m*cnt);tot+=kg;spec.push([St
 km.columns.forEach(c=>add('Колонна '+(c.role||''),c.profile+' '+(params.steel==='S355'?'С355':'С255'),Math.round(c.length_m*1000)+200,c.count,c.kg_per_m*(c.length_m+0.2)));
 km.rafters.forEach(c=>add('Полуригель (стык в коньке)',c.profile+' '+(params.steel==='S355'?'С355':'С255'),Math.round(c.length_m*1000/2),c.count*2,c.kg_per_m*c.length_m/2));
 km.edge_beams.forEach(c=>add('Краевая балка',c.profile,Math.round(c.length_m*1000),c.count,c.kg_per_m*c.length_m));
-km.end_posts.forEach(c=>{const tn=Math.tan(params.slope*Math.PI/180),np=Math.max(1,Math.round(c.count/2)),groups={};for(let m=1;m<=np;m++){const pos=params.span*1000*m/(np+1),rise=Math.min(pos,params.span*1000-pos)*tn,len=Math.round((params.eave*1000+rise+200-raf.h/2/Math.cos(params.slope*Math.PI/180)-100)/10)*10;groups[len]=(groups[len]||0)+2}Object.keys(groups).sort((x,y)=>x-y).forEach(len=>add('Стойка торцевого фахверка СТ1',c.profile,+len,groups[len],c.kg_per_m*len/1000))});
+km.end_posts.forEach(c=>{const tn=Math.tan(params.slope*Math.PI/180),np=Math.max(1,Math.round(c.count/2)),groups={};for(let m=1;m<=np;m++){const pos=params.span*1000*m/(np+1),rise=Math.min(pos,params.span*1000-pos)*tn,len=Math.round((params.eave*1000+rise+200-raf.h/2/Math.cos(params.slope*Math.PI/180)-100-(Math.abs(pos-params.span*500)<1?80:0))/10)*10;groups[len]=(groups[len]||0)+2}Object.keys(groups).sort((x,y)=>x-y).forEach(len=>add('Стойка торцевого фахверка СТ1',c.profile,+len,groups[len],c.kg_per_m*len/1000))});
 const pm=(a,b,t,n)=>7.85e-6*a*b*t*n;
 add('Плита базы колонны','t'+p1.t+' С355-5',p1.x+'×'+p1.y,nCol,pm(p1.x,p1.y,p1.t,1));
 add('Плита базы стойки','t'+p2.t+' С355-5',p2.x+'×'+p2.y,nPost,pm(p2.x,p2.y,p2.t,1));

@@ -18,8 +18,8 @@ function brk(x,y,w){return '<polyline points="'+f(x)+','+f(y)+' '+f(x+w*0.35)+',
 function table(tx,ty,rows,W){var s='',y=ty;rows.forEach(function(r,i){var t=String(r[1]),ln=[],cur='';t.split(' ').forEach(function(w){if((cur+' '+w).trim().length>74){ln.push(cur);cur=w}else cur=(cur+' '+w).trim()});ln.push(cur);var h=5.4+(ln.length-1)*3.2;s+=L(tx,y,tx+W,y,{w:i==0?0.5:0.2})+T(tx+2,y+3.9,r[0],{sz:2.6})+T(tx+W-6,y+3.9,r[2],{sz:2.6,a:'middle'});ln.forEach(function(l,k){s+=T(tx+14,y+3.9+k*3.2,l,{sz:2.5})});y+=h});return s+L(tx,y,tx+W,y,{w:0.5})+L(tx,ty,tx,y,{w:0.5})+L(tx+12,ty,tx+12,y,{w:0.2})+L(tx+W-12,ty,tx+W-12,y,{w:0.2})+L(tx+W,ty,tx+W,y,{w:0.5})}
 function notes(a,x,y){var s=T(x,y,'Примечания:',{sz:3});a.forEach(function(t,i){s+=T(x,y+5+i*4,(i+1)+'. '+t,{sz:2.5})});return s}
 /* фланцевый стык: вид на пластину, длина вдоль линии стыка */
-function flangeView(X,Y,k,len,bp,rows,gauge,hole,prof,tfTop,tfBot,webOff){var s='',y0=Y-len*k/2;
- s+=T(X,y0-9,'Вид А',{a:'middle',sz:3.2})+R(X-bp*k/2,y0,bp*k,len*k,{w:0.6});
+function flangeView(X,Y,k,len,bp,rows,gauge,hole,prof,tfTop,tfBot,webOff,lab){var s='',y0=Y-len*k/2;
+ s+=T(X,y0-9,lab||'Вид А',{a:'middle',sz:3.2})+R(X-bp*k/2,y0,bp*k,len*k,{w:0.6});
  var ry=function(v){return y0+v*k};
  s+=R(X-prof.b*k/2,ry(webOff),prof.b*k,tfTop*k,{w:0.3,d:'1.6 1'});
  rows.forEach(function(v){[-1,1].forEach(function(e){s+=C(X+e*gauge*k/2,ry(v),hole*k/2,{w:0.35})+L(X+e*gauge*k/2-2,ry(v),X+e*gauge*k/2+2,ry(v),{w:0.12})+L(X+e*gauge*k/2,ry(v)-2,X+e*gauge*k/2,ry(v)+2,{w:0.12})})});
