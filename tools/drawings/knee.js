@@ -76,9 +76,9 @@ function eave(ctx){var k=ctx.ke||0.1,col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.P
  var pc=P([cx0+tfc/2,-300]);s+=lead(pc[0],pc[1],pc[0]-30,pc[1]+12,'Колонна '+col.name,'ГОСТ 35087',-1);
  var pr=P(topP(500));s+=lead(pr[0],pr[1],pr[0]+10,pr[1]-22,'Ригель '+raf.name,'ГОСТ 35087',1);
  var sp0=Sx(rows[0]);var pp=P([sp0[0]-m[0]*(tp*0.5),sp0[1]-m[1]*(tp*0.5)]);s+=lead(pp[0],pp[1],pp[0]-30,pp[1]-22,'t'+tp+', С345 (2 шт.)','',-1);
- var pb=P(Sx(rows[2]));s+=lead(pb[0]+4,pb[1]-1,pb[0]+46,pb[1]-48,'Болты М'+bd+' кл. 10.9','ГОСТ Р 52644 ('+(rows.length*2)+' шт.)',1);
+ var sb=Sx(rows[2]);var pb=P([sb[0]+m[0]*(tp+8),sb[1]+m[1]*(tp+8)]);s+=lead(pb[0],pb[1],pb[0]+46,pb[1]-48,'Болты М'+bd+' кл. 10.9','ГОСТ Р 52644 ('+(rows.length*2)+' шт.)',1);
  var ph=P([(Ilo[0]+Hh[0]+B[0])/3,(Ilo[1]+Hh[1]+B[1])/3]);s+=lead(ph[0],ph[1],ph[0]+22,ph[1]+22,'Вута t8, С255','',1);
- var pw=P(Ilo);s+=lead(pw[0]-3,pw[1]+3,pw[0]-32,pw[1]+40,'Шов: ГОСТ 5264-80-Т3-Δ8','',-1);
+ var pw=P([B[0]-m[0]*tp,B[1]-m[1]*tp]);s+=lead(pw[0],pw[1],pw[0]-32,pw[1]+40,'Шов: ГОСТ 5264-80-Т3-Δ8','',-1);
  /* размеры */
  var Ap=P(A),Bp=P(B);s+=dimAl(Ap,Bp,-14,String(Math.round(L0)),[-m[0],m[1]*0-m[1]]);
  s+=L(P([cx0,-Lc])[0],P([cx0,-Lc])[1]+10,P([cx1,-Lc])[0],P([cx1,-Lc])[1]+10,{w:0.18})+tk(P([cx0,-Lc])[0],P([cx0,-Lc])[1]+10)+tk(P([cx1,-Lc])[0],P([cx1,-Lc])[1]+10)+T(P([0,-Lc])[0],P([0,-Lc])[1]+9,String(hc),{a:'middle',sz:2.5});
