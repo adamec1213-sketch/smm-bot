@@ -148,7 +148,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 }));
 function hints(){
   const L = num('a_len'), W = num('a_wid');
-  $('a_area_hint').textContent = (L && W ? 'Площадь: ' + fmt(L*W) + ' м² · ' : '') + 'ширина (пролёт) 6–80 м, высота до карниза 2,5–30 м (цену по таблице считаем при ширине 12–36 м и высоте 4–14 м, иначе уточняем)';
+  $('a_area_hint').textContent = (L && W ? 'Площадь: ' + fmt(L*W) + ' м² · ' : '') + 'ширина (пролёт) 6–80 м, высота до карниза 2,5–30 м (цену по таблице считаем при ширине 12–36 м и высоте 4–14 м, иначе менеджер уточнит цену сам)';
   panelOpts();
   $('a_slab_box').classList.toggle('hidden', radio('a_floor') !== 'монолитная плита');
   $('a_piles_box').classList.toggle('hidden', radio('a_fund') !== 'винтовые сваи');
@@ -184,8 +184,8 @@ function params(){
 function check(p){
   if (tab === 'angar') {
     if (p.L < 6 || p.L > 300) return 'Длина — от 6 до 300 м.';
-    if (p.W < 12 || p.W > 36) return 'Ширина (пролёт) — от 12 до 36 м. Шире — посчитаем индивидуально.';
-    if (p.H < 4 || p.H > 14) return 'Высота до карниза — от 4 до 14 м.';
+    if (p.W < 6 || p.W > 80) return 'Ширина (пролёт) — от 6 до 80 м.';
+    if (p.H < 2.5 || p.H > 30) return 'Высота до карниза — от 2,5 до 30 м.';
   }
   if (tab === 'panel') {
     const on = ['wall','roof'].filter(k => p[k].on === '1');
@@ -247,15 +247,28 @@ $('go').addEventListener('click', async () => {
   $('err').textContent = e; if (e) return;
   if (!SCRIPT_URL) { fail('Калькулятор ещё не подключён к смете.'); return; }
 
+  // Размеры вне таблицы цен (ширина 12–36 м, высота 4–14 м): скрипт Таблицы их не принимает, поэтому
+  // отправляем ближайшие допустимые размеры, а настоящие пишем в «Источник» и «Город». Клиенту цену не показываем.
+  const off = tab === 'angar' && (p.W < 12 || p.W > 36 || p.H < 4 || p.H > 14);
+  let src2 = src, city2 = city, p2 = p;
+  if (off) {
+    p2 = Object.assign({}, p, { W: Math.min(36, Math.max(12, p.W)), H: Math.min(14, Math.max(4, p.H)) });
+    src2 = ('ВНЕ ТАБЛИЦЫ ' + p.L + 'x' + p.W + 'x' + p.H).slice(0, 40);
+    city2 = (city + ' [ЦЕНА УТОЧНЯЕТСЯ: ' + p.L + '×' + p.W + '×' + p.H + ' м, посчитано как ' + p2.L + '×' + p2.W + '×' + p2.H + ']').slice(0, 80);
+  }
   busy = true; $('go').disabled = true; $('load').classList.remove('hidden');
   try {
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 60000);
-    const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({kind: tab, params: p, name, phone: '+'+d, city, src, hp: $('c_site').value}), signal: ctrl.signal});
+    const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({kind: tab, params: p2, name, phone: '+'+d, city: city2, src: src2, hp: $('c_site').value}), signal: ctrl.signal});
     clearTimeout(t);
     const j = await res.json();
     if (!j.ok) throw new Error(j.error === 'busy' ? 'busy' : 'calc');
-    $('doc').innerHTML = renderDeck(j.result, {name, city}, j.kp, j.days || 10, COMPANY);
-    document.title = 'КП ' + j.kp + ' — ' + COMPANY.name;
+    $('doc').innerHTML = off
+      ? '<div class="top"><div class="co"><div><b>'+esc(COMPANY.name)+'</b><div>'+esc(COMPANY.phone)+' · '+esc(COMPANY.email)+'</div></div></div></div><h3>Заявка принята</h3>'
+        + '<p>Размеры '+esc(fmt(p.L,1))+' × '+esc(fmt(p.W,1))+' × '+esc(fmt(p.H,1))+' м выходят за таблицу автоматического расчёта (ширина 12–36 м, высота 4–14 м). Цена для таких размеров уточняется: менеджер позвонит по номеру '+esc(phone.value)+' и посчитает индивидуально.</p>'
+        + '<p class="small">Вопросы: '+esc(COMPANY.phone)+', Telegram <a href="'+COMPANY.telegram+'" target="_blank" rel="noopener">@rsk_grupp</a>.</p>'
+      : renderDeck(j.result, {name, city}, j.kp, j.days || 10, COMPANY);
+    document.title = (off ? 'Заявка ' : 'КП ') + j.kp + ' — ' + COMPANY.name;
     $('form').classList.add('hidden'); $('result').classList.remove('hidden');
     window.scrollTo({top:0, behavior:'smooth'});
   } catch (err) {
