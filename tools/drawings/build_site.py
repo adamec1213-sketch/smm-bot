@@ -12,7 +12,7 @@ body=body.replace("params.steel==='S355'?'С355':'С255'","SN")
 body=body.replace("const sc=","const SN='С'+((/(\\d+)/.exec(params.steel||'')||[0,'255'])[1]),sc=")
 ev=g[g.index("const svgs=await p.evaluate(c=>{")+len("const svgs=await p.evaluate(c=>{"):g.index(",ctx);\nfs.mkdirSync")]
 ev=ev.replace("RSKKM.frame(c,no,t,b)","RSKKM.frame(c,no,t,b)")
-mods=''.join(open(os.path.join(here,f),encoding='utf8').read()+'\n' for f in ['base.js','knee.js','sheets.js','panels.js','kzh.js','ar.js','kmd.js','truss.js','trusssheets.js','mezz.js','mezzsheets.js','crane.js','cranesheets.js','annex.js','annexsheets.js'])
+mods=''.join(open(os.path.join(here,f),encoding='utf8').read()+'\n' for f in ['base.js','knee.js','sheets.js','panels.js','kzh.js','kzh2.js','ar.js','kmd.js','truss.js','trusssheets.js','mezz.js','mezzsheets.js','crane.js','cranesheets.js','annex.js','annexsheets.js'])
 out="/* Автогенерация: tools/drawings/build_site.py. Не править руками. */\nvar PL="+json.dumps(prof,ensure_ascii=False,separators=(",",":"))+";\n"+mods+open(os.path.join(here,"site_extra.js"),encoding="utf8").read()+"""
 (function(root){'use strict';
 var PROF=%s;
@@ -29,13 +29,13 @@ function build(D){var s=D.s,f=D.f,r=D.calc.raw;
  var c=buildCtx(params,r);
  return (function(c){%s)(c)}
 
-function okKZH(D){try{if(!ok(D))return false;var s=D.s,r=D.calc.raw;return !!(s.slab&&!s.piles&&r.slab_spec&&r.slab_m3>0&&r.found_m3>0&&r.slab_spec.sand_m3!=null)}catch(e){return false}}
+function okKZH(D){try{if(!ok(D))return false;var s=D.s,r=D.calc.raw;return !!(s.slab&&r.slab_spec&&r.slab_m3>0&&(r.found_m3>0||s.piles)&&r.slab_spec.sand_m3!=null)}catch(e){return false}}
 function buildKZH(D){var s=D.s,f=D.f,r=D.calc.raw,km=r.kmd;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var kc=buildCtx(params,r),ss=r.slab_spec,nCol=km.columns.reduce(function(a,c){return a+c.count},0);
- var c={doc:'РСК-КЖ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+r.frame_step_actual+' м',obj3:'',date:kc.date,dev:'РСК',stage:'Э',total:2,p1:kc.p1,a1:kc.a1,
-  kzh:{cols:nCol,fndA:kc.fndA,found_m3:r.found_m3,found_rebar_kg:Math.round(r.found_rebar_kg||0),length:params.length,span:params.span,frames:r.frames_n,slab_mm:r.slab_mm,slab_m3:r.slab_m3.toFixed(1),sand_m3:ss.sand_m3.toFixed(1),gravel_m3:ss.gravel_m3.toFixed(1),xps_m2:ss.xps_m2,xps_mm:Math.round(ss.xps_m3/ss.xps_m2*1000),sand_mm:ss.sand_mm,gravel_mm:ss.gravel_mm,rebar:ss.rebar,rebar_kg:Math.round(ss.rebar_kg),geotextile_m2:Math.round(ss.geotextile_m2),membrane_m2:Math.round(ss.membrane_m2),wire_kg:ss.wire_kg.toFixed(0),fixators_pcs:ss.fixators_pcs,edge_tape_m:ss.edge_tape_m}};
- return [RSKKM.frame(c,1,'Плита пола',RSKKZh.slab(c)),RSKKM.frame(c,2,'Фундаменты',RSKKZh.footing(c))]}
+ var c={doc:'РСК-КЖ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+r.frame_step_actual+' м',obj3:'',date:kc.date,dev:'РСК',stage:'Э',total:6,p1:kc.p1,a1:kc.a1,
+  kzh:{piles:s.piles?1:0,pilesN:s.pilesN||2,plinth_h:(D.f.plinth>0)?D.f.plinth:0,plinth_w:D.f.plinthW||0.2,plinth_m3:(r.plinth_spec&&r.plinth_spec.concrete_m3)?+r.plinth_spec.concrete_m3.toFixed(1):0,plinth_rebar:(r.plinth_spec&&r.plinth_spec.rebar_kg)?Math.round(r.plinth_spec.rebar_kg):0,plinth_xps:(r.plinth_spec&&r.plinth_spec.xps_mm)||50,gates:s.gates||0,cols:nCol,fndA:kc.fndA,found_m3:r.found_m3,found_rebar_kg:Math.round(r.found_rebar_kg||0),length:params.length,span:params.span,frames:r.frames_n,slab_mm:r.slab_mm,slab_m3:r.slab_m3.toFixed(1),sand_m3:ss.sand_m3.toFixed(1),gravel_m3:ss.gravel_m3.toFixed(1),xps_m2:ss.xps_m2,xps_mm:Math.round(ss.xps_m3/ss.xps_m2*1000),sand_mm:ss.sand_mm,gravel_mm:ss.gravel_mm,rebar:ss.rebar,rebar_kg:Math.round(ss.rebar_kg),geotextile_m2:Math.round(ss.geotextile_m2),membrane_m2:Math.round(ss.membrane_m2),wire_kg:ss.wire_kg.toFixed(0),fixators_pcs:ss.fixators_pcs,edge_tape_m:ss.edge_tape_m}};
+ return [RSKKM.frame(c,1,'Плита пола',RSKKZh.slab(c)),RSKKM.frame(c,2,s.piles?'Сваи и оголовки':'Фундаменты',s.piles?RSKKZh2.piles(c):RSKKZh.footing(c)),RSKKM.frame(c,3,'Схема фундаментов',RSKKZh2.plan(c)),RSKKM.frame(c,4,'Узлы плиты и цоколя',RSKKZh2.nodes(c)),RSKKM.frame(c,5,'Армирование плиты',RSKKZh2.rebar(c)),RSKKM.frame(c,6,'Ведомость материалов',RSKKZh2.summary(c))]}
 function buildAR(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-АР-'+params.length+'x'+params.span,total:4});
