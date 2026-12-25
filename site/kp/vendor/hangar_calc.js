@@ -76,7 +76,7 @@
     var g = G + (roof === 2 ? 0.05 : 0), s0 = 0.7 * snow * (roof === 2 ? 1.15 : 1), wq = 1.4 * wind * 0.8;
     var Mg = wq * 1.5 * step * step / 8 * 100, mg = interp(Mg / (ry * .95), PT, PM);
     var rows = Math.ceil(hc / 1.5), girt = mg * rows * 2 * (L + B);
-    var nposts = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mp = wq * 6 * (hc + rise) * (hc + rise) / 8 * 100, ip = pickRafter(Mp, 0, ry)[0];
+    var nposts = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mp = wq * 6 * (hc + rise) * (hc + rise) / 8 * 100, Hp = (hc + rise) * 1000, Ip = 5 * (0.8 * wind * 6) * Hp * Hp * Hp * 200 / (384 * E * 10) / 1e4, ip = pickRafter(Mp, Ip, ry)[0];
     var posts = nposts * P[ip].m * (hc + rise / 2);
     var q = (1.2 * g + 1.4 * s0) * 0.75, Me = q * step * step / 8 * 100, ie = pickRafter(Me, 0, ry, step * 100)[0];
     var edge = 2 * L * P[ie].m;
