@@ -44,21 +44,23 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
  for(j=0;j<=n2;j++){var xx2=Xs(j*lw);s2+=R(xx2-1.6,Ys(cl+16+bh0),3.2,bh0*ks,0.3)}
  s2+=L(Xs(-800),Ys(Hm),Xs(Ls+800),Ys(Hm),0.2,'6 1.5 1.5 1.5')+T(Xs(-900),Ys(Hm)-0.8,'+'+fm(d.Hm,3)+' (верх пола)',{a:'end',sz:2.5})+T(Xs(-900),Ys(0)-0.8,'0,000',{a:'end',sz:2.5});
  s2+=dV(Ys(Hm),Ys(0),Xs(Ls+800)+6,String(Math.round(Hm)))+dV(Ys(cl),Ys(0),Xs(Ls+800)+14,'К1 '+Math.round(cl));
- s2+=T(Xs(lw/2),Ys(cl/2)+8,'связь',{a:'middle',sz:2.5});
+ s2+=T(Xs(lw/2),Ys(cl*0.8),'связь',{a:'middle',sz:2.5});
  s2+=para(50,yb+9,'Настил — профлист Н60 с бетоном по Б2 (бетон над гофрой 80 мм), пол +'+fm(d.Hm,3)+'. Колонны К1 стоят на плите t16 (утоплена в пол) с анкерами; горизонтальную устойчивость обеспечивают вертикальные связи (показаны), без них колонны не проходят. Просвет под Б1 ≈ '+fm((cl-0)/1000,2)+' м. Высота ангара по карнизу '+fm(c.eave,1)+' м: до карниза над антресолью '+fm(c.eave-d.Hm,1)+' м (минус высота ригеля и прогонов).',90);
- if(c.noSection)s2=s2save;
+ s2=c.noSection?s2save:s2save+s2;
  /* узел */
  var nx=250,ny=yb+48,kk=0.1;
  if(c.title==='Пристрой'){
   var cs=d.col.s,bs=d.main.s,hc=cs.h_mm*kk,bc=cs.b_mm*kk,hb=bs.h_mm*kk,bb2=bs.b_mm*kk,tfb=bs.tf_mm*kk,twb=bs.tw_mm*kk,cx=nx+5,top=ny-48,fl=bc/2;
   s2+=T(nx-10,yb-Hm*ks-14,'Узел А. Примыкание балки Б1 к сквозной колонне К1 (1:10)',{sz:3.2});
   /* колонна К1 сквозная: вид сбоку на полку, торцевая пластина балки к полке */
-  s2+=R(cx-bc/2,top-12,bc,hb+40,0.4)+L(cx-twb/2-0.0,top-12,cx-twb/2,top-12,0.1)+T(cx,top-14,'К1 '+cs.profile+' (сквозная)',{a:'middle',sz:2.5});
-  var px=cx+bc/2;s2+=R(px,top,1.2,hb,0.4,'#000');
-  s2+=R(px+1.2,top,bb2*0.0+30,tfb,0.3)+R(px+1.2,top+hb-tfb,30,tfb,0.3)+R(px+1.2,top+tfb,30,hb-2*tfb,0.3)+L(px+1.2,top+tfb,px+31,top+tfb,0.3);
-  [0.18,0.82].forEach(function(r){[ -bc/4,bc/4].forEach(function(dx){s2+=CI(cx+dx,top+hb*r,0.8,'#fff')})});
-  s2+=T(px+33,top+hb/2,'Б1 '+bs.profile,{sz:2.5})+T(px+33,top+hb/2+5,'торцевая пластина t12, 4 болта М16 к полке колонны',{sz:2.2})+T(cx,top+hb+34,'К1 не прерывается на этаже',{a:'middle',sz:2.2});
-  s2+=para(nx-10,ny+34,'Балка Б1 крепится к полке сквозной колонны торцевой пластиной на болтах (число болтов и швы пластины — по расчёту). Б2 — на уголках к стенке Б1. Колонна не разрезается; стыки колонн по высоте — на высоте 1,2 м над перекрытием, не показаны. Эскиз, не рассчитан.',55);
+  /* вид сверху (сечение по Б1): колонна — двутавр, полки перпендикулярны оси балки */
+  var cy=top+hb/2,fx1=cx-hc/2,fx2=cx+hc/2-tfb*0-cs.tf_mm*kk;
+  s2+=T(cx,top-14,'Вид сверху. К1 '+cs.profile+' (сквозная)',{a:'middle',sz:2.5});
+  s2+=R(fx1,cy-bc/2,cs.tf_mm*kk,bc,0.4)+R(fx2,cy-bc/2,cs.tf_mm*kk,bc,0.4)+R(fx1+cs.tf_mm*kk,cy-cs.tw_mm*kk/2,fx2-fx1-cs.tf_mm*kk,cs.tw_mm*kk,0.4);
+  var px=fx2+cs.tf_mm*kk;s2+=R(px,cy-bb2/2-3,1.2,bb2+6,0.4,'#000')+R(px+1.2,cy-bb2/2,30,tfb,0.3,'#fff')+R(px+1.2,cy+bb2/2-tfb,30,tfb,0.3,'#fff')+R(px+1.2,cy-bb2/2,30,bb2,0.3,'none');
+  [-1,1].forEach(function(sg){var by2=cy+sg*(bc/2-4);s2+=L(fx2-3,by2,px+6,by2,0.5)+CI(px+6,by2,0.0)});
+  s2+=T(px+33,cy,'Б1 '+bs.profile+' (вид сверху: полка и пластина)',{sz:2.5})+T(px+33,cy+5,'пластина t12 на наружной грани полки К1, болты М16 насквозь',{sz:2.2})+T(cx,cy+bc/2+10,'К1 не прерывается на этаже',{a:'middle',sz:2.2});
+  s2+=para(nx-10,ny+34,'Балка Б1 крепится к полке сквозной колонны торцевой пластиной на болтах (число болтов и швы пластины — по расчёту). Б2 — на уголках к стенке Б1, на осях колонн — к стенке колонны. Колонна не разрезается; стыки колонн по высоте — на высоте 1,2 м над перекрытием, не показаны. Эскиз, не рассчитан.',55);
  }else{
  s2+=T(nx-10,yb-Hm*ks-14,'Узел А. Опирание балки Б1 на колонну К1 (1:10)',{sz:3.2});
  var cs=d.col.s,bs=d.main.s,cx=nx+25,hc=cs.h_mm*kk,bc=cs.b_mm*kk,tfc=cs.tf_mm*kk,twc=cs.tw_mm*kk,hb=bs.h_mm*kk,bb2=bs.b_mm*kk,tfb=bs.tf_mm*kk,twb=bs.tw_mm*kk,top=ny-40;
@@ -70,7 +72,7 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
  s2+=para(nx-10,ny+10,'Балка Б1 опирается на оголовок колонны (t12; 4 болта М16 через полки, число и швы — по расчёту); Б2 крепятся к стенке Б1 на уголках, на средней колонне Б1 стыкуются на оголовке. Эскиз, не рассчитан.',50);
  }
  /* спецификация */
- var tx=25,ty=Y(Lm)+36,rows=[['Марка','Профиль, сталь','Длина, мм','Шт.','Масса, кг'],['Б1 (главная)',d.main.s.profile+', '+c.steel,String(Math.round(d.ba*1000)),String(d.nm),fm(d.mM,0)],['Б2 (второстепенная)',d.sec.s.profile+', '+c.steel,String(Math.round(d.bb*1000)),String(d.ns),fm(d.mS,0)],['К1 (колонна)',d.col.s.profile+', '+c.steel,String(Math.round(d.colL)),String(d.ncol),fm(d.mC,0)],['Пластины баз и оголовков','—','—',String(d.npl||d.ncol*2),fm(d.plates,0)],['Связи вертикальные','∟100×8, '+c.steel,fm(Math.min(Math.hypot(d.bb*1000,d.colL),Math.hypot(d.ba*1000,d.colL))/1000,1)+'–'+fm(Math.max(Math.hypot(d.bb*1000,d.colL),Math.hypot(d.ba*1000,d.colL))/1000,1)+' м',String(d.nbr||8),fm(d.mB,0)],].concat(d.extraRows||[],[['Итого (+5 % метизы, швы)','','','',fm(d.steelKg,0)]]);
+ var tx=25,ty=Y(Lm)+36,rows=[['Марка','Профиль, сталь','Длина, мм','Шт.','Масса, кг'],['Б1 (главная)',d.main.s.profile+', '+c.steel,String(Math.round(d.ba*1000)),String(d.nm),fm(d.mM,0)],['Б2 (второстепенная)',d.sec.s.profile+', '+c.steel,String(Math.round(d.bb*1000)),String(d.ns),fm(d.mS,0)],['К1 (колонна)',d.col.s.profile+', '+c.steel,String(Math.round(d.colL)),String(d.ncol),fm(d.mC,0)],['Пластины баз и оголовков','—','—',String(d.npl||d.ncol*2),fm(d.plates,0)],['Связи вертикальные','∟100×8, '+c.steel,fm(Math.min(Math.hypot(d.bb*1000,d.colLb||d.colL),Math.hypot(d.ba*1000,d.colLb||d.colL))/1000,1)+'–'+fm(Math.max(Math.hypot(d.bb*1000,d.colLb||d.colL),Math.hypot(d.ba*1000,d.colLb||d.colL))/1000,1)+' м',String(d.nbr||8),fm(d.mB,0)],].concat(d.extraRows||[],[['Итого (+5 % метизы, швы)','','','',fm(d.steelKg,0)]]);
 
  var cw=[0,62,100,128,142];rows.forEach(function(r,ri){r.forEach(function(t,ci){s+=T(tx+cw[ci]+1,ty+3.4,t,{sz:2.5})});s+=L(tx,ty+4.6,tx+175,ty+4.6,ri==0||ri==rows.length-2?0.4:0.15);ty+=4.6});
  s+=L(tx,ty,tx+175,ty,0.4);
