@@ -2978,12 +2978,12 @@ function slab(c){var z=c.kzh,s='',Lm=z.length*1000,B=z.span*1000;
  /* карты бетонирования (швы) каждые ~6 м вдоль, через пролёт 6 м */
  var jx=Math.round(Lm/ (Math.round(Lm/6000)))*k;
  for(var j=1;j<Math.round(Lm/6000);j++)s+=L(x0+j*jx,y0,x0+j*jx,y0+H,{w:0.2,d:'3 1.5'});
- s+=L(x0,y0+H/2,x0+W,y0+H/2,{w:0.2,d:'3 1.5'});
+ var nb=Math.max(1,Math.round(B/6000));for(j=1;j<nb;j++)s+=L(x0,y0+j*H/nb,x0+W,y0+j*H/nb,{w:0.2,d:'3 1.5'});
  /* колонны (квадраты) */
  for(var i=0;i<n;i++){var x=x0+i*st*k;[y0,y0+H].forEach(function(y){s+=R(x-1,y-1,2,2,{w:0.35,fill:'#000'})})}
  s+=dH(x0,x0+W,y0+H+16,String(Lm),y0+H,y0+H)+dV(y0,y0+H,x0-18,String(B),x0,x0);
- s+=lead(x0+jx,y0+H*0.75,x0+jx+4,y0+H+9,'Шов (карта бетонирования), нарезка в 1–3 сутки','');
- s+=T(x0,y0+H+24,'Усадочные швы картами ≈'+(Lm/Math.round(Lm/6000)/1000).toFixed(1)+'×'+(B/2000).toFixed(0)+' м (нарезка в 1–3 сутки); арматура '+z.rebar+'; защитный слой 40 мм.',{sz:2.8});
+ s+=lead(x0+jx,y0+H*0.75,x0+jx+4,y0+H+9,'Шов (карта бетонирования), нарезка в первые сутки','');
+ s+=T(x0,y0+H+24,'Усадочные швы картами ≈'+(Lm/Math.round(Lm/6000)/1000).toFixed(1)+'×'+(B/nb/1000).toFixed(1)+' м (нарезка в первые сутки); арматура А500С '+z.rebar+'; защитный слой 40 мм.',{sz:2.8});
  s+=T(x0,y0+H+29,'Колонны каркаса показаны по осям; фундаменты под колонны — лист КЖ-2.',{sz:2.8});
  /* разрез по слоям */
  var sx=200,sy=60,w=90,k2=0.1,layers=[['Бетон B25 F150 W6, плита t='+z.slab_mm,z.slab_mm,1],['Мембрана (гидроизоляция)',2,0],['Утеплитель XPS t='+z.xps_mm,z.xps_mm,2],['Щебень фр. 20–40 t='+z.gravel_mm,z.gravel_mm,3],['Геотекстиль',2,0],['Песок t='+z.sand_mm,z.sand_mm,4],['Грунт основания',100,5]];
@@ -3028,7 +3028,7 @@ var dH=K.dH;function footing(c){var z=c.kzh,s='',n=z.cols,Vf=z.found_m3/n,hf=0.9
  var rows=[['Позиция','Наименование','Кол-во'],['Ф1','Фундамент '+a+'×'+a+'×'+H+', бетон В25',n+' шт.'],['','Бетон В25, всего',(a*a*H*n/1e9).toFixed(1)+' м³'],['','Подготовка бетон В7,5 t100',(((a+200)/1000)*((a+200)/1000)*0.1*n).toFixed(1)+' м³'],['','Арматура: нижняя сетка Ø12/200 + каркасы и выпуски (общий расход по расчёту калькулятора)',String(z.found_rebar_kg)+' кг']];
  rows.forEach(function(r,i){s+=L(xx,yy,xx+190,yy,{w:i?0.25:0.5})+T(xx+2,yy+4,r[0],{sz:2.8})+T(xx+22,yy+4,r[1],{sz:2.8})+T(xx+188,yy+4,r[2],{a:'end',sz:2.8});yy+=5.6});
  s+=L(xx,yy,xx+190,yy,{w:0.5});
- s+=T(xx,yy+8,'Размеры подошвы и высота типовые, из объёма расчёта калькулятора. Фундаменты под стойки СТ1 торцевого фахверка и схема расположения фундаментов в эскиз не входят; уточняет конструктор по грунтам.',{sz:2.6});
+ s+=T(xx,yy+8,'Размеры подошвы и высота типовые, из объёма расчёта калькулятора. Фундаменты под стойки СТ1 торцевого фахверка (Ф2) и схема расположения фундаментов — на листе КЖ-3; уточняет конструктор по грунтам.',{sz:2.6});
  return s}
 root.RSKKZh={slab:slab,footing:footing};
 })(typeof window!=='undefined'?window:this);
@@ -3039,20 +3039,27 @@ var K=root.RSKKM,f=function(x){return (+x).toFixed(2)};
 var T=K.T,L=K.L,R=K.R,PL=K.PL,dH=K.dH,dV=K.dV,hatch=K.hatch,lead=K.lead,C=K.C,axis=K.axis;
 function fm(v,d){return (+v).toFixed(d||0).replace('.',',')}
 function wrapT(x,y,t,n,sz){var w=t.split(' '),l='',o=[];w.forEach(function(q){if((l+' '+q).length>n){o.push(l);l=q}else l=l?l+' '+q:q});if(l)o.push(l);return o.map(function(s,i){return T(x,y+i*3.6,s,{sz:sz||2.6})}).join('')}
-/* ---- КЖ-2 для свайного варианта: узел сваи и оголовка ---- */
-function piles(c){var z=c.kzh,s='',pn=Math.max(1,z.pilesN||2),k=0.1,x0=60,y0=80;
- s+=T(x0,y0-40,'Винтовая свая и оголовок под колонну (1:10)',{sz:4.2});
- var hw=40,sx=x0+60;
- s+=R(sx-20,y0,40,2.0,{w:0.7,fill:'#000'})+R(sx-20,y0-4,40,4,{w:0.2,fill:'#fff'});
- s+=R(sx-3,y0+2,6,70,{w:0.6})+R(sx-3,y0+2,6,70,{w:0.1});
- s+=PL([[sx-12,y0+72],[sx,y0+78],[sx+12,y0+72]],{w:0.5})+PL([[sx-12,y0+78],[sx,y0+84],[sx+12,y0+78]],{w:0.5});
- [-1,1].forEach(function(q){s+=C(sx+q*13,y0-2,1.4,{w:0.4})+L(sx+q*13,y0-14,sx+q*13,y0+12,{w:0.5})});
- s+=lead(sx+20,y0+1,sx+45,y0-14,'Оголовок: плита 400×400×20, С255','приварить к свае, ребра жёсткости 4 шт.',1);
- s+=lead(sx+13,y0-12,sx+45,y0-26,'Анкеры колонны по КМ-5','',1);
- s+=lead(sx+3,y0+30,sx+45,y0+34,'Винтовая свая, труба Ø133×4,5 — типовая (по расчёту)','длина и лопасти по изысканиям',1);
- s+=lead(sx+10,y0+75,sx+45,y0+66,'Лопасть, заглубление ниже промерзания','',1);
- s+=T(x0,y0+100,'Свай в кусте под колонну: '+pn+' шт.; всего '+(z.cols*pn)+' шт. Оголовок для куста — общая плита или обвязка по расчёту. Размеры типовые, эскиз.',{sz:2.8});
- s+=T(x0,y0+105,'Монолитная плита пола лежит на грунте отдельно (КЖ-1), от свай не зависит; сваи воспринимают только нагрузки каркаса.',{sz:2.8});
+/* ---- КЖ-2 для свайного варианта: куст свай и оголовок (разрез вдоль пролёта) ---- */
+function piles(c){var z=c.kzh,s='',pn=Math.max(1,z.pilesN||2),k=0.1,x0=60,y0=80,sx=x0+70;
+ var hw=930*k/2,sp=(pn>1?Math.min(930/(pn-1),600):0)*k;
+ s+=T(x0,y0-40,'Куст свай и оголовок под колонну (разрез вдоль пролёта, 1:10)',{sz:4.2});
+ s+=R(sx-hw,y0,2*hw,20*k*2,{w:0.7,fill:'#000'});
+ s+=R(sx-200*k,y0-6,400*k,6,{w:0.3,fill:'#eee'});
+ s+=T(sx,y0-8,'плита базы колонны (КМ-5)',{a:'middle',sz:2.2});
+ [-1,1].forEach(function(q){var ax=sx+q*300*k;s+=L(ax,y0-14,ax,y0,{w:0.5})+L(ax-1,y0-14,ax+1,y0-14,{w:0.4})});
+ s+=T(sx,y0-17,'анкеры М30, гайки и шайбы',{a:'middle',sz:2.2});
+ var n=pn;for(var q=0;q<n;q++){var px=sx+(n>1?(q-(n-1)/2)*sp:0);
+  s+=R(px-6.65,y0+4,13.3,70,{w:0.6});
+  s+=L(px-9,y0+8,px-6.65,y0+8,{w:0.4})+L(px+6.65,y0+8,px+9,y0+8,{w:0.4});
+  s+=PL([[px-6.65,y0+74],[px-16,y0+80],[px-6.65,y0+82]],{w:0.4})+PL([[px+6.65,y0+74],[px+16,y0+80],[px+6.65,y0+82]],{w:0.4});
+  s+=L(px-9,y0+4,px-9,y0+4+0.1,{w:0.1});
+  s+=R(px-8,y0+2,16,2.5,{w:0.4,fill:'#999'})}
+ s+=lead(sx+hw,y0+1,sx+hw+22,y0-12,'Оголовок: плита по базе колонны, t=20, С255','приварить к головам свай, рёбра t=10 по расчёту',1);
+ s+=lead(sx+(n>1?sp/2:0)+6.65,y0+30,sx+hw+22,y0+34,'Винтовая свая, труба Ø133×4,5 (типовая)','длина и лопасти — по изысканиям',1);
+ s+=lead(sx+(n>1?sp/2:0)+14,y0+80,sx+hw+22,y0+70,'Лопасти, заглубление ниже промерзания','',1);
+ s+=T(x0,y0+105,'Свай в кусте под колонну: '+pn+' шт.; всего '+(z.cols*pn)+' шт. Сваи расставляются вдоль пролёта (по направлению момента рамы); число и шаг — по расчёту конструктора.',{sz:2.8});
+ s+=T(x0,y0+110,'Размер плиты оголовка принят по базе колонны КМ-5; при кусте из нескольких свай оголовок — общая плита с рёбрами. Эскиз, не для производства работ.',{sz:2.8});
+ s+=T(x0,y0+115,'Плита пола лежит на грунте отдельно (КЖ-1), от свай не зависит; сваи воспринимают только нагрузки каркаса.',{sz:2.8});
  return s}
 /* ---- КЖ-3: схема расположения фундаментов ---- */
 function plan(c){var z=c.kzh,s='',Lm=z.length*1000,B=z.span*1000,n=z.frames,st=Lm/(n-1),k=(Lm*0.005<=300)?0.005:0.0025,x0=50,y0=62,W=Lm*k,H=B*k,a=(z.fndA||1200),hf=900;
@@ -3061,15 +3068,16 @@ function plan(c){var z=c.kzh,s='',Lm=z.length*1000,B=z.span*1000,n=z.frames,st=L
  for(var i=0;i<n;i++){var x=x0+i*st*k;s+=axis(x,y0-8,x,y0+H+8)+C(x,y0-11,2.5,{w:0.25})+T(x,y0-10.2,String(i+1),{a:'middle',sz:2.6})}
  s+=axis(x0-8,y0,x0+W+8,y0)+axis(x0-8,y0+H,x0+W+8,y0+H)+C(x0-11,y0,2.5,{w:0.25})+T(x0-11,y0+0.9,'Б',{a:'middle',sz:2.6})+C(x0-11,y0+H,2.5,{w:0.25})+T(x0-11,y0+H+0.9,'А',{a:'middle',sz:2.6});
  var as=Math.max(a*k,1.6),pn=z.piles?Math.max(1,z.pilesN||2):0;
- for(i=0;i<n;i++){var xx=x0+i*st*k;[y0,y0+H].forEach(function(y){if(pn){for(var q=0;q<pn;q++){var dx=(q-(pn-1)/2)*3.2;s+=C(xx+dx,y,1.3,{w:0.5,fill:'#ccc'})+C(xx+dx,y,0.4,{w:0.2,fill:'#000'})}}else s+=R(xx-as/2,y-as/2,as,as,{w:0.5,fill:'#ccc'})+R(xx-0.8,y-0.8,1.6,1.6,{w:0.2,fill:'#000'})})}
+ for(i=0;i<n;i++){var xx=x0+i*st*k;[y0,y0+H].forEach(function(y){if(pn){for(var q=0;q<pn;q++){var dy=(q-(pn-1)/2)*3.2;s+=C(xx,y+dy,1.3,{w:0.5,fill:'#ccc'})+C(xx,y+dy,0.4,{w:0.2,fill:'#000'})}}else s+=R(xx-as/2,y-as/2,as,as,{w:0.5,fill:'#ccc'})+R(xx-0.8,y-0.8,1.6,1.6,{w:0.2,fill:'#000'})})}
  var m=Math.max(Math.ceil(z.span/6)-1,0),pst=H/(m+1);
  [x0,x0+W].forEach(function(x){for(var j=1;j<=m;j++){var y=y0+j*pst;s+=R(x-1.5,y-1.5,3,3,{w:0.4,fill:'#fff'})+R(x-0.7,y-0.7,1.4,1.4,{w:0.2,fill:'#000'})}});
  s+=dH(x0,x0+st*k,y0+H+14,fm(st,0),y0+H,y0+H)+dH(x0,x0+W,y0+H+22,String(Lm),y0+H,y0+H)+dV(y0,y0+H,x0-20,String(B),x0,x0);
  if(m>0)s+=dV(y0,y0+pst,x0+W+12,fm(B/(m+1),0),x0+W,x0+W);
  s+=lead(x0+st*k,y0+as/2,x0+st*k+10,y0-16,pn?'Кусты свай: '+z.cols+' × '+pn+' = '+(z.cols*pn)+' шт.':'Ф1 — '+z.cols+' шт.','см. лист КЖ-2',1);
  if(m>0)s+=lead(x0+W,y0+pst,x0+W+22,y0+pst+10,'Ф2 — под стойки СТ1, '+(2*m)+' шт.','условно, уточняет конструктор',1);
- if(pn)s+=T(x0,y0+H+32,'Винтовые сваи под каждую колонну: '+pn+' шт. в кусте, оголовок — плита 400×400×20 с анкерами (лист КЖ-2). Длина и диаметр свай — по расчёту конструктора и данным изысканий.',{sz:2.8});else s+=T(x0,y0+H+32,'Ф1: '+fm(a/1000,1)+'×'+fm(a/1000,1)+' м, высота '+fm(hf/1000,1)+' м, анкеры по листу КМ-5. Верх фундаментов −0,200 (под подливку 30 мм и плиту базы), подошва ≈ −'+fm((200+25+30+hf)/1000,2)+' (глубина промерзания и грунт уточняют по изысканиям).',{sz:2.8});
+ if(pn)s+=T(x0,y0+H+32,'Винтовые сваи под каждую колонну: '+pn+' шт. в кусте, сваи в кусте расставлены вдоль пролёта, оголовок — по базе колонны (лист КЖ-2). Длина и диаметр свай — по расчёту конструктора и данным изысканий.',{sz:2.8});else s+=T(x0,y0+H+32,'Ф1: '+fm(a/1000,1)+'×'+fm(a/1000,1)+' м, высота '+fm(hf/1000,1)+' м, анкеры по листу КМ-5. Верх фундаментов −0,200 (под подливку 30 мм и плиту базы), подошва ≈ −'+fm((200+25+30+hf)/1000,2)+' (глубина промерзания и грунт уточняют по изысканиям).',{sz:2.8});
  s+=T(x0,y0+H+37,'Ф2 (под стойки торцевого фахверка СТ1) приняты условно 800×800×800: в калькуляторе не рассчитываются, размеры требуют расчёта.',{sz:2.8});
+ s+=T(x0,y0+H+47,'Глубина заложения подошвы принята по умолчанию (≈1,2 м от пола). В СПб и Москве на пучинистых грунтах она может оказаться недостаточной: нужна не меньше расчётной глубины промерзания по изысканиям.',{sz:2.8});
  s+=T(x0,y0+H+42,'Плита пола — лист КЖ-1, армирование — КЖ-5, узлы плиты и цоколя — КЖ-4. Грунт и несущая способность — по инженерно-геологическим изысканиям (в расчёте приняты условно).',{sz:2.8});
  return s}
 /* ---- КЖ-4: узлы плиты и цоколя ---- */
@@ -3079,39 +3087,47 @@ function nodes(c){var z=c.kzh,s='',t=z.slab_mm,k=0.1,ph=Math.max((z.plinth_h||0)
  var x1=35,y1=70,w1=80;s+=T(x1,32,'Узел 1. Усадочный шов плиты (1:10)',{sz:3.6});
  s+=R(x1,y1,w1,t*k,{w:0.6})+hatch(x1,y1,w1,t*k,3);
  var cut=Math.round(t/3);s+=R(x1+w1/2-0.6,y1,1.2,cut*k,{w:0.5,fill:'#fff'});
- s+=L(x1+3,y1+t*k-4,x1+w1-3,y1+t*k-4,{w:0.6})+(/2/.test(z.rebar)?L(x1+3,y1+4,x1+w1-3,y1+4,{w:0.6}):'');
+ s+=L(x1+3,y1+t*k-4,x1+w1-3,y1+t*k-4,{w:0.6})+(/2/.test(z.rebar)?L(x1+3,y1+4,x1+w1/2-6,y1+4,{w:0.6})+L(x1+w1/2+6,y1+4,x1+w1-3,y1+4,{w:0.6}):'');
  s+=R(x1,y1+t*k,w1,2.0,{w:0.3})+R(x1,y1+t*k+2,w1,Math.max(z.xps_mm*k,3),{w:0.3});
- s+=lead(x1+w1/2,y1+1,x1+w1+6,y1-14,'Шов нарезать на 1/3 толщины ('+cut+' мм),','ширина 4–5 мм, герметик по жгуту',1);
- s+=lead(x1+w1-12,y1+t*k-4,x1+w1+6,y1+t*k+18,'Арматура '+rs+' не прерывается','',1);
+ s+=lead(x1+w1/2,y1+1,x1+w1+6,y1-14,'Шов нарезать на 1/3 толщины ('+cut+' мм) в первые сутки,','ширина 4–5 мм, герметик по жгуту',1);
+ s+=lead(x1+w1-12,y1+t*k-4,x1+w1+6,y1+t*k+18,'Нижняя арматура '+rs+' не прерывается;','верхняя сетка у шва обрывается (±150 мм от оси)',1);
  s+=dV(y1,y1+t*k,x1-8,String(t),x1,x1);
  /* узел 2: масштаб 1:20 */
  var noP=!(z.plinth_h>0);var x2=235,y2=60,k2=0.05,pk=noP?0:ph*k2,wp=pw*k2,sx=x2+36,tk=t*k2;s+=T(x2,32,'Узел 2. Край плиты, цоколь, панель (1:20)',{sz:3.6});
  if(noP){s+=R(x2,y2,36+wp,tk,{w:0.6})+hatch(x2,y2,36+wp,tk,3)+R(sx,y2-22,4,22,{w:0.5})+T(sx+6,y2-12,'панель',{sz:2.2})+lead(sx+1,y2-18,sx+wp+10,y2-24,'Панель опирается на плиту через закладную L75×6','уплотнитель, герметик',1)+lead(x2+8,y2+tk/2,x2+8,y2+tk+26,'Плита t='+t+', '+rs+', П-образная скоба по торцу','',1)+wrapT(x2,y2+tk+38,'Цоколя нет: панель стоит на краю плиты; по периметру краевая лента и герметик по шву (КЖ-1).',68,2.5);}else{
+ var pt=6;/* панель 120 мм */
  s+=R(sx,y2,wp,pk+tk,{w:0.6})+hatch(sx,y2,wp,pk+tk,3)+R(x2,y2+pk,36,tk,{w:0.6})+hatch(x2,y2+pk,36,tk,3);
- s+=R(sx-1,y2-22,4,22,{w:0.5})+T(sx+6,y2-12,'панель',{sz:2.2});
- s+=R(sx+wp,y2+pk,2,tk+6,{w:0.3,fill:'#eee'});
- s+=lead(sx+wp+1,y2+pk+tk,sx+wp+10,y2+pk+tk+16,'XPS по периметру, '+(z.plinth_xps||50)+' мм','',1);
- s+=lead(sx+wp/2,y2+pk*0.4,sx+wp+10,y2+2,'Цоколь B25, '+fm(pw/1000,2)+'×'+fm(ph/1000,2)+' м','арматура Ø10/200, Ø8/300, защ. слой 30',1);
+ s+=R(sx+wp-pt-1,y2-22,pt,22,{w:0.5,fill:'#fff'})+T(sx+wp+3,y2-8,'панель',{sz:2.2});
+ s+=R(sx+wp,y2,2,pk+tk+6,{w:0.3,fill:'#eee'});
+ s+=R(sx+wp-pt-3,y2-3,pt+6,3,{w:0.3,fill:'#ddd'});
+ s+=L(sx+3,y2+3,sx+3,y2+pk+tk-3,{w:0.7})+L(sx+wp-3,y2+3,sx+wp-3,y2+pk+tk-3,{w:0.7});
+ s+=PL([[x2+4,y2+pk+tk-4],[sx+wp-3,y2+pk+tk-4]],{w:0.8})+PL([[x2+4,y2+pk+4],[sx+2,y2+pk+4]],{w:0.8});
+ s+=lead(sx+wp+1,y2+pk+tk+4,sx+wp+12,y2+pk+tk+16,'XPS по периметру, '+(z.plinth_xps||50)+' мм','отлив из оцинковки по низу панели',1);
+ s+=lead(sx+wp/2,y2+pk*0.5,sx+wp+14,y2+4,'Цоколь B25, '+fm(pw/1000,2)+'×'+fm(ph/1000,2)+' м','вертикальные стержни Ø10/200, хомуты Ø8/300, защ. слой 30',1);
  s+=lead(x2+8,y2+pk+tk/2,x2+8,y2+pk+tk+26,'Плита t='+t+', '+rs,'',1);
- s+=L(sx+3,y2+pk+tk-3,sx+3,y2+pk+2,{w:0.5})+L(sx+3,y2+pk+2,x2+6,y2+pk+2,{w:0.5})+lead(x2+20,y2+pk+2,x2+8,y2+pk-14,'Г-образные выпуски Ø'+d+'/'+step+' в цоколь','',1);
- s+=lead(sx+1,y2-18,sx+wp+10,y2-24,'Панель на цоколь: закладная L75×6, болты М12','уплотнитель, герметик',1);
+ s+=lead(x2+22,y2+pk+tk-4,x2+4,y2+pk-8,'Выпуски Ø'+d+'/'+step+' вверх в цоколь','нахлёст ≥ 50d',1);
+ s+=lead(sx+wp-pt/2-1,y2-14,sx+wp+14,y2-24,'Панель на закладной L75×6 цоколя, болты М12','уплотнитель, герметик',1);
  s+=dV(y2,y2+pk,x2-4,String(ph),x2+36,x2+36);
- s+=wrapT(x2,y2+pk+tk+38,'Верх цоколя +'+fm(ph/1000+0.2,2)+' (отметка −0,200 — верх фундаментов; цоколь от пола '+fm(ph/1000,2)+' м); подошва цоколя в основании ≥ 300 мм. Размеры из калькулятора.',68,2.5);
+ s+=wrapT(x2,y2+pk+tk+38,'Верх цоколя +'+fm(ph/1000,3)+' от уровня пола (±0,000); панель вынесена к наружной грани. Размеры и армирование цоколя — предварительные.',68,2.5);
  }
- /* узел 3: колонна в плите, план 1:20 */
- var x3=35,y3=140,q=0.05,sq=1200*q,ax=x3+50,ay=y3+42;s+=T(x3,y3,'Узел 3. Плита у колонны (план, 1:20)',{sz:3.6});
- s+=R(ax-sq/2,ay-sq/2,sq,sq,{w:0.5,d:'2 1'})+R(ax-9,ay-9,18,18,{w:0.6,fill:'#ddd'});
- [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(a){s+=PL([[ax+a[0]*sq/2,ay+a[1]*sq/2],[ax+a[0]*9,ay+a[1]*9]],{w:0.4})});
- s+=lead(ax+sq/2,ay,ax+sq/2+8,ay+8,'Вырез в плите под фундамент Ф1 '+(z.fndA||1200)+'×'+(z.fndA||1200)+',','деформационная лента t10 по периметру',1);
- s+=lead(ax-sq/2,ay-sq/2,ax-sq/2+2,ay-sq/2-8,'Доп. стержни Ø'+d+' по диагонали (2 шт., L=1000)','',1);
- s+=wrapT(x3,ay+sq/2+12,'Плита отделена от колонны и фундамента лентой; у внешних углов выреза — диагональные стержни.',85,2.5);
- /* узел 4: порог ворот */
- var x4=235,y4=170,w4=70;s+=T(x4,y4-8,'Узел 4. Порог ворот (1:10)',{sz:3.6});
- s+=R(x4,y4+8,w4,t*k,{w:0.6})+hatch(x4,y4+8,w4,t*k,3);
- s+=R(x4+w4-6,y4+4,6,4,{w:0.4,fill:'#999'});
- s+=lead(x4+w4-3,y4+6,x4+w4+6,y4-4,'Закладной уголок L100×100×8 по краю плиты,','анкеры Ø12 шаг 300 к арматуре',1);
- s+=lead(x4+20,y4+8+t*k/2,x4+20,y4+8+t*k+14,'Плита t='+t+', доп. сетка Ø'+d+'/'+Math.round(step/2)+' на 1500 мм у ворот','',1);
- s+=T(x4,y4+8+t*k+22,'Ворота: '+(z.gates||0)+' шт.; порог у каждого проёма — как узел 4.',{sz:2.5});
+ /* узел 3: колонна у края плиты, план 1:20 */
+ var x3=35,y3=140,q=0.05,fa=(z.piles?1200:(z.fndA||1200)),sq=fa*q,ax=x3+50,ay=y3+54,e=Math.max(sq/2,23);s+=T(x3,y3,'Узел 3. Плита у колонны (план, 1:20)',{sz:3.6});
+ s+=R(ax-sq/2,ay-sq/2,sq,sq,{w:0.5,d:'2 1'});
+ s+=R(ax-23,ay-10,46,20,{w:0.6,fill:'#ddd'})+R(ax-20,ay-1.5,40,3,{w:0.5,fill:'#999'});
+ s+=T(ax,ay-12,'база колонны',{a:'middle',sz:2.2});
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(a){var cx=ax+a[0]*(sq/2+3),cy=ay+a[1]*(sq/2+3),h=9;s+=L(cx-h*a[1]*-1*0.7071,cy-h*a[0]*0.7071*1,cx+h*a[1]*-1*0.7071,cy+h*a[0]*0.7071*1,{w:0.7})});
+ s+=lead(ax+sq/2,ay,ax+sq/2+8,ay+8,z.piles?'Вырез в плите под оголовок свай (≈'+fa+'×'+fa+'),':'Вырез в плите под фундамент Ф1 '+fa+'×'+fa+',','деформационная лента t10 по периметру',1);
+ s+=lead(ax-sq/2-3,ay-sq/2-3,ax-sq/2+2,ay-sq/2-12,'Доп. стержни Ø'+d+' у внутренних углов выреза, 4 шт., L=1000','',1);
+ s+=wrapT(x3,ay+sq/2+12,'Колонны стоят по краю плиты: на схеме вырез показан целиком. После монтажа колонны зазор выреза заполняется бетоном B25 по деформационной ленте (вырез под колонну — временный).',85,2.5);
+ /* узел 4: порог ворот, углок заподлицо */
+ var x4=235,y4=170,w4=70,s4=t*k;s+=T(x4,y4-8,'Узел 4. Порог ворот (1:10)',{sz:3.6});
+ s+=PL([[x4,y4+8],[x4+w4-10,y4+8],[x4+w4-10,y4+12],[x4+w4,y4+12],[x4+w4,y4+8+s4],[x4,y4+8+s4],[x4,y4+8]],{w:0.6})+hatch(x4,y4+12,w4,s4-4,3);
+ s+=PL([[x4+w4-10,y4+8],[x4+w4,y4+8],[x4+w4,y4+12],[x4+w4-10,y4+12],[x4+w4-10,y4+8]],{w:0.2,fill:'#fff'});
+ s+=PL([[x4+w4-10,y4+8],[x4+w4,y4+8],[x4+w4,y4+18],[x4+w4-2,y4+18],[x4+w4-2,y4+10],[x4+w4-10,y4+10],[x4+w4-10,y4+8]],{w:0.6,fill:'#999'});
+ [1,2].forEach(function(q2){s+=L(x4+w4-6,y4+10,x4+w4-6,y4+10+8*q2*0.9,{w:0.4})});
+ s+=lead(x4+w4-5,y4+8,x4+w4+6,y4-4,'Закладной уголок L100×100×8 заподлицо с полом,','анкеры Ø12 шаг 300, приварены к арматуре плиты',1);
+ s+=lead(x4+20,y4+8+s4/2,x4+20,y4+8+s4+14,'Плита t='+t+', доп. сетка Ø'+d+'/'+Math.round(step/2)+' на 1500 мм у ворот','',1);
+ s+=wrapT(x4,y4+8+s4+22,'Ворота: '+(z.gates||0)+' шт.; порог у каждого проёма — как узел 4. В проёме цоколь прерывается; пол в створе ворот — с уклоном 1% наружу.',80,2.5);
  return s}
 /* ---- КЖ-5: армирование плиты ---- */
 function rebar(c){var z=c.kzh,s='',t=z.slab_mm,rb=(/Ø(\d+)\/(\d+)/.exec(z.rebar||'')||[0,12,150]),d=+rb[1],step=+rb[2],lay=/2/.test(z.rebar||'')?2:1;
@@ -3121,9 +3137,9 @@ function rebar(c){var z=c.kzh,s='',t=z.slab_mm,rb=(/Ø(\d+)\/(\d+)/.exec(z.rebar
  var n=Math.floor(3000/step),m=Math.floor(2000/step);
  for(var i=0;i<=n;i++){var x=x0+i*step*k;s+=L(x,y0+2,x,y0+hh-2,{w:0.35})}
  for(var j=0;j<=m;j++){var y=y0+j*step*k;s+=L(x0+2,y,x0+ww-2,y,{w:0.35,d:lay===2?'':'3 1'})}
- s+=lead(x0+ww*0.4,y0+2,x0+ww+8,y0-8,'Нижняя сетка Ø'+d+'/'+step+' в двух направлениях','защитный слой 40 мм, на фиксаторах',1);
- s+=lead(x0+ww*0.55,y0+m*step*k,x0+ww+8,y0+hh+8,lay===2?'Верхняя сетка Ø'+d+'/'+step+' (аналогично)':'Верхней сетки нет','нахлёст сеток 40d = '+(40*d)+' мм, в шахматном порядке',1);
- s+=dH(x0,x0+step*k*2,y0+hh+12,String(step*2),y0+hh,y0+hh)+dV(y0,y0+step*k*2,x0-8,String(step*2),x0,x0);
+ s+=lead(x0+ww*0.4,y0+2,x0+ww+8,y0-8,'Нижняя сетка А500С Ø'+d+'/'+step+' в двух направлениях','защитный слой 40 мм, на фиксаторах',1);
+ s+=lead(x0+ww*0.55,y0+m*step*k,x0+ww+8,y0+hh+8,lay===2?'Верхняя сетка Ø'+d+'/'+step+' (аналогично)':'Верхней сетки нет','нахлёст сеток 50d = '+(50*d)+' мм, стыки вразбежку',1);
+ s+=dH(x0,x0+step*k*2,y0+hh+12,'2×'+step,y0+hh,y0+hh)+dV(y0,y0+step*k*2,x0-8,'2×'+step,x0,x0);
  /* разрез */
  var sx=235,sy=70,sw=90;s+=T(sx,sy-34,'Разрез А–А по плите (1:10)',{sz:3.8});
  s+=R(sx,sy,sw,t*0.1,{w:0.6})+hatch(sx,sy,sw,t*0.1,3);
@@ -3138,31 +3154,27 @@ function rebar(c){var z=c.kzh,s='',t=z.slab_mm,rb=(/Ø(\d+)\/(\d+)/.exec(z.rebar
  s+=wrapT(ex,ey,'Вдоль краёв плиты — П-образные скобы Ø'+d+' шаг '+step+' (охватывают торец), вокруг колонн — диагональные стержни (КЖ-4, узел 3). Швы — по КЖ-1; арматура через швы не прерывается. Бетон B25 F150 W6, вязка проволокой ('+z.wire_kg+' кг на всю плиту).',70,2.6);
  /* таблица */
  var xx=45,yy=185;s+=T(xx,yy-4,'Ведомость арматуры плиты',{sz:3.4});
- var rows=[['Позиция','Описание','Масса, кг'],['С1','Арматура '+z.rebar+' (всего по плите, с нахлёстами)',String(z.rebar_kg)],['Ф','Фиксаторы, шт.',String(z.fixators_pcs)],['П','Проволока вязальная',String(z.wire_kg)]];
+ var rows=[['Позиция','Описание','Масса, кг'],['С1','Арматура А500С '+z.rebar+' (всего по плите, с нахлёстами)',String(z.rebar_kg)],['Ф','Фиксаторы, шт.',String(z.fixators_pcs)],['П','Проволока вязальная',String(z.wire_kg)]];
  rows.forEach(function(r,i){s+=L(xx,yy,xx+180,yy,{w:i?0.25:0.5})+T(xx+2,yy+4,r[0],{sz:2.8})+T(xx+22,yy+4,r[1],{sz:2.8})+T(xx+178,yy+4,r[2],{a:'end',sz:2.8});yy+=5.6});
  s+=L(xx,yy,xx+180,yy,{w:0.5});
  return s}
 /* ---- КЖ-6: общая ведомость ---- */
-function summary(c){var z=c.kzh,s='',x=45,y=50;
+function summary(c){var z=c.kzh,s='',x=45,y=50,a=z.fndA||1200,V1=z.piles?0:z.cols*a*a*0.9/1e6,nF2=2*Math.max(Math.ceil(z.span/6)-1,0),V2=nF2*0.512,per=2*(z.length+z.span);
  s+=T(x,y-18,'Ведомость расхода материалов (КЖ в целом)',{sz:4.2});
  var rows=[['Позиция','Наименование','Ед.','Количество'],
-  ['1','Бетон B25 F150 W6, плита пола t='+z.slab_mm,'м³',z.slab_m3],
-  [z.piles?'2':'2','Бетон B25, фундаменты Ф1 ('+z.cols+' шт.)','м³',z.piles?'нет (сваи)':fm(z.found_m3,1)],
-  ['2б','Винтовые сваи с оголовками','шт.',z.piles?z.cols*Math.max(1,z.pilesN||2):'—'],
-  ['2а','Бетон B25, цоколь','м³',z.plinth_m3?fm(z.plinth_m3,1):'—'],
-  ['4а','Арматура цоколя','кг',z.plinth_rebar||'—'],
-  ['3','Арматура плиты '+z.rebar,'кг',z.rebar_kg],
-  ['4','Арматура фундаментов (укрупнённо)','кг',z.found_rebar_kg],
-  ['5','Песок t='+z.sand_mm+' мм','м³',z.sand_m3],
-  ['6','Щебень t='+z.gravel_mm+' мм','м³',z.gravel_m3],
-  ['7','XPS t='+z.xps_mm+' мм','м²',z.xps_m2],
-  ['8','Геотекстиль / мембрана','м²',z.geotextile_m2+' / '+z.membrane_m2],
-  ['9','Фиксаторы арматуры','шт.',z.fixators_pcs],
-  ['10','Проволока вязальная','кг',z.wire_kg],
-  ['11','Герметизация швов, краевая лента','м',z.edge_tape_m]];
+  ['Бетон B25 F150 W6, плита пола t='+z.slab_mm,'м³',z.slab_m3]];
+ if(z.piles)rows.push(['Винтовые сваи с оголовками','шт.',z.cols*Math.max(1,z.pilesN||2)]);
+ else rows.push(['Бетон B25, фундаменты Ф1 ('+z.cols+' шт. '+a+'×'+a+'×900)','м³',fm(V1,1)]);
+ if(nF2)rows.push(['Бетон B25, фундаменты Ф2 под стойки СТ1 ('+nF2+' шт. 800×800×800, условно)','м³',fm(V2,1)]);
+ if(z.plinth_h>0){rows.push(['Бетон B25, цоколь '+fm(z.plinth_w,2)+'×'+fm(z.plinth_h,2)+' м','м³',z.plinth_m3?fm(z.plinth_m3,1):'—']);rows.push(['Арматура цоколя','кг',z.plinth_rebar||'—']);rows.push(['XPS цоколя t='+z.plinth_xps+' мм (по наружной грани)','м²',fm(per*z.plinth_h,0)])}
+ rows.push(['Арматура А500С плиты '+z.rebar,'кг',z.rebar_kg]);
+ if(!z.piles)rows.push(['Арматура фундаментов Ф1, Ф2 (укрупнённо, 90 кг/м³)','кг',fm(90*(V1+V2),0)]);
+ rows.push(['Песок t='+z.sand_mm+' мм','м³',z.sand_m3],['Щебень t='+z.gravel_mm+' мм','м³',z.gravel_m3],['XPS под плитой t='+z.xps_mm+' мм','м²',z.xps_m2],['Геотекстиль / мембрана','м²',z.geotextile_m2+' / '+z.membrane_m2],['Фиксаторы арматуры','шт.',z.fixators_pcs],['Проволока вязальная','кг',z.wire_kg],['Краевая лента (по периметру плиты)','м',z.edge_tape_m],['Герметизация усадочных швов (карты 6×6 м)','м',z.seam_m||'—']);
+ rows=rows.map(function(r,i){return i?[String(i)].concat(r):['Позиция'].concat(r)});
+ rows[0]=['Позиция','Наименование','Ед.','Количество'];
  rows.forEach(function(r,i){s+=L(x,y,x+250,y,{w:i?0.25:0.5})+T(x+2,y+4.2,r[0],{sz:3})+T(x+16,y+4.2,r[1],{sz:3})+T(x+190,y+4.2,r[2],{sz:3})+T(x+248,y+4.2,String(r[3]),{a:'end',sz:3});y+=6});
  s+=L(x,y,x+250,y,{w:0.5});
- s+=wrapT(x,y+10,'Объёмы взяты из расчёта калькулятора по правилам сайта. Подготовка под плиту и фундаменты, обратная засыпка и вывоз грунта в ведомость не входят. Все количества предварительные, подлежат уточнению конструктором по данным изысканий.',130,2.8);
+ s+=wrapT(x,y+10,'Объёмы плиты, песка, щебня, XPS — из расчёта калькулятора. Размер Ф1 принят по расчёту с учётом момента рамы (оценка калькулятора только по вертикальной нагрузке даёт меньше — '+fm(z.found_m3,1)+' м³ — и для строительства не годится). Подготовка под фундаменты В7,5, гидроизоляция цоколя, опалубка, анкеры, обратная засыпка и вывоз грунта в ведомость не входят. Окончательно — по расчёту конструктора.',150,2.8);
  return s}
 root.RSKKZh2={piles:piles,plan:plan,nodes:nodes,rebar:rebar,summary:summary};
 })(typeof window!=='undefined'?window:this);
@@ -3869,7 +3881,7 @@ add('Рёбра жёсткости колонны t10','С255',Math.round(col.h-
 add('Вута t8','С255','см. лист 6',nodesE,pm(900,200,8,1));
 const bd=Math.round(Math.hypot(step,params.eave)*1000);add('Вертикальная связь ВС1, труба 100×100×4','С345',bd,8,11.7*bd/1000);
 add('Шайба анкера СТ1 80×80 t20','С255','80×80',4*nPost,pm(80,80,20,1));add('Шайба анкера '+p1.wash+'×'+p1.wash+' t20','С255',p1.wash+'×'+p1.wash,4*nCol,pm(p1.wash,p1.wash,20,1));}
-const fndA=Math.max(1000,Math.ceil(Math.sqrt((r.found_m3/nCol)/0.9)*10)/10*1000);const ctx={gates:params.gates||0,doors:params.doors||0,windows:params.windows||0,fndA,nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Э',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:(params.city?('г. '+params.city):''),size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:SN,eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),total:11,
+const nF2=2*Math.max(Math.ceil(params.span/6)-1,0);const vF1=Math.max(r.found_m3,(r.found_engineer_m3||0)-nF2*0.512);const fndA=Math.max(1000,Math.ceil(Math.sqrt((vF1/nCol)/0.9)*10)/10*1000);const ctx={gates:params.gates||0,doors:params.doors||0,windows:params.windows||0,fndA,nPost,slope:params.slope,col,raf,post,doc:'РСК-КМ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+step+' м',obj3:'',date:'12.26',dev:'РСК',stage:'Э',objFull:'Ангар '+params.length+' × '+params.span+' м',addr:(params.city?('г. '+params.city):''),size:params.length+' × '+params.span+' м, высота до карниза '+params.eave+' м, шаг рам '+step+' м',snow:String(params.snow).replace('.',',')+' кПа',wind:String(params.wind).replace('.',',')+' кПа',steelName:SN,eave:params.eave,span:params.span,length:params.length,step,nax,colMark:'К1',postMark:'СТ1',p1,a1,p2,a2,kb,ke,kr,scE:lab(ke),scR:lab(kr),bdE,tpE,bdR,tpR,spec,totalKg:String(tot).replace(/\B(?=(\d{3})+$)/g,' '),total:11,
  wallT:120,roofT:150,fv:ke/0.1*0.1/ke};
 ctx.fv=0.1/ke>1?1:1;
 ctx.fv=ke/0.1; // вид А в масштабе узла
@@ -3885,7 +3897,7 @@ function buildKZH(D){var s=D.s,f=D.f,r=D.calc.raw,km=r.kmd;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var kc=buildCtx(params,r),ss=r.slab_spec,nCol=km.columns.reduce(function(a,c){return a+c.count},0);
  var c={doc:'РСК-КЖ-'+params.length+'x'+params.span,obj1:'Ангар '+params.length+' × '+params.span+' м',obj2:'шаг рам '+r.frame_step_actual+' м',obj3:'',date:kc.date,dev:'РСК',stage:'Э',total:6,p1:kc.p1,a1:kc.a1,
-  kzh:{piles:s.piles?1:0,pilesN:s.pilesN||2,plinth_h:(D.f.plinth>0)?D.f.plinth:0,plinth_w:D.f.plinthW||0.2,plinth_m3:(r.plinth_spec&&r.plinth_spec.concrete_m3)?+r.plinth_spec.concrete_m3.toFixed(1):0,plinth_rebar:(r.plinth_spec&&r.plinth_spec.rebar_kg)?Math.round(r.plinth_spec.rebar_kg):0,plinth_xps:(r.plinth_spec&&r.plinth_spec.xps_mm)||50,gates:s.gates||0,cols:nCol,fndA:kc.fndA,found_m3:r.found_m3,found_rebar_kg:Math.round(r.found_rebar_kg||0),length:params.length,span:params.span,frames:r.frames_n,slab_mm:r.slab_mm,slab_m3:r.slab_m3.toFixed(1),sand_m3:ss.sand_m3.toFixed(1),gravel_m3:ss.gravel_m3.toFixed(1),xps_m2:ss.xps_m2,xps_mm:Math.round(ss.xps_m3/ss.xps_m2*1000),sand_mm:ss.sand_mm,gravel_mm:ss.gravel_mm,rebar:ss.rebar,rebar_kg:Math.round(ss.rebar_kg),geotextile_m2:Math.round(ss.geotextile_m2),membrane_m2:Math.round(ss.membrane_m2),wire_kg:ss.wire_kg.toFixed(0),fixators_pcs:ss.fixators_pcs,edge_tape_m:ss.edge_tape_m}};
+  kzh:{piles:s.piles?1:0,pilesN:s.pilesN||2,plinth_h:(D.f.plinth>0)?D.f.plinth:0,plinth_w:D.f.plinthW||0.2,plinth_m3:(r.plinth_spec&&r.plinth_spec.concrete_m3)?+r.plinth_spec.concrete_m3.toFixed(1):0,plinth_rebar:(r.plinth_spec&&r.plinth_spec.rebar_kg)?Math.round(r.plinth_spec.rebar_kg):0,plinth_xps:(r.plinth_spec&&r.plinth_spec.xps_mm)||50,gates:s.gates||0,cols:nCol,fndA:kc.fndA,found_m3:r.found_m3,found_rebar_kg:Math.round(r.found_rebar_kg||0),length:params.length,span:params.span,frames:r.frames_n,slab_mm:r.slab_mm,slab_m3:r.slab_m3.toFixed(1),sand_m3:ss.sand_m3.toFixed(1),gravel_m3:ss.gravel_m3.toFixed(1),xps_m2:ss.xps_m2,xps_mm:Math.round(ss.xps_m3/ss.xps_m2*1000),sand_mm:ss.sand_mm,gravel_mm:ss.gravel_mm,rebar:ss.rebar,rebar_kg:Math.round(ss.rebar_kg),geotextile_m2:Math.round(ss.geotextile_m2),membrane_m2:Math.round(ss.membrane_m2),wire_kg:ss.wire_kg.toFixed(0),fixators_pcs:ss.fixators_pcs,edge_tape_m:ss.edge_tape_m,seam_m:ss.seam_m,seam_m:ss.seam_m}};
  return [RSKKM.frame(c,1,'Плита пола',RSKKZh.slab(c)),RSKKM.frame(c,2,s.piles?'Сваи и оголовки':'Фундаменты',s.piles?RSKKZh2.piles(c):RSKKZh.footing(c)),RSKKM.frame(c,3,'Схема фундаментов',RSKKZh2.plan(c)),RSKKM.frame(c,4,'Узлы плиты и цоколя',RSKKZh2.nodes(c)),RSKKM.frame(c,5,'Армирование плиты',RSKKZh2.rebar(c)),RSKKM.frame(c,6,'Ведомость материалов',RSKKZh2.summary(c))]}
 function buildAR(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
