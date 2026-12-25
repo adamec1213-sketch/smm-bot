@@ -260,7 +260,7 @@ $('go').addEventListener('click', async () => {
   busy = true; $('go').disabled = true; $('load').classList.remove('hidden');
   try {
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 60000);
-    const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({kind: tab, params: p2, name, phone: '+'+d, city: city2, src: src2, hp: $('c_site').value}), signal: ctrl.signal});
+    const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({kind: tab, params: p2, name, phone: '+'+d, city: city2, src: src2, extra: (window.RSKExtra ? window.RSKExtra() : '') + (off ? '; РАЗМЕРЫ ВНЕ ТАБЛИЦЫ: ' + p.L + '×' + p.W + '×' + p.H + ' м, цена уточняется' : ''), hp: $('c_site').value}), signal: ctrl.signal});
     clearTimeout(t);
     const j = await res.json();
     if (!j.ok) throw new Error(j.error === 'busy' ? 'busy' : 'calc');
