@@ -13,7 +13,7 @@ function design(P,PL){/* P: area (м²), load (кг/м²), width B (м), length 
    if(M/(1.1*Wx*Ry)>0.9)continue;var f=5*w[1]*Math.pow(l*1000,4)/(384*E*Ix)/ (1) ;if(f>l*1000/250)continue;if(V*1000/(s.h_mm*s.tw_mm*0.58*Ry)>0.9)continue;
    return {s:s,u:M/(1.1*Wx*Ry),f:f}}return null}
  /* второстепенные балки: шаг 1,5 м, пролёт bb? ориентируем: второстепенные вдоль направления nb (пролёт bb), главные вдоль la (пролёт ba) */
- var sp=1.5,secl=bb,mainl=ba;
+ var sp=1.6,secl=bb,mainl=ba;
  var sec=pickBeam(secl,[qd*sp,qn*sp]);
   /* на одну ячейку главной балки: промежуточные */
  var Rsec=qd*sp*secl/2; /* кН на главную балку с каждой стороны */
@@ -29,10 +29,10 @@ function design(P,PL){/* P: area (м²), load (кг/м²), width B (м), length 
  var nint=Math.max(1,Math.ceil(ba/sp-1e-9)-1),nm=(nb+1)*na,ns=na*nb*nint+(na+1)*nb;/* + балки Б2 по осям колонн */
  var mM=main?main.s.kg_m*mainl*nm:0,mS=sec?sec.s.kg_m*secl*ns:0,mC=col?col.s.kg_m*colL/1000*ncol:0;
  var plates=ncol*(0.016*0.4*0.4*7850)+ncol*(0.012*0.3*0.3*7850);/* база t16 400×400 + оголовок t12 300×300 */
- var nbr=4,brL=Math.hypot(6,Hm),mB=nbr*2*brL*12.2;/* связи: 4 панели (по 2 на направление), 2 диагонали уголок 100×8 */
+ var brL1=Math.hypot(bb,colL/1000),brL2=Math.hypot(ba,colL/1000),mB=2*(2*brL1+2*brL2)*12.2;/* связи: 4 панели (по 2 на направление), 2 диагонали уголок 100×8 */
  var steelKg=(mM+mS+mC+plates+mB)*1.05;
  asm.push('габариты антресоли: полоса шириной '+B.toFixed(1).replace('.',',')+' м вдоль торцевой стены с отступом 0,8 м от колонн рам, длина '+la.toFixed(1).replace('.',',')+' м (по площади калькулятора); сетка колонн '+ba.toFixed(1).replace('.',',')+'×'+bb.toFixed(1).replace('.',',')+' м; сталь '+P.steel);
  asm.push('нагрузка: постоянная 3,1 кПа (бетон по профлисту Н60, с гофрами) ×1,3, временная '+q.toFixed(1).replace('.',',')+' кПа ×1,2; отметка верха пола '+Hm.toFixed(1).replace('.',',')+' м');
- asm.push('колонны подобраны при расчётной длине μ=1 — это верно только при вертикальных связях в обоих направлениях (на плане и разрезе показаны, масса включена); балки шарнирные, c1=1,1 при раскреплении сжатого пояса настилом');asm.push('в массу не входят лестница, ограждение, огнезащита; фундаменты под колонны (нагрузка до '+(N/9.81).toFixed(0)+' т) и плита пола, а также примыкание к каркасу ангара не рассчитаны');
+ asm.push('колонны подобраны при расчётной длине μ=1 — это верно только при вертикальных связях в обоих направлениях (на плане и разрезе показаны, масса включена); балки шарнирные, c1=1,1 при раскреплении сжатого пояса настилом');asm.push('расчёт связей и узлов не выполнен; в массу не входят лестница, ограждение, огнезащита; фундаменты под колонны (нагрузка до '+(N/9.81).toFixed(0)+' т) и плита пола, а также примыкание к каркасу ангара не рассчитаны');
  return {colL:colL,mB:mB,nint:nint,B:B,la:la,na:na,nb:nb,ba:ba,bb:bb,qd:qd,qn:qn,sec:sec,main:main,col:col,Hm:Hm,N:N,ncol:ncol,nm:nm,ns:ns,sp:sp,steelKg:steelKg,mM:mM,mS:mS,mC:mC,plates:plates,assumptions:asm,Ry:Ry}}
 root.RSKMezz={design:design}})(typeof window!=='undefined'?window:this);

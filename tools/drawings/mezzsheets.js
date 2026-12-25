@@ -16,7 +16,11 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
  var i,j;
  s+=L(X(-800),Y(-500),X(Bm+800),Y(-500),0.3,'6 1.5 1.5 1.5')+L(X(-800),Y(-500),X(-800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+L(X(Bm+800),Y(-500),X(Bm+800),Y(Lm+500),0.3,'6 1.5 1.5 1.5')+T(X(Bm/2),Y(-500)-9,'торцевая стена ангара; по бокам — колонны рам (отступ 800 мм)',{a:'middle',sz:2.5});
  /* второстепенные */
- for(i=0;i<d.nb;i++)for(j=0;j<d.na;j++){var n=Math.max(1,Math.round(d.ba/d.sp)-1);for(var q=1;q<=n;q++){var y=(j+q/(n+1))*d.ba*1000;s+=L(X(i*d.bb*1000),Y(y),X((i+1)*d.bb*1000),Y(y),0.35)}}
+ for(i=0;i<d.nb;i++)for(j=0;j<d.na;j++){var n=d.nint;for(var q=1;q<=n;q++){var y=(j+q/(n+1))*d.ba*1000;s+=L(X(i*d.bb*1000),Y(y),X((i+1)*d.bb*1000),Y(y),0.35)}}
+ for(i=0;i<d.nb;i++)for(j=0;j<=d.na;j++)s+=L(X(i*d.bb*1000),Y(j*d.ba*1000),X((i+1)*d.bb*1000),Y(j*d.ba*1000),0.35);
+ /* связи: панели (А,1–2), (В,1–2), (1,А–Б), (последняя ось, А–Б) */
+ function xb(x1,y1,x2,y2){return L(X(x1),Y(y1),X(x2),Y(y2),0.7,'2 1')+L(X(x1),Y(y2),X(x2),Y(y1),0.7,'2 1')}
+ s+=xb(0,0,d.bb*1000,0)+xb(0,Lm,d.bb*1000,Lm)+xb(0,0,0,d.ba*1000)+xb(Bm,0,Bm,d.ba*1000);
  /* главные */
  for(i=0;i<=d.nb;i++)s+=L(X(i*d.bb*1000),Y(0),X(i*d.bb*1000),Y(Lm),1.1);
  /* колонны и оси */
@@ -26,19 +30,19 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
  for(i=0;i<d.nb;i++)s+=dH(X(i*d.bb*1000),X((i+1)*d.bb*1000),Y(Lm)+8,String(Math.round(d.bb*1000)));
  for(j=0;j<d.na;j++)s+=dV(Y(j*d.ba*1000),Y((j+1)*d.ba*1000),X(Bm)+8,String(Math.round(d.ba*1000)));
  s+=dH(X(0),X(Bm),Y(Lm)+15,String(Math.round(Bm)));
- s+=T(X(Bm/2),Y(Lm)-4,'Б2 — по осям колонн и через '+fm(d.ba*1000/(d.nint+1),0)+' мм; связи по осям А и В, 1 и последней (крестовые, ∟100×8)',{a:'middle',sz:2.5})+T(X(0)+3,Y(d.ba*500)-2,'Б1 '+d.main.s.profile+'  К1 '+d.col.s.profile,{sz:2.5})+T(X(d.bb*1000)+3,Y(d.ba*1000*0.5)+8,'Б2 '+d.sec.s.profile,{sz:2.5})+L(X(0)-4,Y(0)-12,X(d.bb*2000),Y(0)-12,0.3)+T(X(d.bb*1000),Y(0)-13,'1—1',{a:'middle',sz:2.5});
+ s+=T(X(Bm/2),Y(Lm)+19,'Б2 — по осям колонн и шаг '+fm(d.ba*1000/(d.nint+1),0)+' мм. Штриховые кресты — вертикальные связи (∟100×8), 4 панели: А и В между осями 1–2, 1 и последняя между А–Б',{a:'middle',sz:2.5})+T(X(0)+3,Y(d.ba*500)-2,'Б1 '+d.main.s.profile+'  К1 '+d.col.s.profile,{sz:2.5})+T(X(d.bb*1000)+3,Y(d.ba*1000*0.5)+8,'Б2 '+d.sec.s.profile,{sz:2.5})+L(X(0)-4,Y(0)-12,X(d.bb*2000),Y(0)-12,0.3)+T(X(0)-6,Y(0)-11,'1',{a:'middle',sz:3})+T(X(d.bb*2000)+6,Y(0)-11,'1',{a:'middle',sz:3});
  /* разрез 1–1 */
- var s2='',yb=105,Hm=d.Hm*1000,ks=0.01,Xs=function(v){return 50+v*ks},Ys=function(v){return yb-v*ks};
- s2+=T(50,yb-Hm*ks-14,'Разрез 1–1 (вдоль оси 1), масштаб 1:100',{sz:3.2});
- var n2=d.na,lw=Math.min(Lm,9000)/n2,Ls=Math.min(Lm,9000),bh0=d.main.s.h_mm,cl=d.colL;
+ var s2='',yb=105,Hm=d.Hm*1000,ks=0.0067,Xs=function(v){return 50+v*ks},Ys=function(v){return yb-v*ks};
+ s2+=T(50,yb-Hm*ks-14,'Разрез 1–1 (по оси А), масштаб 1:150',{sz:3.2});
+ var n2=d.nb,lw=d.bb*1000,Ls=Bm,bh0=d.main.s.h_mm,cl=d.colL;
  s2+=L(Xs(-800),Ys(0),Xs(Ls+800),Ys(0),0.5);
  for(j=0;j<=n2;j++){var xx=Xs(j*lw);s2+=R(xx-1.5,Ys(cl+16),3,(cl+16)*ks,0.3)+R(xx-4,Ys(0),8,1.6,0.3,'#000')+R(xx-3,Ys(cl+16),6,1.2,0.3,'#000')}
- for(j=0;j<n2;j++){var xa=Xs(j*lw),xb=Xs((j+1)*lw);s2+=L(xa+1.5,Ys(0),xb-1.5,Ys(cl),0.25)+L(xa+1.5,Ys(cl),xb-1.5,Ys(0),0.25)}
+ {var xa=Xs(0),xb=Xs(lw);s2+=L(xa+1.5,Ys(0),xb-1.5,Ys(cl),0.25)+L(xa+1.5,Ys(cl),xb-1.5,Ys(0),0.25)}
  s2+=R(Xs(0),Ys(cl+16+bh0),Ls*ks,bh0*ks,0.35)+R(Xs(0),Ys(Hm),Ls*ks,140*ks,0.3,'#ddd');
  s2+=L(Xs(-800),Ys(Hm),Xs(Ls+800),Ys(Hm),0.2,'6 1.5 1.5 1.5')+T(Xs(-900),Ys(Hm)-0.8,'+'+fm(d.Hm,3)+' (верх пола)',{a:'end',sz:2.5})+T(Xs(-900),Ys(0)-0.8,'0,000',{a:'end',sz:2.5});
  s2+=dV(Ys(Hm),Ys(0),Xs(Ls+800)+6,String(Math.round(Hm)))+dV(Ys(cl),Ys(0),Xs(Ls+800)+14,'К1 '+Math.round(cl));
- s2+=T(Xs(Ls/2),Ys(cl/2),'вертикальные связи (крест)',{a:'middle',sz:2.5});
- s2+=para(50,yb+9,'Настил — профлист Н60 с бетоном по Б2 (толщина над гофрой не менее 50 мм — уточнить), пол +'+fm(d.Hm,3)+'. Колонны К1 стоят на плите t16 с анкерами; горизонтальную устойчивость обеспечивают вертикальные связи (показаны), без них колонны не проходят. Просвет под Б1 ≈ '+fm((cl-0)/1000,2)+' м. Высота ангара по карнизу '+fm(c.eave,1)+' м: над антресолью у стен останется '+fm(c.eave-d.Hm,1)+' м.',90);
+ s2+=T(Xs(lw/2),Ys(cl/2)+8,'связь',{a:'middle',sz:2.5});
+ s2+=para(50,yb+9,'Настил — профлист Н60 с бетоном по Б2 (бетон над гофрой 80 мм), пол +'+fm(d.Hm,3)+'. Колонны К1 стоят на плите t16 (утоплена в пол) с анкерами; горизонтальную устойчивость обеспечивают вертикальные связи (показаны), без них колонны не проходят. Просвет под Б1 ≈ '+fm((cl-0)/1000,2)+' м. Высота ангара по карнизу '+fm(c.eave,1)+' м: до карниза над антресолью '+fm(c.eave-d.Hm,1)+' м (минус высота ригеля и прогонов).',90);
  /* узел */
  var nx=250,ny=yb+48,kk=0.1;
  s2+=T(nx-10,yb-Hm*ks-14,'Узел А. Опирание балки Б1 на колонну К1 (1:10)',{sz:3.2});
@@ -54,6 +58,6 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
 
  var cw=[0,62,100,128,142];rows.forEach(function(r,ri){r.forEach(function(t,ci){s+=T(tx+cw[ci]+1,ty+3.4,t,{sz:2.5})});s+=L(tx,ty+4.6,tx+175,ty+4.6,ri==0||ri==rows.length-2?0.4:0.15);ty+=4.6});
  s+=L(tx,ty,tx+175,ty,0.4);
- d.assumptions.concat(['Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м², в калькуляторе грубо '+fm(10+0.04*c.load,0)+' кг/м² (сталь только балок и колонн, без настила).']).forEach(function(t,i){s+=para(25,ty+8+i*9,'• '+t,105,2.5)});
+ var ay=ty+8;d.assumptions.concat(['Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м², в калькуляторе грубо '+fm(10+0.04*c.load,0)+' кг/м² (сталь только балок и колонн, без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
  return {body:s,body2:s2,rows:rows}}
 root.RSKMezzSheets={sheet:sheet}})(typeof window!=='undefined'?window:this);
