@@ -76,6 +76,6 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
 
  var cw=[0,62,100,128,142];rows.forEach(function(r,ri){r.forEach(function(t,ci){s+=T(tx+cw[ci]+1,ty+3.4,t,{sz:2.5})});s+=L(tx,ty+4.6,tx+175,ty+4.6,ri==0||ri==rows.length-2?0.4:0.15);ty+=4.6});
  s+=L(tx,ty,tx+175,ty,0.4);
- var ay=ty+8;d.assumptions.concat([c.title==='Пристрой'?'Масса стали по расчёту '+fm(d.steelKg/(c.area*(c.floors||1)),0)+' кг на м² площади всех этажей (с кровлей); в калькуляторе пристрой считается грубо '+fm(30+6*c.load/100,0)+' кг/м² (плюс кровля по контуру), расхождение — для решения владельца.':'Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м², в калькуляторе грубо '+fm(24+0.05*c.load,0)+' кг/м² (после исправления в запросе 19; сталь только балок и колонн, без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
+ var ay=ty+8;d.assumptions.concat([c.title==='Пристрой'?'Масса стали по расчёту '+fm(d.steelKg/(c.area*(c.floors||1)),0)+' кг на м² площади всех этажей (с кровлей); сталь кровли — оценка, не подбор.':'Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м² (сталь балок, колонн, связей и плит; без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
  return {body:s,body2:s2,rows:rows}}
 root.RSKMezzSheets={sheet:sheet}})(typeof window!=='undefined'?window:this);

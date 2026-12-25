@@ -3518,7 +3518,7 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var Bm=d.B*1000,Lm=d.la*
 
  var cw=[0,62,100,128,142];rows.forEach(function(r,ri){r.forEach(function(t,ci){s+=T(tx+cw[ci]+1,ty+3.4,t,{sz:2.5})});s+=L(tx,ty+4.6,tx+175,ty+4.6,ri==0||ri==rows.length-2?0.4:0.15);ty+=4.6});
  s+=L(tx,ty,tx+175,ty,0.4);
- var ay=ty+8;d.assumptions.concat([c.title==='Пристрой'?'Масса стали по расчёту '+fm(d.steelKg/(c.area*(c.floors||1)),0)+' кг на м² площади всех этажей (с кровлей); в калькуляторе пристрой считается грубо '+fm(30+6*c.load/100,0)+' кг/м² (плюс кровля по контуру), расхождение — для решения владельца.':'Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м², в калькуляторе грубо '+fm(24+0.05*c.load,0)+' кг/м² (после исправления в запросе 19; сталь только балок и колонн, без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
+ var ay=ty+8;d.assumptions.concat([c.title==='Пристрой'?'Масса стали по расчёту '+fm(d.steelKg/(c.area*(c.floors||1)),0)+' кг на м² площади всех этажей (с кровлей); сталь кровли — оценка, не подбор.':'Масса стали по расчёту '+fm(d.steelKg/c.area,0)+' кг/м² (сталь балок, колонн, связей и плит; без настила).']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s+=para(25,ay,tt,100,2.5);ay+=3.5*wrap(tt,100).length+2});
  return {body:s,body2:s2,rows:rows}}
 root.RSKMezzSheets={sheet:sheet}})(typeof window!=='undefined'?window:this);
 
@@ -3568,7 +3568,7 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var W=c.span*1000,H=c.ea
  if(!d.beam)throw new Error('балка не подобрана');
  var cs=c.col,bs=d.beam.s,hc=cs.h_mm,bc=cs.b_mm,ofs=750;
  var railTop=Math.round((H-1900)/100)*100;
- s+=T(220,24,'Подкрановые пути. Кран мостовой опорный '+fm(d.Q,1)+' т (поперечный разрез)',{a:'middle',sz:4})+T(220,29,'Масштаб 1:150; пролёт крана '+fm(d.Lk,1)+' м, отметка верха рельса +'+fm(railTop/1000,3),{a:'middle',sz:2.8});
+ s+=T(220,24,'Подкрановые пути. Кран мостовой опорный '+fm(d.Q,1)+' т (поперечный разрез)',{a:'middle',sz:4})+T(220,29,'Масштаб 1:'+(Math.round(1/k/25)*25)+'; пролёт крана '+fm(d.Lk,1)+' м, отметка верха рельса +'+fm(railTop/1000,3),{a:'middle',sz:2.8});
  [0,W].forEach(function(x){s+=R(X(x)-hc/2*k,Y(H),hc*k,H*k,0.4)});
  s+=L(X(-3000),Y(0),X(W+3000),Y(0),0.5);
  var tg=Math.tan((c.slope||10)*Math.PI/180),rh=Math.round(Math.min(900,W/45)/10)*10;/* ригель: ось на карнизе, высота сечения оценочно */
@@ -3586,12 +3586,12 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var W=c.span*1000,H=c.ea
  s+=T(nx-30,56,'Узел 1. Подкрановая балка на консоли колонны (1:10)',{sz:3.2});
  var bh=bs.h_mm*kk,bb=bs.b_mm*kk,tf=bs.tf_mm*kk,tw=bs.tw_mm*kk,cwd=Math.min(hc*kk,36),cfx=nx-10,fc=cfx+cwd/2,cant=(ofs-hc/2)*kk,bx=fc+cant,/* ось балки на 400 мм от грани колонны */by0=ny-30;
  /* колонна (показана частично) */
- s+=R(cfx-cwd/2,by0-60,cwd,150,0.4)+T(cfx,by0-50,'колонна '+cs.profile,{a:'middle',sz:2.5})+T(cfx,by0+86,'колонна показана частично',{a:'middle',sz:2.2})+T(cfx,by0-44,'профиль — по расчёту',{a:'middle',sz:2.2})+T(cfx,by0-40.5,'ангара, пересчёт на кран нужен',{a:'middle',sz:2.2});
+ s+=R(cfx-cwd/2,by0-60,cwd,120,0.4)+T(cfx,by0-50,(cs.profile?'колонна '+cs.profile:'колонна сварная, сечение по расчёту'),{a:'middle',sz:2.5})+T(cfx,by0+56,'колонна показана частично',{a:'middle',sz:2.2})+T(cfx,by0-44,'профиль — по расчёту',{a:'middle',sz:2.2})+T(cfx,by0-40.5,'ангара, пересчёт на кран нужен',{a:'middle',sz:2.2});
  /* рёбра жёсткости колонны напротив поясов консоли */
  s+=L(cfx-cwd/2,by0-1,fc,by0-1,0.5)+L(cfx-cwd/2,by0+22,fc,by0+22,0.5);
  /* консоль: верхняя плита, нижний пояс, подкос */
  var plw=cant+bb/2+4;s+=R(fc,by0-1.2,plw,1.2,0.35,'#000')+L(fc,by0+22,fc+plw-14,by0+22,0.35)+L(fc+plw-14,by0+22,fc+plw,by0-0.2,0.35)+L(fc,by0+22,fc,by0-0.2,0.35);
- s+=T(fc+8,by0+27,'консоль',{sz:2.4})+dH(fc,bx,by0+34,'вылет '+Math.round(ofs-hc/2));
+ s+=T(fc+8,by0+27,'консоль',{sz:2.4})+dH(fc,bx,by0+34,cs.profile?'вылет '+Math.round(ofs-hc/2):'вылет от грани колонны по расчёту');
  /* опорное ребро и балка */
  var bt=by0-1.2-bh;
  s+=R(bx-bb/2,bt,bb,tf,0.3)+R(bx-tw/2,bt+tf,tw,bh-2*tf,0.3)+R(bx-bb/2,bt+bh-tf,bb,tf,0.3)+R(bx-tw/2-4,bt+tf,4,bh-2*tf,0.3)+R(bx+tw/2,bt+tf,4,bh-2*tf,0.3);
@@ -3602,10 +3602,10 @@ function sheet(c,d){if(d.error)throw new Error(d.error);var W=c.span*1000,H=c.ea
  s+=T(bx+bb/2+3,rb-5,'рельс КР70 (высота 120), планки',{sz:2.5})+T(bx+bb/2+3,bt+bh/2,'Б '+bs.profile+', рёбра у опоры',{sz:2.5});
  /* связь верхнего пояса с колонной */
  s+=L(fc,bt+0.5,bx-bb/2,bt+0.5,0.5)+T(fc+2,bt-1,'планка к колонне',{sz:2.2});
- s+=para(nx-30,ny+66,'1900 — от верха рельса до оси ригеля. Габарит приближения крана к ригелю и вуте проверить по паспорту. Подкрановая балка — разрезная, опирается на консоль через опорные рёбра, болты М20 по обе стороны стенки (число — по расчёту); верхний пояс крепится к колонне планкой. Тормозная конструкция и стыки балок — не разработаны. Эскиз.',58);
+ s+=para(nx-30,ny+38,'1900 — от верха рельса до оси ригеля. Габарит приближения крана к ригелю и вуте проверить по паспорту. Подкрановая балка — разрезная, опирается на консоль через опорные рёбра, болты М20 по обе стороны стенки (число — по расчёту); верхний пояс крепится к колонне планкой. Тормозная конструкция и стыки балок — не разработаны. Эскиз.',72);
  var tx=25,ty=Y(0)+34,rows=[['Элемент','Профиль, сталь','Длина, мм','Шт.','Масса, кг'],['Подкрановая балка',bs.profile+', '+c.steel,String(Math.round(d.l*1000)),String(Math.round(c.length/d.l*2)),fm(d.mBeams,0)],['Рельс КР70 (46,1 кг/м)','ГОСТ 4121-96','по длине здания','2 нитки',fm(d.mRail,0)],['Консоли колонн (оценка 60 кг), упоры, крепления рельса','—','—',String(d.ncons),fm(d.mBr,0)],['Итого (+5 %)','','','',fm(d.kg,0)]];
  var cw=[0,100,138,165,185];rows.forEach(function(r,ri){r.forEach(function(t,ci){s2+=T(tx+cw[ci]+1,ty+3.4,t,{sz:2.5})});s2+=L(tx,ty+4.6,tx+205,ty+4.6,ri==0||ri==rows.length-2?0.4:0.15);ty+=4.6});
- var ay=ty+8;d.assumptions.concat(['Расчёт балки: M='+fm(d.Mx,0)+' кН·м от двух колёс, использование '+fm(d.beam.u,2)+', φb='+fm(d.beam.phib,2)+', прогиб от двух колёс '+fm(d.beam.f,1)+' мм (предел l/400 = '+fm(d.l*1000/400,1)+' мм); тормозные конструкции и общий вес консолей в массу входят только оценкой. Местное смятие стенки под колесом не проверено. В калькуляторе на подкрановые балки закладывается ≈'+fm(2*c.length*(25+6*d.Q)*((c.step||6)/6)/1000,1)+' т, по листу '+fm(d.kg/1000,1)+' т (с рельсами и консолями): расхождение — для решения владельца.']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s2+=para(25,ay,tt,105,2.5);ay+=3.5*wrap(tt,105).length+2});
+ var ay=ty+8;d.assumptions.concat(['Расчёт балки: M='+fm(d.Mx,0)+' кН·м от двух колёс, использование '+fm(d.beam.u,2)+', φb='+fm(d.beam.phib,2)+', прогиб от двух колёс '+fm(d.beam.f,1)+' мм (предел l/400 = '+fm(d.l*1000/400,1)+' мм); тормозные конструкции и общий вес консолей в массу входят только оценкой. Местное смятие стенки под колесом не проверено. Масса по листу '+fm(d.kg/1000,1)+' т включает рельсы и консоли.']).forEach(function(t2){var tt='• '+t2.replace(/S(355|255)/g,'С$1');s2+=para(25,ay,tt,105,2.5);ay+=3.5*wrap(tt,105).length+2});
  return {body:s+s2}}
 root.RSKCraneSheets={sheet:sheet}})(typeof window!=='undefined'?window:this);
 
@@ -3623,7 +3623,7 @@ function design(P,PL){/* P: len, dep, floors, H (высота здания, м),
  var kg=(mCol+mFloors+roof+plates+mB)*1.05;
  var asm=['сетка колонн '+d.ba.toFixed(1).replace('.',',')+'×'+d.bb.toFixed(1).replace('.',',')+' м; сталь '+P.steel,'пристрой примыкает к стене ангара; этажей '+F+' (перекрытий между этажами '+(F-1)+', над верхним этажом — кровля), высота этажа '+hf.toFixed(1).replace('.',',')+' м, полезная нагрузка на перекрытие '+((P.load||200)/100).toFixed(1).replace('.',',')+' кПа; колонны сквозные на всю высоту, связи и диски перекрытий обязательны','кровля односкатная лёгкая (0,9 кПа + снег '+(P.snow||1.5)+' кПа): масса кровельных балок и прогонов — оценка 70 % массы этажа, не подбор','примыкание к каркасу ангара, фундаменты, лестницы и ограждения не рассчитаны; снеговой мешок у стены ангара учтён в калькуляторе отдельно, здесь не проверен'];
  var lowClear=(hf*1000-P.dep*1000*Math.tan(5*Math.PI/180)-d.main.s.h_mm-170);
- asm.unshift('высота в свету верхнего этажа у низкого края кровли ≈ '+(lowClear/1000).toFixed(1).replace('.',',')+' м'+(lowClear<2200?' — МАЛО (меньше 2,2 м): увеличьте высоту пристроя':''));
+ asm.unshift('высота в свету верхнего этажа у низкого края кровли ≈ '+(lowClear/1000).toFixed(2).replace('.',',')+' м'+(lowClear<2200?' — МАЛО (меньше 2,2 м): увеличьте высоту пристроя':''));
  return {d:d,F:F,lowClear:lowClear,hf:hf,N:N,col:best,mCol:mCol,mFloors:mFloors,roof:roof,plates:plates,mB:mB,kg:kg,assumptions:asm}}
 root.RSKAnnex={design:design}})(typeof window!=='undefined'?window:this);
 
@@ -3641,11 +3641,11 @@ function fm(v,d){return (+v).toFixed(d||0).replace('.',',')}
 function wrap(t,n){var w=t.split(' '),l='',o=[];w.forEach(function(x){if((l+' '+x).length>n){o.push(l);l=x}else l=l?l+' '+x:x});if(l)o.push(l);return o}
 function para(x,y,t,n,sz){return wrap(t,n).map(function(l,i){return T(x,y+i*3.5,l,{sz:sz||2.5})}).join('')}
 function section(c,d,a){/* a: RSKAnnex.design result; d: mezz design; c: {floors,H,steel,...} */
- var F=a.F,hf=a.hf*1000,Ht=c.H*1000,Bd=d.B*1000,ks=Math.min(0.01,95/Math.max(c.H*1000+1500,(c.hall||0)*1000)),x0=70,yg=140,X=function(v){return x0+v*ks},Y=function(v){return yg-v*ks},s='';
+ var F=a.F,hf=a.hf*1000,Ht=c.H*1000,Bd=d.B*1000,den=[100,125,150,200].filter(function(v){return Math.max(c.H*1000+1500,(c.hall||0)*1000)/v<=95})[0]||200,ks=1/den,x0=70,yg=140,X=function(v){return x0+v*ks},Y=function(v){return yg-v*ks},s='';
  var bh=d.main.s.h_mm,sh=d.sec.s.h_mm,cl=a.col?a.col.s.profile:'';
- s+=T(50,34,'Разрез 1–1 (поперёк пристроя), масштаб 1:100',{sz:3.2});
+ s+=T(50,34,'Разрез 1–1 (поперёк пристроя), масштаб 1:'+den,{sz:3.2});
  /* стена ангара */
- var Wh=c.hall?c.hall*1000:Ht+1500;s+=R(X(-600),Y(Wh),600*ks,Wh*ks,0.4)+T(X(-300),Y(Wh)-1.5,'стена ангара (карниз +'+fm(Wh/1000,1)+')',{a:'middle',sz:2.5});
+ var Wh=c.hall?c.hall*1000:Ht+1500;s+=R(X(-1050),Y(Wh),600*ks,Wh*ks,0.4)+T(X(-750),Y(Wh)-1.5,'стена ангара (карниз +'+fm(Wh/1000,1)+')',{a:'middle',sz:2.5});
  var xs=[];for(var i=0;i<=d.nb;i++)xs.push(i*d.bb*1000);
  s+=L(X(-1200),Y(0),X(Bd+1500),Y(0),0.5);
  /* колонны сквозные */
@@ -3657,7 +3657,7 @@ function section(c,d,a){/* a: RSKAnnex.design result; d: mezz design; c: {floors
  var r0=roofY(0),r1=roofY(Bd);s+=L(X(0),Y(r0),X(Bd),Y(r1),0.8)+L(X(0),Y(r0-bh-170),X(Bd),Y(r1-bh-170),0.5)+T(X(Bd/2),Y(roofY(Bd/2))-3,'кровля односкатная, уклон 5° от стены ангара',{a:'middle',sz:2.5})+T(X(Bd)+2,Y(r1-bh-170),'+'+fm((r1-bh-170)/1000,2)+' (низ ригеля у низкого края)',{sz:2.5});
  /* связи в первом пролёте */
  for(var f2=0;f2<F;f2++){var ya=f2*hf,yt0=(f2+1===F)?roofY(xs[0])-bh-170:(f2+1)*hf-140-sh,yt1=(f2+1===F)?roofY(xs[1])-bh-170:yt0;s+=L(X(xs[0])+3,Y(ya+30),X(xs[1])-3,Y(yt1),0.25)+L(X(xs[0])+3,Y(yt0),X(xs[1])-3,Y(ya+30),0.25)}
- s+=dV(Y(Ht),Y(0),X(Bd)+78,'+'+fm(Ht/1000,3));
+ s+=dV(Y(Ht),Y(0),X(-1050)-8,'+'+fm(Ht/1000,3));
  for(var j=0;j<d.nb;j++)s+=dH(X(xs[j]),X(xs[j+1]),Y(0)+8,String(Math.round(d.bb*1000)));
  s+=para(50,Y(0)+16,'К1 '+cl+' сквозные на всю высоту, этаж '+fm(hf/1000,2)+' м; перекрытия — настил Н60 по Б1/Б2; связи в плоскости первого пролёта на каждом этаже',100,2.5);
  return s}
@@ -3681,7 +3681,7 @@ function okCrane(D){try{var s=D.s;if(!s.crane||s.crane==='none'||!root.RSKCrane)
 function buildCrane(D){var s=D.s,p=gp(D),km=D.calc.raw&&D.calc.raw.column_profile,col=PL.filter(function(q){return q.profile===km})[0]||{h_mm:500,b_mm:300},P={Q:s.craneT,width:s.W,step:D.f.step,length:s.L,eave:s.H,steel:p.steel},d=RSKCrane.design(P,PL);
  var c={slope:p.slope,step:P.step,span:p.span,length:p.length,eave:p.eave,steel:p.steel.replace('S','С'),col:col,doc:'РСК-КМ-К-'+p.length+'x'+p.span,total:1,stage:'Э',dev:'',date:''};
  return [RSKKM.frame(c,1,'Подкрановые пути',RSKCraneSheets.sheet(c,d).body)]}
-function okAnnex(D){try{var s=D.s;if(!s.ext||s.extShape||!root.RSKAnnex||!root.RSKAnnexSheets)return false;var a=annexFl(s),d=RSKAnnex.design({len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:D.f.snow,steel:D.f.steel},PL);return !d.error&&!!d.col}catch(e){return false}}
+function okAnnex(D){try{var s=D.s;if(!s.ext||s.extShape||!root.RSKAnnex||!root.RSKAnnexSheets)return false;var a=annexFl(s),d=RSKAnnex.design({len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:D.f.snow,steel:D.f.steel},PL);return !d.error&&!!d.col&&a.F>=2}catch(e){return false}}
 function buildAnnex(D){var s=D.s,p=gp(D),a=annexFl(s),P={len:s.extL,dep:s.extD,floors:a.F,H:a.H,load:annexLoad(),snow:p.snow,steel:p.steel},r=RSKAnnex.design(P,PL),F=r.F;
  var d=Object.assign({},r.d,{nm:r.d.nm*(F-1),ns:r.d.ns*(F-1),mM:r.d.mM*(F-1),mS:r.d.mS*(F-1),nbr:8*F,npl:r.d.ncol*2,col:r.col,colL:P.H*1000,colLb:r.hf*1000,mC:r.mCol,plates:r.plates,mB:r.mB,steelKg:r.kg,Hm:P.H,assumptions:r.assumptions,extraRows:[['Кровля (оценка 70 % массы этажа)','—','—','—',String(Math.round(r.roof))]]});
  var c={area:P.len*P.dep,load:P.load,steel:p.steel.replace('S','С'),title:'Пристрой',floors:F,noSection:true,doc:'РСК-КМ-П-'+p.length+'x'+p.span,total:2,stage:'Э',eave:P.H,H:P.H,hall:s.H,dev:'',date:''},s0=RSKMezzSheets.sheet(c,d),sec=RSKAnnexSheets.section(c,r.d,r);
