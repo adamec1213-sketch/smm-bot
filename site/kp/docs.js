@@ -319,7 +319,7 @@
     if (kind !== 'ar' && kind !== 'kzh' && kind !== 'mez' && !ok) { note('Документ недоступен: ' + ((D.calc && D.calc.result && D.calc.result.warning) || 'расчёт ещё не готов, подождите секунду.')); return; }
     if (kind === 'mez' && !D.s.mez) { note('Антресоль не включена в разделе 4.'); return; }
     var names = { km: 'КМ', ar: 'АР', kzh: 'КЖ', mez: 'Проект антресоли', kmd: 'КМД' }, sheets;
-    try { if (kind === 'kmdx') return kmdExcel(D); if (kind === 'kmd') return printDoc('КМД — перечень деталей', kmdHtml(D), true); } catch (e) { note('Не удалось построить КМД: ' + (e && e.message)); return; }
+    try { if (kind === 'kmdx') return kmdExcel(D); if (kind === 'kmd') { var kmdS = (window.RSKKMGen && RSKKMGen.okKMD(D)) ? (function () { try { return RSKKMGen.buildKMD(D).map(function (q) { return '<div class="p">' + q + '</div>'; }).join(''); } catch (e) { return ''; } })() : ''; return printDoc('КМД — ' + (kmdS ? 'предварительные марки и перечень деталей' : 'перечень деталей'), kmdS + kmdHtml(D), !kmdS); } } catch (e) { note('Не удалось построить КМД: ' + (e && e.message)); return; }
     if (kind === 'ar' && window.RSKKMGen && RSKKMGen.okAR(D)) {
       try { var ar = RSKKMGen.buildAR(D); return printDoc('АР — предварительный комплект', ar.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
     }

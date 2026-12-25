@@ -12,7 +12,7 @@ body=body.replace("params.steel==='S355'?'С355':'С255'","SN")
 body=body.replace("const sc=","const SN='С'+((/(\\d+)/.exec(params.steel||'')||[0,'255'])[1]),sc=")
 ev=g[g.index("const svgs=await p.evaluate(c=>{")+len("const svgs=await p.evaluate(c=>{"):g.index(",ctx);\nfs.mkdirSync")]
 ev=ev.replace("RSKKM.frame(c,no,t,b)","RSKKM.frame(c,no,t,b)")
-mods=''.join(open(os.path.join(here,f),encoding='utf8').read()+'\n' for f in ['base.js','knee.js','sheets.js','panels.js','kzh.js','ar.js'])
+mods=''.join(open(os.path.join(here,f),encoding='utf8').read()+'\n' for f in ['base.js','knee.js','sheets.js','panels.js','kzh.js','ar.js','kmd.js'])
 out="/* Автогенерация: tools/drawings/build_site.py. Не править руками. */\n"+mods+"""
 (function(root){'use strict';
 var PROF=%s;
@@ -40,7 +40,11 @@ function buildAR(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-АР-'+params.length+'x'+params.span,total:4});
  return [RSKKM.frame(c,1,'План на отм. 0,000',RSKAR.plan(c)),RSKKM.frame(c,2,'Продольный фасад',RSKAR.side(c)),RSKKM.frame(c,3,'Торцевой фасад',RSKAR.end(c)),RSKKM.frame(c,4,'Разрез 1–1',RSKAR.section(c))]}
-root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR};
+function buildKMD(D){var s=D.s,f=D.f,r=D.calc.raw;
+ var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
+ var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:3});
+ return [RSKKM.frame(c,1,'Ведомость отправочных марок',RSKKMD.vedomost(c)),RSKKM.frame(c,2,'Марка К1',RSKKMD.k1(c)),RSKKM.frame(c,3,'Марка Р1',RSKKMD.r1(c))]}
+root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
 })(typeof window!=='undefined'?window:this);
 """ % (json.dumps(tbl,ensure_ascii=False,separators=(',',':')),body,ev)
 open(os.path.join(root,'site/kp/kmgen.js'),'w',encoding='utf8').write(out)
