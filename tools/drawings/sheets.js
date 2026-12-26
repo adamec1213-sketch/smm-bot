@@ -97,8 +97,8 @@ function roofScheme(c){var n=c.nax,span=c.step*1000,W=c.span*1000,al=c.slope*Mat
  s+=T(x0,yb+25,'Связи ГС1 — крестовые в торцевых пролётах по обоим скатам (4 креста); распорки РС1 — по две у конька в торцевых пролётах (4 шт., узлы в 700 мм от фланцев конька и карниза); сечения и узлы крепления уточняет конструктор.',{sz:2.8});
  return s}
 function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,yg=190,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},rise=(W/2)*Math.tan(al);
- var i,ng=c.gates||0,nd=c.doors||0,nw=c.windows||0,GW=4000,GH=4000,DW=900,DH=2000,WW=2400,WH=1500;
- s+=T(220,24,'Торцевой фасад по оси 1 с проёмами (ворота, двери, окна)',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
+ var wlA=(c.items&&c.items.length&&root.RSKAR&&root.RSKAR.wallOps&&!root.RSKAR.wallOps(c,'W').length&&root.RSKAR.wallOps(c,'E').length)?'E':'W',i,ng=c.gates||0,nd=c.doors||0,nw=c.windows||0,GW=4000,GH=4000,DW=900,DH=2000,WW=2400,WH=1500;
+ s+=T(220,24,'Торцевой фасад по оси '+(wlA==='E'?(c.nax||'N'):1)+' с проёмами (ворота, двери, окна)',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
  /* контур: колонны, карниз, скаты */
  var pp=[[0,0],[0,H],[W/2,H+rise],[W,H],[W,0]];for(i=0;i<4;i++)s+=L(X(pp[i][0]),Y(pp[i][1]),X(pp[i+1][0]),Y(pp[i+1][1]),0.7);
  s+=L(X(-600),Y(0),X(W+600),Y(0),0.5)+T(X(-700),Y(0)-0.8,'±0,000',{a:'end',sz:2.6})+L(X(0),Y(H),X(W),Y(H),0.18).replace('/>',' stroke-dasharray="9 1.5 1.5 1.5"/>');
@@ -110,10 +110,10 @@ function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W
  for(i=0;i<nd;i++){var jb=freeBays.length?freeBays[i%freeBays.length]:i%nb;op.push({t:'d',x:bx(jb)+(jb===0?1000:400)+Math.floor(i/Math.max(1,freeBays.length))*1100,w:DW,h:DH,bay:jb})}
  var wi=0;for(i=0;i<nb&&wi<nw;i++){if(used[i])continue;var wx=bx(i)+(bw-WW)/2,dd=op.filter(function(o){return o.t==='d'&&o.bay===i})[0];if(dd)wx=Math.max(wx,dd.x+dd.w+300);if(wx+WW<bx(i+1)-300){op.push({t:'w',x:wx,w:WW,h:WH,y:2200,bay:i});wi++}}
  for(i=0;i<nb&&wi<nw;i++){if(used[i])continue;var w2=bx(i)+(bw-WW)/2;if(!op.some(function(o){return o.t==='w'&&o.bay===i})&&!op.some(function(o){return o.t==='d'&&o.bay===i})){op.push({t:'w',x:w2,w:WW,h:WH,y:2200,bay:i});wi++}}
- if(c.items&&c.items.length&&root.RSKAR&&root.RSKAR.wallOps){op=root.RSKAR.wallOps(c,'W').map(function(o){return {t:o.t==='v'?'w':o.t,x:o.xl,w:o.w,h:o.h,y:o.y,bay:0}})}
+ if(c.items&&c.items.length&&root.RSKAR&&root.RSKAR.wallOps){op=root.RSKAR.wallOps(c,wlA).map(function(o){return {t:o.t==='v'?'w':o.t,x:o.xl,w:o.w,h:o.h,y:o.y,bay:0}})}
  /* стойки фахверка вне проёмов */
  var pw=c.post?c.post.b||160:160,posts=[];
- for(i=1;i<=np;i++){var px=W*i/(np+1),inside=op.some(function(o){return o.t!=='w'&&px>o.x-250&&px<o.x+o.w+250});if(!inside){var ph=H+Math.min(px,W-px)*Math.tan(al);posts.push(px);s+=R(X(px)-pw/2*k,Y(ph),pw*k,ph*k,'#fff',0.45)}}
+ for(i=1;i<=np;i++){var px=W*i/(np+1),inside=op.some(function(o){return o.t!=='w'&&px>o.x-250&&px<o.x+o.w+250});if(!inside){var ph=H+Math.min(px,W-px)*Math.tan(al);if(c.truss&&c.truss.d){var bn=c.truss.d.nodes.filter(function(n){return /^B/.test(n.k)}).sort(function(p,q){return p.x-q.x}),yb=bn[0].y;for(var jb=0;jb<bn.length-1;jb++)if(px>bn[jb].x&&px<=bn[jb+1].x)yb=bn[jb].y+(bn[jb+1].y-bn[jb].y)*(px-bn[jb].x)/(bn[jb+1].x-bn[jb].x);if(px>bn[bn.length-1].x)yb=bn[bn.length-1].y;ph=H+yb-100}posts.push(px);s+=R(X(px)-pw/2*k,Y(ph),pw*k,ph*k,'#fff',0.45)}}
  op.forEach(function(o){var y0=o.y||0;
   s+=R(X(o.x),Y(y0+o.h),o.w*k,o.h*k,'#fff',0.6);
   if(o.t==='g'){s+=L(X(o.x),Y(o.h),X(o.x+o.w),Y(0),0.18)+L(X(o.x),Y(0),X(o.x+o.w),Y(o.h),0.18)+R(X(o.x-150),Y(o.h+200),(o.w+300)*k,200*k,'#fff',0.5);
@@ -128,7 +128,7 @@ function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W
  if(w0)s+=dh(X(w0.x),X(w0.x+w0.w),Y(w0.y+w0.h)-5,String(w0.w),Y(w0.y+w0.h)-1);
  s+=ld(X(0),Y(H/2),X(0)-28,Y(H/2)+22,'Колонна К1 (К2 — с ВС1)','по оси А/Б',-1);
  if(posts.length)s+=ld(X(posts[0]),Y(H*0.8),X(posts[0])-gdr*8,Y(H+rise+2400),'Стойка фахверка '+c.postMark,'шаг '+Math.round(W/(np+1))+' мм',-gdr);
- var nt=['Вид снаружи: слева ось Б, справа ось А. Проёмы размещены между стойками фахверка; низ окон +2,200. Размеры ворот 4,0×4,0 м, дверей 0,9×2,0 м,','окон 2,4×1,5 м — типовые значения калькулятора;','точные размеры и расположение проёмов уточняются в проекте.','Обрамление проёмов (стойки и ригель) — по уточнению конструктора; в спецификацию КМ-8 не входит.','Ворота секционные; направляющие и привод в КМ не показаны.','Количество: ворот — '+ng+' шт., дверей — '+nd+' шт., окон — '+nw+' шт.'];
+ var nt=['Вид снаружи: слева ось Б, справа ось А. Проёмы размещены между стойками фахверка; низ окон +2,200. '+(c.items&&c.items.length?'Размеры и положение проёмов — как на АР (по заданию в калькуляторе),':'Размеры ворот 4,0×4,0 м, дверей 0,9×2,0 м,')+'','окон 2,4×1,5 м — типовые значения калькулятора;','точные размеры и расположение проёмов уточняются в проекте.','Обрамление проёмов (стойки и ригель) — по уточнению конструктора; в спецификацию КМ-8 не входит.','Ворота секционные; направляющие и привод в КМ не показаны.','Количество: ворот — '+ng+' шт., дверей — '+nd+' шт., окон — '+nw+' шт.'];
  nt.forEach(function(q,j){s+=T(40,206+j*4.6,q,{sz:2.8})});
  return s}
 function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=260)?0.01:0.005,x0=95,yg=185,al=c.slope*Math.PI/180,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k};
