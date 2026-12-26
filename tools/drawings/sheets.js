@@ -5,7 +5,7 @@ function T(x,y,s,o){o=o||{};return '<text x="'+f(x)+'" y="'+f(y)+'" font-size="'
 function L(a,b,c,d,w){return '<line x1="'+f(a)+'" y1="'+f(b)+'" x2="'+f(c)+'" y2="'+f(d)+'" stroke="#000" stroke-width="'+(w||0.25)+'"/>'}
 function wrap(t,n){var out=[],cur='';String(t).split(' ').forEach(function(w){if((cur+' '+w).trim().length>n){out.push(cur);cur=w}else cur=(cur+' '+w).trim()});out.push(cur);return out}
 function title(c){var s='';
- s+=T(220,50,'ОБЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ',{a:'middle',sz:4.5})+T(220,58,'«РСК Групп»',{a:'middle',sz:6});
+ s+=T(220,58,'«РСК Групп»',{a:'middle',sz:6});
  s+=T(220,98,c.objFull||'Складское здание',{a:'middle',sz:5.5});
  s+=T(220,108,c.addr||'',{a:'middle',sz:4.5});
  s+=T(220,140,'Предварительный комплект. Не для производства работ',{a:'middle',sz:6});
