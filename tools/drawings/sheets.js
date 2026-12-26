@@ -85,8 +85,8 @@ function roofScheme(c){var n=c.nax,span=c.step*1000,W=c.span*1000,al=c.slope*Mat
  var Ls=(W/2)/Math.cos(al),nz=Math.ceil(Ls/1500)+1,dy=Ls/(nz-1)*Math.cos(al);
  for(var j=1;j<nz;j++){[Y(j*dy),Y(W-j*dy)].forEach(function(yy){s+=L(x0,yy,x0+Lm,yy,0.35)})}
  /* горизонтальные связи (крестовые) в торцевых пролётах по обоим скатам */
- [[0,1],[n-2,n-1]].forEach(function(p){[[0,W/2],[W/2,W]].forEach(function(r){var a=Y(r[0]),b=Y(r[1]);s+=L(X(p[0]),a,X(p[1]),b,0.7).replace('/>',' stroke-dasharray="3 1.2"/>')+L(X(p[0]),b,X(p[1]),a,0.7).replace('/>',' stroke-dasharray="3 1.2"/>')})});
- [[0,1],[n-2,n-1]].forEach(function(p){s+=L(X(p[0]),Y(W/2),X(p[1]),Y(W/2),1.1)+T((X(p[0])+X(p[1]))/2,Y(W/2)-1.6,'РС1',{a:'middle',sz:2.6})});
+ [[0,1],[n-2,n-1]].forEach(function(p){[[700*Math.cos(al),W/2-700*Math.cos(al)],[W/2+700*Math.cos(al),W-700*Math.cos(al)]].forEach(function(r){var a=Y(r[0]),b=Y(r[1]);s+=L(X(p[0]),a,X(p[1]),b,0.7).replace('/>',' stroke-dasharray="3 1.2"/>')+L(X(p[0]),b,X(p[1]),a,0.7).replace('/>',' stroke-dasharray="3 1.2"/>')})});
+ [[0,1],[n-2,n-1]].forEach(function(p){[-1,1].forEach(function(sg){var yy=Y(W/2+sg*700*Math.cos(al));s+=L(X(p[0]),yy,X(p[1]),yy,1.1)+T((X(p[0])+X(p[1]))/2,yy-1.2,'РС1',{a:'middle',sz:2.2})})});
   /* распорки по коньку и карнизу (СР) */
  s+=T(X(0)-4,Y(0)-2,'Б',{a:'end',sz:3.2})+T(X(0)-4,Y(W)+4,'А',{a:'end',sz:3.2});
  s+=ld((X(4)+X(5))/2,Y(dy),(X(4)+X(5))/2+20,y0-18,'Прогон Z300, шаг ≈'+(Ls/(nz-1)/1000).toFixed(2).replace('.',',')+' м по скату','С390 (2 шт. у конька)',1)+ld((X(n-2)+X(n-1))/2,Y(W*0.25),X(n-2)-40,y0-26,'Горизонтальная связь (крест, труба 100×100×4)','',1)+ld((X(2)+X(3))/2,Y(0),(X(2)+X(3))/2+16,Y(0)-14,'Краевая балка 20Ш0','',1);
@@ -94,7 +94,7 @@ function roofScheme(c){var n=c.nax,span=c.step*1000,W=c.span*1000,al=c.slope*Mat
  var yb=Y(W)+16;for(var i=0;i<n-1;i++)s+=dh(X(i),X(i+1),yb,String(span),Y(W)+4);
  s+=dh(X(0),X(n-1),yb+8,String(span*(n-1)),Y(W)+4)+dv(Y(0),Y(W),x0-14,String(W),x0-2);
  s+=T(x0,yb+20,'Прогоны Z300 (t3, С390) — '+(2*nz*(n-1))+' шт. длиной '+(c.step*1000)+' мм, разрезные, концы на соседних рамах (стык встык, без нахлёста — допущение); шаг ≈'+(Ls/(nz-1)/1000).toFixed(2).replace('.',',')+' м по скату (не более 1,5 м).',{sz:2.8});
- s+=T(x0,yb+25,'Связи ГС1 — крестовые в торцевых пролётах по обоим скатам (4 креста); распорки РС1 по коньку в торцевых пролётах (2 шт.); сечения и узлы крепления уточняет конструктор.',{sz:2.8});
+ s+=T(x0,yb+25,'Связи ГС1 — крестовые в торцевых пролётах по обоим скатам (4 креста); распорки РС1 — по две у конька в торцевых пролётах (4 шт., узлы в 700 мм от фланцев конька и карниза); сечения и узлы крепления уточняет конструктор.',{sz:2.8});
  return s}
 function openings(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,yg=190,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},rise=(W/2)*Math.tan(al);
  var i,ng=c.gates||0,nd=c.doors||0,nw=c.windows||0,GW=4000,GH=4000,DW=900,DH=2000,WW=2400,WH=1500;
