@@ -153,7 +153,7 @@ function razrez(c){var W=c.span*1000,H=c.eave*1000,k=(W*0.01<=260)?0.01:0.005,x0
  var lv=function(y,lab,x){return L(x,Y(y),x-16,Y(y),0.25)+T(x-15,Y(y)-0.8,lab,{sz:2.6})};
  s+=lv(0,'0,000',X(0)-6)+T(X(0)-40,Y(-200)+6,'−0,200 (верх плиты базы)',{sz:2.4})+lv(H,'+'+(H/1000).toFixed(3).replace('.',','),X(0)-6)+lv(ridge,'+'+(ridge/1000).toFixed(3).replace('.',','),X(0)-6);
  s+=dh(X(0),X(W),yg+26,String(W),yg+8)+dv(Y(H),Y(0),X(W)+14,String(H),X(W)+2)+dv(Y(ridge),Y(H),X(W)+22,String(Math.round(ridge-H)),X(W)+2);
- s+=T(X(W/2),Y(ridge)-6,'уклон '+c.slope+'°',{a:'middle',sz:2.8});
+ s+=T(X(W/2)+30,Y(ridge)+1,'уклон '+c.slope+'°',{a:'start',sz:2.8});
  var nd=function(px,py,dx,dy,no,sh){return '<circle cx="'+f(px)+'" cy="'+f(py)+'" r="3.2" fill="none" stroke="#000" stroke-width="0.35"/>'+L(px+3.2*(dx>0?1:-1)*0.7,py-3.2*0.7,px+dx,py+dy,0.2)+'<circle cx="'+f(px+dx)+'" cy="'+f(py+dy)+'" r="4" fill="#fff" stroke="#000" stroke-width="0.3"/>'+T(px+dx,py+dy+1.1,String(no),{a:'middle',sz:3})+T(px+dx+6,py+dy+1.1,'лист '+sh,{sz:2.4})};
  s+=nd(X(0),Y(H),24,-16,1,6)+nd(X(W/2),Y(ridge),0,-22,2,7)+nd(X(0),yg,24,-12,3,5);
  s+='<text x="'+f(x0+2)+'" y="'+f(yg+44)+'" font-size="3">Узлы: 1 — карниз (лист 6), 2 — конёк (лист 7), 3 — база колонны (лист 5). Стык карниза — фланцевый по биссектрисе, вута под ригелем.</text>';
