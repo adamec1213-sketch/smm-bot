@@ -33,16 +33,16 @@ function scheme(c,d){var W=c.span*1000,ks=[0.02,0.0133,0.01,0.0067,0.005],k=0.00
  })});
  /* подписи марок */
  var done={};d.members.forEach(function(m){if(done[m.mark+m.a])return;done[m.mark+m.a]=1;var A=d.nodes[m.a],Bn=d.nodes[m.b],mx=(A.x+Bn.x)/2,my=(A.y+Bn.y)/2,off=m.type==='top'?5:(m.type==='bot'?-4:0);if(m.type==='web'&&mx>W/2)return;
-   var ddx=X(Bn.x)-X(A.x),ddy=Yb(Bn.y)-Yb(A.y),dl=Math.hypot(ddx,ddy)||1,nx=-ddy/dl,ny=ddx/dl;if(ny>0){nx=-nx;ny=-ny}var tw=(m.type==='web'?5.2:0);s+=T(X(mx)+(m.type==='web'?nx*tw:0),Yb(my)+(m.type==='top'?-3:(m.type==='bot'?(m.mark==='Н4'?-2.5:5):ny*tw+0.8)),m.mark,{sz:2.2,a:'middle'})});
+   var ddx=X(Bn.x)-X(A.x),ddy=Yb(Bn.y)-Yb(A.y),dl=Math.hypot(ddx,ddy)||1,nx=-ddy/dl,ny=ddx/dl;if(ny>0){nx=-nx;ny=-ny}var tw=(m.type==='web'?5.2:0);s+=T(X(mx)+(m.type==='web'?nx*tw:0)+(m.mark==='Н4'?8:0),Yb(my)+(m.type==='top'?-3:(m.type==='bot'?(m.mark==='Н4'?-2.5:5):ny*tw+0.8)),m.mark,{sz:2.2,a:'middle'})});
  /* узлы-кружки */
- var half=d.N/2,nd=function(px,py,dx,dy,no,sh){return CI(px,py,3.2)+L(px+(dx>0?2.3:-2.3),py-2.3,px+dx,py+dy,0.2)+CI(px+dx,py+dy,3.2)+T(px+dx,py+dy+1.1,no,{a:'middle',sz:3})+T(px+dx+4.6,py+dy+0.8,'лист '+sh,{sz:1.9})};
+ var half=d.N/2,nd=function(px,py,dx,dy,no,sh){return CI(px,py,3.2)+(function(){var x1=px+(dx>0?2.3:-2.3),y1=py-2.3,ln=Math.hypot(px+dx-x1,py+dy-y1)||1;return L(x1,y1,px+dx-(px+dx-x1)/ln*3.2,py+dy-(py+dy-y1)/ln*3.2,0.2)})()+CI(px+dx,py+dy,3.2)+T(px+dx,py+dy+1.1,no,{a:'middle',sz:3})+T(px+dx+4.6,py+dy+0.8,'лист '+sh,{sz:1.9})};
  s+=nd(X(0),Yb(d.nodes[0].y),-8,-18,1,7)+nd(X(W/2),Yb(d.nodes[half].y),0,-20,2,7)+nd(X(d.nodes[half+1].x*0+ (half-1)*d.p),Yb(d.nodes[half-1].y)+0,0,0,'',0).replace(/.*/,'');
  var sx=X(W/2),sy=Yb(d.nodes.filter(function(n){return n.k==='B'+half})[0].y);s+=L(sx,sy-3,sx,sy+3,0.8)+CI(sx,sy+8,3.2)+T(sx,sy+9.1,'4',{a:'middle',sz:3})+T(sx,sy+14,'лист 7',{a:'middle',sz:1.9});var jn=d.nodes.filter(function(n){return n.k==='B2'})[0];s+=nd(X(jn.x),Yb(jn.y),14,9,3,7);
  /* размеры */
  var yd=Yb(d.nodes[0].y)+36;s+=dH(X(0),X(W),yd+8,String(W));
  for(i=0;i<d.N;i++)s+=dH(X(i*d.p),X((i+1)*d.p),yd,String(d.p));
  var ymid=d.nodes[half].y;s+=dV(Yb(ymid-d.hd),Yb(ymid),X(W)+14,String(d.hd));
- s+=dV(Yb(d.nodes[0].y),Yb(ymid),X(W)+24,String(Math.round(ymid-d.nodes[0].y))+' (подъём)');
+ s+=dV(Yb(d.nodes[0].y),Yb(ymid),X(W)+24,String(Math.round(ymid-d.nodes[0].y)));
  s+=T(46,36,'уклон верхнего пояса '+c.slope+'°; нижний пояс ломаный: в середине каждой панели на '+d.hd+' мм ниже верхнего. Пролёт по осям колонн (Б–А); опорный фланец — на внутренней грани колонны, пояс короче на половину высоты колонны',{sz:2.6});
  /* таблица марок: два блока */
  var hd=['Марка','Сечение','L, мм','N сж., кН','N раст., кН','Исп.','Шт.'],col=[0,14,52,70,88,108,122,132],half2=Math.ceil(d.marks.length/2);

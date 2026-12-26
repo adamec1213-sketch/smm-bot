@@ -674,7 +674,7 @@ function bracingH(c){TM=!!c.truss;TH=c.raf.h;TB=c.raf.b;var s='',h=c.col.h,b=c.c
   o+=lead(sx+g*k1+3.2+tubeLen*k1*0.7,yg-tw_*k1/2,sx+g*k1+3.2+tubeLen*k1*0.7+6,yg-tw_*k1/2-9,'Труба '+tw_+'×'+tw_+'×4','',1);
   return o};
  s+=node(70,62,1,(c.truss?'Узел 1. РС1 к верхнему поясу фермы (1:10)':'Узел 1. РС1 к ригелю, разрез по оси (1:10)'),80,90,240,130,240,'240×140','',(c.truss?220:300));
- s+=node(205,62,2,(c.truss?'Узел 2. ГС1 к верхнему поясу фермы (1:10)':'Узел 2. ГС1 к ригелю, разрез по оси (1:10)'),100,90,240,130,240,'240×140','',(c.truss?380:460));
+ s+=node(205,62,2,(c.truss?'Узел 2. ГС1 к верхнему поясу фермы (1:10)':'Узел 2. ГС1 к ригелю, разрез по оси (1:10)'),100,90,240,130,240,'240×140','',(c.truss?295:460));
  s+=T(26,142,(c.truss?'Пояс показан сечением; ось раскоса ГС1 — под углом ≈':'Ригель показан сечением; ось раскоса ГС1 — под углом ≈')+Math.round(Math.atan2(c.step*1000,(c.span*1000/2)/Math.cos(c.slope*Math.PI/180)-1400)*180/Math.PI)+(c.truss?'° к оси пояса (разрез по оси условно).':'° к оси ригеля (разрез по оси условно).'),{sz:2.4});
  /* вид сверху на узел 5 (1:5): косынка 460 вдоль оси, пластины и труба под углом */
  var XP=110,YP=222,kq=0.1,bt=Math.atan2(c.step*1000,(c.span*1000/2)/Math.cos(c.slope*Math.PI/180)-1400),sx2=Math.sin(bt),cx2=Math.cos(bt);
@@ -684,7 +684,7 @@ function bracingH(c){TM=!!c.truss;TH=c.raf.h;TB=c.raf.b;var s='',h=c.col.h,b=c.c
  var rect2=function(a1,a2,n1,n2,f){return poly([Pu(a1,n1),Pu(a2,n1),Pu(a2,n2),Pu(a1,n2)],f,0.5)};
  s+=hd(XP-35,YP-76,'Узел 2, вид сверху (1:10)');
  var gp=[[-100,(c.truss?80:6)],[480,(c.truss?80:6)],[480,84],[359,300],[-100,300]].map(function(q){return [XP+q[1]*kq,YP-q[0]*kq]});
- s+=poly(gp,'#eee',0.5)+poly([[XP+300*kq,YP-70*kq],[XP+316*kq,YP-70*kq],[XP+316*kq,YP+70*kq],[XP+300*kq,YP+70*kq]],'#ccc',0.5)+tube(XP+316*kq,YP,XP+400*kq,YP,80*kq)+T(XP+402*kq,YP+1,'РС1 80×80×4',{sz:2.2})+rect2(460,476,-70,70,'#ccc')+rect2(476,492,-70,70,'#bbb')+tube(Pu(492,0)[0],Pu(492,0)[1],Pu(640,0)[0],Pu(640,0)[1],100*kq);
+ s+=poly(gp,'#eee',0.5)+poly([[XP+300*kq,YP-70*kq],[XP+316*kq,YP-70*kq],[XP+316*kq,YP+70*kq],[XP+300*kq,YP+70*kq]],'#ccc',0.5)+tube(XP+316*kq,YP,XP+400*kq,YP,80*kq)+T(XP+410*kq,YP+1,'РС1 80×80×4',{sz:2.2})+rect2(460,476,-70,70,'#ccc')+rect2(476,492,-70,70,'#bbb')+tube(Pu(492,0)[0],Pu(492,0)[1],Pu(640,0)[0],Pu(640,0)[1],100*kq);
  s+=poly([[XP-rb*kq/2,YP-64],[XP+rb*kq/2,YP-64],[XP+rb*kq/2,YP+10],[XP-rb*kq/2,YP+10]],'none',0.4)+L(XP,YP-68,XP,YP+14,{w:0.12,d:'8 2 1 2'})+L(Pu(0,0)[0],Pu(0,0)[1],Pu(660,0)[0],Pu(660,0)[1],{w:0.12,d:'8 2 1 2'});
  s+=lead(Pu(200,60)[0],Pu(200,60)[1],XP+34,YP-20,'Косынка t10, '+(c.truss?'580×220':'580×300')+' (фигурная), общая для ГС1 и РС1',(c.truss?'приварена торцом к боковой грани пояса □160, на 130 мм ниже верха пояса':'приварена торцом к стенке ригеля, на 130 мм ниже полки'),1);
  s+=lead(Pu(560,0)[0],Pu(560,0)[1],Pu(560,0)[0]+14,Pu(560,0)[1]-10,'Труба 100×100×4 (ГС1)','',1);
@@ -1575,16 +1575,16 @@ function scheme(c,d){var W=c.span*1000,ks=[0.02,0.0133,0.01,0.0067,0.005],k=0.00
  })});
  /* подписи марок */
  var done={};d.members.forEach(function(m){if(done[m.mark+m.a])return;done[m.mark+m.a]=1;var A=d.nodes[m.a],Bn=d.nodes[m.b],mx=(A.x+Bn.x)/2,my=(A.y+Bn.y)/2,off=m.type==='top'?5:(m.type==='bot'?-4:0);if(m.type==='web'&&mx>W/2)return;
-   var ddx=X(Bn.x)-X(A.x),ddy=Yb(Bn.y)-Yb(A.y),dl=Math.hypot(ddx,ddy)||1,nx=-ddy/dl,ny=ddx/dl;if(ny>0){nx=-nx;ny=-ny}var tw=(m.type==='web'?5.2:0);s+=T(X(mx)+(m.type==='web'?nx*tw:0),Yb(my)+(m.type==='top'?-3:(m.type==='bot'?(m.mark==='Н4'?-2.5:5):ny*tw+0.8)),m.mark,{sz:2.2,a:'middle'})});
+   var ddx=X(Bn.x)-X(A.x),ddy=Yb(Bn.y)-Yb(A.y),dl=Math.hypot(ddx,ddy)||1,nx=-ddy/dl,ny=ddx/dl;if(ny>0){nx=-nx;ny=-ny}var tw=(m.type==='web'?5.2:0);s+=T(X(mx)+(m.type==='web'?nx*tw:0)+(m.mark==='Н4'?8:0),Yb(my)+(m.type==='top'?-3:(m.type==='bot'?(m.mark==='Н4'?-2.5:5):ny*tw+0.8)),m.mark,{sz:2.2,a:'middle'})});
  /* узлы-кружки */
- var half=d.N/2,nd=function(px,py,dx,dy,no,sh){return CI(px,py,3.2)+L(px+(dx>0?2.3:-2.3),py-2.3,px+dx,py+dy,0.2)+CI(px+dx,py+dy,3.2)+T(px+dx,py+dy+1.1,no,{a:'middle',sz:3})+T(px+dx+4.6,py+dy+0.8,'лист '+sh,{sz:1.9})};
+ var half=d.N/2,nd=function(px,py,dx,dy,no,sh){return CI(px,py,3.2)+(function(){var x1=px+(dx>0?2.3:-2.3),y1=py-2.3,ln=Math.hypot(px+dx-x1,py+dy-y1)||1;return L(x1,y1,px+dx-(px+dx-x1)/ln*3.2,py+dy-(py+dy-y1)/ln*3.2,0.2)})()+CI(px+dx,py+dy,3.2)+T(px+dx,py+dy+1.1,no,{a:'middle',sz:3})+T(px+dx+4.6,py+dy+0.8,'лист '+sh,{sz:1.9})};
  s+=nd(X(0),Yb(d.nodes[0].y),-8,-18,1,7)+nd(X(W/2),Yb(d.nodes[half].y),0,-20,2,7)+nd(X(d.nodes[half+1].x*0+ (half-1)*d.p),Yb(d.nodes[half-1].y)+0,0,0,'',0).replace(/.*/,'');
  var sx=X(W/2),sy=Yb(d.nodes.filter(function(n){return n.k==='B'+half})[0].y);s+=L(sx,sy-3,sx,sy+3,0.8)+CI(sx,sy+8,3.2)+T(sx,sy+9.1,'4',{a:'middle',sz:3})+T(sx,sy+14,'лист 7',{a:'middle',sz:1.9});var jn=d.nodes.filter(function(n){return n.k==='B2'})[0];s+=nd(X(jn.x),Yb(jn.y),14,9,3,7);
  /* размеры */
  var yd=Yb(d.nodes[0].y)+36;s+=dH(X(0),X(W),yd+8,String(W));
  for(i=0;i<d.N;i++)s+=dH(X(i*d.p),X((i+1)*d.p),yd,String(d.p));
  var ymid=d.nodes[half].y;s+=dV(Yb(ymid-d.hd),Yb(ymid),X(W)+14,String(d.hd));
- s+=dV(Yb(d.nodes[0].y),Yb(ymid),X(W)+24,String(Math.round(ymid-d.nodes[0].y))+' (подъём)');
+ s+=dV(Yb(d.nodes[0].y),Yb(ymid),X(W)+24,String(Math.round(ymid-d.nodes[0].y)));
  s+=T(46,36,'уклон верхнего пояса '+c.slope+'°; нижний пояс ломаный: в середине каждой панели на '+d.hd+' мм ниже верхнего. Пролёт по осям колонн (Б–А); опорный фланец — на внутренней грани колонны, пояс короче на половину высоты колонны',{sz:2.6});
  /* таблица марок: два блока */
  var hd=['Марка','Сечение','L, мм','N сж., кН','N раст., кН','Исп.','Шт.'],col=[0,14,52,70,88,108,122,132],half2=Math.ceil(d.marks.length/2);
