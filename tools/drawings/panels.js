@@ -94,8 +94,8 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
   var top=-(20+300)*k-(c.roofT||150)*k-1;
   s+='<polygon points="'+f(X-16)+','+f(Y+top+2)+' '+f(X)+','+f(Y+top-3)+' '+f(X+16)+','+f(Y+top+2)+' '+f(X+14)+','+f(Y+top+3.5)+' '+f(X)+','+f(Y+top-1.5)+' '+f(X-14)+','+f(Y+top+3.5)+'" fill="#fff" stroke="#000" stroke-width="0.5"/>';
   s+=ld(X,Y+top-2.5,X+20,Y+top-13,'Конёк, нащельник на панели','',1);
-  var ca=Math.cos(al*Math.PI/180),sa=Math.sin(al*Math.PI/180),zl=-45*1-3*k-3*k,zy=-(20+150)*k;s+=ld(X+zl*ca+zy*sa,Y-zl*sa+zy*ca,X-86,Y-52,'Прогон Z300 (2 шт.)','С390, парные',-1);
-  s+=ld(X+45,Y+8,X+52,Y+28,(c.truss?'Верхний пояс □160×160×6':'Ригель '+c.raf.name),'',1);
+  var ca=Math.cos(al*Math.PI/180),sa=Math.sin(al*Math.PI/180),zl=-45*1-3*k-3*k,zy=-(20+150)*k;s+=ld(X+zl*ca+zy*sa,Y-zl*sa+zy*ca,X-60,Y-6,'Прогон Z300 (2 шт.)','С390, парные',-1);
+  s+=ld(X+45,Y+8,X+62,Y-6,(c.truss?'Верхний пояс □160×160×6':'Ригель '+c.raf.name),'',1);
   s+=L(X,Y-60,X,Y+10,0.18,'9 1.5 1.5 1.5');
  })();
  return s}
