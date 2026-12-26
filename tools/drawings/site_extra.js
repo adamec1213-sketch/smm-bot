@@ -21,5 +21,15 @@ function buildAnnex(D){var s=D.s,p=gp(D),a=annexFl(s),P={len:s.extL,dep:s.extD,f
  var d=Object.assign({},r.d,{nm:r.d.nm*(F>1?F-1:1),ns:r.d.ns*(F>1?F-1:1),mM:r.d.mM*(F>1?F-1:1),mS:r.d.mS*(F>1?F-1:1),nbr:8*F,npl:r.d.ncol*2,col:r.col,colL:P.H*1000,colLb:r.hf*1000,mC:r.mCol,plates:r.plates,mB:r.mB,steelKg:r.kg,Hm:P.H,assumptions:r.assumptions,extraRows:F>1?[['Кровля (оценка 70 % массы этажа)','—','—','—',String(Math.round(r.roof))]]:[]});
  var c={area:P.len*P.dep,load:F<2?r.eq:P.load,qRoof:r.qRoof,steel:p.steel.replace('S','С'),title:'Пристрой',floors:F,roofQ:F<2,noSection:true,doc:'РСК-КМ-П-'+p.length+'x'+p.span,total:4,stage:'Э',eave:P.H,H:P.H,hall:s.H,dev:'',date:''},s0=RSKMezzSheets.sheet(c,d),sec=RSKAnnexSheets.section(c,r.d,r),hcol=PL.filter(function(q){return q.profile===(D.calc.raw&&D.calc.raw.column_profile)})[0]||PL.filter(function(q){return q.profile==='40Б1'})[0]||PL[0],bn=RSKXS.annex(c,r,hcol);
  return [RSKKM.frame(c,1,F>1?'Пристрой. План типового этажа':'Пристрой. План покрытия',s0.body),RSKKM.frame(c,2,'Пристрой. Разрез',sec+s0.body2.replace(/<text[^>]*>Разрез 1–1 \(по оси А[^<]*<\/text>/,'')),RSKKM.frame(c,3,'Пристрой. Узлы',bn[0]),RSKKM.frame(c,4,'Пристрой. Примыкание к ангару',bn[1])]}
-root.RSKExt3={okTruss:okTruss,buildTruss:buildTruss,okMezz:okMezz,buildMezz:buildMezz,okCrane:okCrane,buildCrane:buildCrane,okAnnex:okAnnex,buildAnnex:buildAnnex};
+
+
+function kmdFrames(c,pair,title){return [RSKKM.frame(c,1,title+'. Марки',pair[0]),RSKKM.frame(c,2,title+'. Ведомость',pair[1])]}
+function buildKMDExtra(D){var s=D.s,p=gp(D),out=[],cc=function(k,t){return {slope:p.slope,step:D.f.step,span:p.span,length:p.length,eave:p.eave,steel:p.steel.replace('S','С'),doc:'РСК-КМД-'+k+'-'+p.length+'x'+p.span,total:2,stage:'Э',dev:'',date:''}};
+ try{if(okMezz(D)){var P={area:s.mezL*(s.mezW||s.W),load:D.f.mezLoad,width:s.W,length:s.L,eave:s.H,steel:p.steel},d=RSKMezz.design(P,PL);out=out.concat(kmdFrames(cc('А'),RSKXS.kmdMezz(cc('А'),d,{title:'Антресоль',tp:12,bolt:16}),'КМД антресоли'))}}catch(e){}
+ try{if(okCrane(D)){var km=D.calc.raw&&D.calc.raw.column_profile,col=PL.filter(function(q){return q.profile===km})[0]||{h_mm:500,b_mm:300},d2=RSKCrane.design({Q:s.craneT,width:s.W,step:D.f.step,length:s.L,eave:s.H,steel:p.steel},PL);out=out.concat(kmdFrames(cc('К'),RSKXS.kmdCrane(cc('К'),d2,col),'КМД подкрановых путей'))}}catch(e){}
+ try{if(okAnnex(D)){var a=annexFl(s),P3={len:s.extL,dep:s.extD,floors:a.F,H:a.H,hall:s.H,load:annexLoad(),snow:p.snow,steel:p.steel},r=RSKAnnex.design(P3,PL),F=r.F;
+  var d3=Object.assign({},r.d,{nm:r.d.nm*(F>1?F-1:1),ns:r.d.ns*(F>1?F-1:1),mM:r.d.mM*(F>1?F-1:1),mS:r.d.mS*(F>1?F-1:1),mC:r.mCol,col:r.col,steelKg:r.kg});
+  out=out.concat(kmdFrames(cc('П'),RSKXS.kmdMezz(cc('П'),d3,{title:'Пристрой',tp:12,bolt:16,hall:true}),'КМД пристроя'))}}catch(e){}
+ return out}
+root.RSKExt3={buildKMDExtra:buildKMDExtra,okTruss:okTruss,buildTruss:buildTruss,okMezz:okMezz,buildMezz:buildMezz,okCrane:okCrane,buildCrane:buildCrane,okAnnex:okAnnex,buildAnnex:buildAnnex};
 })(typeof window!=='undefined'?window:this);
