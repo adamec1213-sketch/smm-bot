@@ -61,8 +61,8 @@ function plan(c){var g=geo(c),W=g.W,Ln=c.length*1000,k=(Ln*0.005<=300&&W*0.005<=
  /* привязки проёмов к осям */
  var pS=op.filter(function(o){return o.wall==='S'}),pN=op.filter(function(o){return o.wall==='N'});
  function chainH(arr,yline,ext){if(!arr.length)return '';var pts=[0];arr.forEach(function(o){pts.push(o.cx-o.w/2,o.cx+o.w/2)});pts.push(Ln);var r='';for(var q=0;q<pts.length-1;q++)if(pts[q+1]-pts[q]>1)r+=dh(X(pts[q]),X(pts[q+1]),yline,String(Math.round(pts[q+1]-pts[q])),ext);return r}
- function chainV(arr,xline,ext){if(!arr.length)return '';var pts=[0];arr.sort(function(p,q){return p.cx-q.cx});arr.forEach(function(o){pts.push(o.cx-o.w/2,o.cx+o.w/2)});pts.push(W);var r='';for(var q=0;q<pts.length-1;q++)if(pts[q+1]-pts[q]>1)r+=dv(Y(pts[q+1]),Y(pts[q]),xline,(pts[q+1]-pts[q]>=700?String(Math.round(pts[q+1]-pts[q])):''),ext);return r}
- s+=chainH(pS,Y(0)+38,Y(0)+30)+chainH(pN,Y(W)-26,Y(W)-18)+chainV(op.filter(function(o){return o.wall==='W'}),X(0)-48,X(0)-44)+chainV(op.filter(function(o){return o.wall==='E'}),X(Ln)+40,X(Ln)+36);
+ function chainV(arr,xline,ext){if(!arr.length)return '';var pts=[0];arr.sort(function(p,q){return p.cx-q.cx});arr.forEach(function(o){pts.push(o.cx-o.w/2,o.cx+o.w/2)});pts.push(W);var r='';for(var q=0;q<pts.length-1;q++)if(pts[q+1]-pts[q]>1)r+=dv(Y(pts[q+1]),Y(pts[q]),xline,(pts[q+1]-pts[q]>=950?String(Math.round(pts[q+1]-pts[q])):''),ext);return r}
+ s+=chainH(pS,Y(0)+38,Y(0)+30)+chainH(pN,Y(W)-26,Y(W)-18)+chainV(op.filter(function(o){return o.wall==='W'}),X(0)-36,X(0)-32)+chainV(op.filter(function(o){return o.wall==='E'}),X(Ln)+40,X(Ln)+36);
  /* стойки фахверка торцов */
  var mP=Math.max(0,Math.round((c.nPost||0)/2));for(var jP=1;jP<=mP;jP++){var vP=jP*W/(mP+1);[X(0)-1,X(Ln)-1].forEach(function(xp){s+=R(xp,Y(vP)-1,2,2,'#000',0.15)})}
  /* линия разреза 1–1 по оси 2 */
