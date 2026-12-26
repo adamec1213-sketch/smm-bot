@@ -4,7 +4,9 @@ var T=K.T,L=K.L,R=K.R,PL=K.PL,dH=K.dH,dV=K.dV,hatch=K.hatch,lead=K.lead,C=K.C,ax
 function slab(c){var z=c.kzh,s='',Lm=z.length*1000,B=z.span*1000;
  var k=(Lm*0.005<=140)?0.005:0.002,x0=45,y0=60,W=Lm*k,H=B*k;
  s+=T(x0,y0-24,'План плиты пола на отм. 0.000',{sz:4.5})+T(x0,y0-19,'Масштаб 1:'+Math.round(1/k),{sz:3});
- s+=R(x0,y0,W,H,{w:0.6});
+ var chh=(c.col&&c.col.h)||400,cbb=(c.col&&c.col.b)||200,hp=z.plinth_h>0,oT=hp?(chh/2+180):(chh/2+260),oL=hp?(cbb/2+180):(cbb/2+260),eT=oT*k,eL=oL*k;
+ s+=R(x0-eL,y0-eT,W+2*eL,H+2*eT,{w:0.6});
+ s+=T(x0+W/2,y0-eT-1.5,(hp?'внутренняя грань цоколя: ':'внутренняя грань стены: ')+Math.round(oT)+' мм от оси по длинным сторонам, '+Math.round(oL)+' мм по торцам; плита доходит до неё',{a:'middle',sz:2.2});
  /* оси колонн */
  var n=z.frames,st=Lm/(n-1);
  for(var i=0;i<n;i++){var x=x0+i*st*k;s+=axis(x,y0-6,x,y0+H+6)+C(x,y0-9,2.5,{w:0.25})+T(x,y0-8.2,String(i+1),{a:'middle',sz:2.6});}
@@ -18,7 +20,7 @@ function slab(c){var z=c.kzh,s='',Lm=z.length*1000,B=z.span*1000;
  s+=dH(x0,x0+W,y0+H+16,String(Lm),y0+H,y0+H)+dV(y0,y0+H,x0-18,String(B),x0,x0);
  s+=lead(x0+jx,y0+H*0.75,x0+jx+4,y0+H+9,'Шов (карта бетонирования), нарезка в первые сутки','');
  s+=T(x0,y0+H+24,'Усадочные швы картами ≈'+(Lm/Math.round(Lm/6000)/1000).toFixed(1)+'×'+(B/nb/1000).toFixed(1)+' м (нарезка в первые сутки); арматура А500С '+z.rebar+'; защитный слой 40 мм.',{sz:2.8});
- s+=T(x0,y0+H+29,'Колонны каркаса показаны по осям; фундаменты под колонны — лист КЖ-2.',{sz:2.8});
+ s+=T(x0,y0+H+29,'Колонны каркаса показаны по осям; фундаменты под колонны — лист КЖ-2.',{sz:2.8});s+=T(x0,y0+H+34,'Объёмы в ведомости (КЖ-6) — по расчёту калькулятора для плиты в осях; плита до внутренней грани цоколя больше ≈ на 5 % — уточняет конструктор.',{sz:2.8});
  /* разрез по слоям */
  var sx=200,sy=60,w=90,k2=0.1,layers=[['Бетон B25 F150 W6, плита t='+z.slab_mm,z.slab_mm,1],['Мембрана (гидроизоляция)',2,0],['Утеплитель XPS t='+z.xps_mm,z.xps_mm,2],['Щебень фр. 20–40 t='+z.gravel_mm,z.gravel_mm,3],['Геотекстиль',2,0],['Песок t='+z.sand_mm,z.sand_mm,4],['Грунт основания',100,5]];
  s+=T(sx,sy-24,'Разрез 3–3. Пирог пола',{sz:4.5})+T(sx,sy-19,'Масштаб 1:'+Math.round(1/k2),{sz:3});
@@ -43,14 +45,14 @@ var dH=K.dH;function footing(c){var z=c.kzh,s='',n=z.cols,Vf=z.found_m3/n,hf=0.9
  s+=axis(cx,y0-6,cx,y0+a*k+6)+axis(x0-6,cy,x0+a*k+6,cy);
  s+=dH(x0,x0+a*k,y0+a*k+10,String(a),y0+a*k)+dV(y0,y0+a*k,x0-10,String(a),x0);
  s+=lead(x0+3,y0+3,x0+a*k+14,y0-4,'Ф1, бетон В25 F150 W6','Армирование: нижняя сетка Ø12/200 в обе стороны',1);
- s+=lead(cx+a1[0]*k,cy+a1[1]*k,x0+a*k+14,cy+a1[1]*k+6,'Анкеры М'+p1.bolt+', 4 шт.','см. лист КМ-5',1);
+ s+=lead(cx+a1[0]*k,cy+a1[1]*k,x0+a*k+14,cy+a1[1]*k+6,'Анкеры М'+p1.bolt+', 4 шт., L=800','заделка в бетон '+(800-95-p1.t-30)+' мм (лист КМ-5)',1);
  /* разрез */
  var sx=200,sy=75,w=a*k,h=H*k;s+=T(sx,sy-30,'Разрез 2–2',{sz:4.5})+T(sx,sy-25,'Масштаб 1:'+Math.round(1/k),{sz:3});
  var top=sy,pl=p1.t*k,gr=30*k;
  s+=R(sx,top+pl+gr,w,h,{w:0.7})+hatch(sx,top+pl+gr,w,h,4);
  s+=R(sx+w/2-p1.x*k/2,top,p1.x*k,pl,{w:0.6})+R(sx+w/2-p1.x*k/2-3,top+pl,p1.x*k+6,gr,{w:0.3,d:'0.6 0.6'});
  s+=R(sx-100*k,top+pl+gr+h,w+200*k,100*k,{w:0.4});
- [-1,1].forEach(function(q){var x=sx+w/2+q*a1[0]*k;s+=R(x-p1.bolt*k/2,top-4,p1.bolt*k,4+pl+gr+800*k-10,{w:0.35})});
+ [-1,1].forEach(function(q){var x=sx+w/2+q*a1[0]*k;s+=R(x-p1.bolt*k/2,top-9.5,p1.bolt*k,800*k,{w:0.35})});
  s+=L(sx+50*k,top+pl+gr+h-50*k,sx+w-50*k,top+pl+gr+h-50*k,{w:0.5})+L(sx+50*k,top+pl+gr+h-62*k,sx+w-50*k,top+pl+gr+h-62*k,{w:0.5});
  s+=axis(sx+w/2,top-8,sx+w/2,top+pl+gr+h+16);
  s+=lvl(sx-6,top+pl+gr,'',-1)+T(sx-30,top+pl+gr-1.2,'−0,'+Math.round(200+p1.t+30),{sz:2.4});
