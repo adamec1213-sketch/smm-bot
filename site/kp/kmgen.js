@@ -4,7 +4,7 @@ var PL=[{"profile":"20Б1","h_mm":200.0,"b_mm":100.0,"tw_mm":5.5,"tf_mm":8.0,"A_
 (function(root){'use strict';
 var K='#000',f=function(x){return (+x).toFixed(2)};
 function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
-function T(x,y,s,o){o=o||{};return '<text x="'+f(x)+'" y="'+f(y)+'" font-size="'+(o.sz||3)+'" text-anchor="'+(o.a||'start')+'"'+(o.rot?' transform="rotate('+o.rot+' '+f(x)+' '+f(y)+')"':'')+'>'+esc(s)+'</text>'}
+function T(x,y,s,o){o=o||{};return '<text x="'+f(x)+'" y="'+f(y)+'" font-size="'+(o.sz||3)+'" text-anchor="'+(o.a||'start')+'" stroke="#fff" stroke-width="'+f(Math.max(0.5,(o.sz||3)*0.28))+'" paint-order="stroke" stroke-linejoin="round"'+(o.rot?' transform="rotate('+o.rot+' '+f(x)+' '+f(y)+')"':'')+'>'+esc(s)+'</text>'}
 function L(a,b,c,d,o){o=o||{};return '<line x1="'+f(a)+'" y1="'+f(b)+'" x2="'+f(c)+'" y2="'+f(d)+'" stroke="'+K+'" stroke-width="'+(o.w||0.25)+'"'+(o.d?' stroke-dasharray="'+o.d+'"':'')+'/>'}
 function R(x,y,w,h,o){o=o||{};return '<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(h)+'" fill="'+(o.fill||'none')+'" stroke="'+K+'" stroke-width="'+(o.w||0.25)+'"'+(o.d?' stroke-dasharray="'+o.d+'"':'')+'/>'}
 function C(x,y,r,o){o=o||{};return '<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r)+'" fill="'+(o.fill||'none')+'" stroke="'+K+'" stroke-width="'+(o.w||0.25)+'"/>'}
@@ -828,7 +828,7 @@ function slab(c){var z=c.kzh,s='',Lm=z.length*1000,B=z.span*1000;
  s+=T(x0,y0-24,'План плиты пола на отм. 0.000',{sz:4.5})+T(x0,y0-19,'Масштаб 1:'+Math.round(1/k),{sz:3});
  var chh=(c.col&&c.col.h)||400,cbb=(c.col&&c.col.b)||200,hp=z.plinth_h>0,wt=(c.wallT||120),oT=chh/2+260+wt,oL=cbb/2+260+wt,eT=oT*k,eL=oL*k;
  s+=R(x0-eL,y0-eT,W+2*eL,H+2*eT,{w:0.6});
- s+=T(x0+W/2,y0+H+eT+11,'наружная грань стены: '+Math.round(oT)+' мм от оси по длинным сторонам, '+Math.round(oL)+' мм по торцам; плита доходит до наружной грани стены',{a:'middle',sz:2.2});
+ s+=T(x0+W/2,y0+H+eT+18.5,'наружная грань стены: '+Math.round(oT)+' мм от оси по длинным сторонам, '+Math.round(oL)+' мм по торцам; плита доходит до наружной грани стены',{a:'middle',sz:2.2});
  /* оси колонн */
  var n=z.frames,st=Lm/(n-1);
  for(var i=0;i<n;i++){var x=x0+i*st*k;s+=axis(x,y0-6,x,y0+H+6)+C(x,y0-9,2.5,{w:0.25})+T(x,y0-8.2,String(i+1),{a:'middle',sz:2.6});}
