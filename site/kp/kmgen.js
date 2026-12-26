@@ -1981,7 +1981,7 @@ function railFix(ox,oy,bm,o){var s='',h=bm.h_mm*K,b=bm.b_mm*K,tf=bm.tf_mm*K,top=
  [-1,1].forEach(function(sg){var xe=ox+sg*6,xl=xe+sg*(-1.5);s+=R(sg<0?xe-6.5:xe,top-1.8,6.5,1.8,0.4,'#ccc')+R(sg<0?xe-6.5:xe-1.5,top-3,8,1.2,0.4,'#bbb')+L(xe+sg*3.5,top-4,xe+sg*3.5,top+tf+2.5,0.5)});
  s+=dH(ox-6,ox+6,top-17,'120',top-12)+dV(top-12,top,ox+b/2+8,'120',ox+6)+dV(top,oy+h/2,ox+b/2+16,String(bm.h_mm),ox+b/2)+dH(ox-b/2,ox+b/2,oy+h/2+8,String(bm.b_mm),oy+h/2);
  s+=ld(ox,top-10,ox+14,top-26,'Рельс КР70 (ГОСТ 4121-96)','упругая прокладка под подошвой',1);
- s+=ld(ox-9.5,top-3,ox-34,top-22,'Прижим: пластина t12 + болт М20 в приваренной планке','шаг 750 мм по длине рельса',-1);
+ s+=ld(ox-9.5,top-3,ox-34,top-22,'Прижим рельса: пластина t12 + болт М20','через планку на полке, шаг 750 мм',-1);
  s+=ld(ox,oy,ox+30,oy+10,'Подкрановая балка '+bm.profile,'ребра жёсткости t10 — по расчёту',1);
  return s}
 /* кран: монтажный стык подкрановой балки на накладках (вид сбоку, 1:10) */
@@ -1996,14 +1996,14 @@ function craneSplice(ox,oy,bm){var s='',h=bm.h_mm*K,tf=bm.tf_mm*K,Lh=70,pl=34,tw
  return s}
 /* кран: опирание балки на консоль колонны (поперечный разрез, 1:10) */
 function craneSeat(ox,oy,col,bm,o){var s='',hc=col.h_mm*K,h=bm.h_mm*K,b=bm.b_mm*K,tf=bm.tf_mm*K,cx=ox,ce=cx+hc/2,axd=750-col.h_mm/2,bx=ce+axd*K,cy=oy+8,pl=axd+bm.b_mm/2+40;
- s+=R(cx-hc/2,oy-50,hc,100,0.4,'#f4f4f4')+R(cx-hc/2,oy-50,col.tf_mm*K,100,0.5,'#ddd')+R(cx+hc/2-col.tf_mm*K,oy-50,col.tf_mm*K,100,0.5,'#ddd');
+ s+=R(cx-hc/2,oy-40,hc,80,0.4,'#f4f4f4')+R(cx-hc/2,oy-40,col.tf_mm*K,80,0.5,'#ddd')+R(cx+hc/2-col.tf_mm*K,oy-40,col.tf_mm*K,80,0.5,'#ddd');
  s+=R(ce,cy,pl*K,2,0.6,'#bbb')+'<polygon points="'+f(ce)+','+f(cy+2)+' '+f(ce+pl*K*0.8)+','+f(cy+2)+' '+f(ce)+','+f(cy+34)+'" fill="#fff" stroke="#000" stroke-width="0.5"/>';
- s+=iEnd(bx,cy-h/2,bm)+R(bx-6,cy-h-12,12,1.8,0.5)+R(bx-1.5,cy-h-10.2,3,6.5,0.4)+R(bx-3.5,cy-h-3.7,7,3.7,0.5);
+ s+=iEnd(bx,cy-h/2,bm)+R(bx-6,cy-h-1.8,12,1.8,0.5)+R(bx-1.5,cy-h-8.3,3,6.5,0.4)+R(bx-3.5,cy-h-12,7,3.7,0.5);
  s+=R(bx-7,cy-h/2-h/2,0,0,0);
  [-1,1].forEach(function(sg){var x=bx+sg*(b/2-8);s+=L(x,cy-tf-2,x,cy+4,0.5)+R(x-1.3,cy+2,2.6,1.2,0.3,'#ddd')});
- s+=L(bx,cy-h-14,bx,cy+36,0.12,'8 2 1 2');
- s+=dH(cx,bx,cy+44,'750 (ось колонны — ось рельса)',cy+34)+dH(ce,bx,cy+38,String(Math.round(axd)),cy+2)+dV(cy,cy+34,ce+pl*K*0.8+6,'340',ce+pl*K*0.8)+dV(cy-h,cy,bx+b/2+8,String(bm.h_mm),bx+b/2)+dH(ce,ce+pl*K,cy-h-18,String(Math.round(pl)),cy-1);
- s+=ld(ce+10,cy+1,ce+pl*K+8,cy-h-26,'Плита консоли t20 С345, '+Math.round(pl)+'×'+Math.round(bm.b_mm+60),'шов Kf8 к колонне; ребро t12 (С255)',1);
+ s+=L(bx,cy-h-14,bx,cy+36,0.12,'8 2 1 2')+T(bx+3,cy-h-15,'ось рельса',{sz:2.2});
+ s+=dH(cx,bx,cy+46,'750 (ось колонны — ось рельса)',cy+34)+dH(ce,bx,cy+38,String(Math.round(axd)),cy+2)+dV(cy,cy+34,ce+pl*K*0.8+6,'340',ce+pl*K*0.8)+dV(cy-h,cy,bx+b/2+8,String(bm.h_mm),bx+b/2)+dH(ce,ce+pl*K,cy-h-18,String(Math.round(pl)),cy-1);
+ s+=ld(ce+10,cy+1.5,ce+pl*K+8,cy-h-26,'Плита консоли t20 С345, '+Math.round(pl)+'×'+Math.round(bm.b_mm+60),'шов Kf8 к колонне; ребро t12 (С255)',1);
  s+=ld(bx+b/2-8,cy+2,bx+b/2+14,cy+24,'Болты М20 — 2 шт. в овальных отв. ⌀22×30','(зазор на температуру), гайка и контргайка',1);
  s+=ld(bx+b/2,cy-h/2,bx+b/2+22,cy-h/2-6,'Балка '+bm.profile,'с рельсом КР70 (сечение)',1);
  return s}
@@ -2025,9 +2025,9 @@ function mezz(c,d){var col=d.col.s,b1=d.main.s,b2=d.sec.s,s=head('Узлы ан�
  s+=foot('Усилия в узлах — по расчёту конструктора («Расчёты узлов», отдельно от чертежа). Пластины и болты приняты по конструктивным требованиям.');
  return s}
 function crane(c,d,col){var bm=d.beam.s,s=head('Узлы подкрановых путей','Подкрановая балка '+bm.profile+', рельс КР70. Масштаб 1:10.');
- s+=hd(32,40,1,'Узел 1. Рельс КР70 на балке (поперечный разрез)')+X.railFix(105,105,bm);
+ s+=hd(32,40,1,'Узел 1. Рельс КР70 на балке (поперечный разрез)')+X.railFix(130,105,bm);
  s+=hd(200,40,2,'Узел 2. Монтажный стык балки (вид сбоку)')+X.craneSplice(300,100,bm);
- s+=hd(32,163,3,'Узел 3. Опирание балки на консоль колонны')+X.craneSeat(70,200,col,bm);
+ s+=hd(32,163,3,'Узел 3. Опирание балки на консоль колонны (прижимы рельса — см. узел 1)')+X.craneSeat(75,214,col,bm);
  s+=para(200,170,'Стык балки — в зоне малых моментов, вне середины пролёта. Накладки и болты — по расчёту конструктора на М и Q в сечении стыка; стенку накладками перекрывают с обеих сторон. Рельс крепят пластинами с овальными отверстиями в плане (допуск ±5 мм по оси). Упор тупиковый — по паспорту крана.',70,2.4);
  s+=foot('Нагрузка на колонны и фундаменты от крана — отдельный расчёт (в калькуляторе упрощена: см. лист «Подкрановые пути»).');
  return s}
@@ -2048,11 +2048,11 @@ function f2(v){return (+v).toFixed(2)}
 function truss(c,d){var K=0.1,sT=d.topS,sB=d.botS,web=d.marks.filter(function(m){return m.grp==='Р'}).sort(function(a,b){return b.prof.b-a.prof.b})[0].prof,al=c.slope*Math.PI/180,s=head('Ферма Ф1. Узлы','Пояса: верхний '+sT.name+', нижний '+sB.name+'; раскосы до '+web.name+'. Масштаб 1:10. Оси стержней сходятся в узле (центровка).');
  var T=X.T,L=X.L,R=X.R,C=X.C,f=function(x){return (+x).toFixed(2)},bt=sT.b*K,tt=sT.t*K,bb=sB.b*K,tb=sB.t*K,bw=web.b*K,tw=web.t*K,ang=50*Math.PI/180;
   /* 1: опорный */
- var ox=80,oy=105,Hp=sT.b+80,cx=ox-14,pm=d.members.filter(function(m){return m.mark==='Р1'})[0],angw=ang;
+ var ox=80,oy=105,Hp=sT.b+100,cx=ox-14,pm=d.members.filter(function(m){return m.mark==='Р1'})[0],angw=ang;
  if(pm){var na=d.nodes[pm.a],nb=d.nodes[pm.b];angw=Math.abs(Math.atan2(nb.y-na.y,nb.x-na.x));if(angw<0.5||angw>1.3)angw=ang}
  s+=hd(32,40,1,'Узел 1. Опорный (вид сбоку)')+R(cx-22,oy-44,22,92,0.4,'#f4f4f4')+R(cx-22,oy-44,2,92,0.5,'#ddd')+R(cx-2,oy-44,2,92,0.5,'#ddd');
  var dx0=cx+3.5+30,dy0=oy+bt/2+2;
- s+=tubeP(dx0-Math.cos(angw)*0,dy0-3,dx0+Math.cos(angw)*40,dy0-3+Math.sin(angw)*40,bw,tw);
+ s+=tubeP(dx0-Math.cos(angw)*14,dy0-3-Math.sin(angw)*14,dx0+Math.cos(angw)*40,dy0-3+Math.sin(angw)*40,bw,tw);
  s+=tubeP(cx+3.5,oy,cx+68,oy,bt,tt)+R(cx,oy-Hp*K/2,3.5,Hp*K,0.6,'#bbb')+R(cx,oy+Hp*K/2+0.5,16,2,0.5,'#bbb')+'<polygon points="'+f2(cx)+','+f2(oy+Hp*K/2+2.5)+' '+f2(cx+12)+','+f2(oy+Hp*K/2+2.5)+' '+f2(cx)+','+f2(oy+Hp*K/2+14)+'" fill="#fff" stroke="#000" stroke-width="0.5"/>';
  [-1,1].forEach(function(sg){var y=oy+sg*(sT.b/2+22)*K;s+=X.bolt(cx-3,y,cx+6,y)});
  s+=X.dV(oy-Hp*K/2,oy+Hp*K/2,cx+14,String(Hp),cx+3.5)+X.dV(oy-(sT.b/2+22)*K,oy+(sT.b/2+22)*K,cx+22,String(sT.b+44),cx+6)+X.T(cx+5,oy-Hp*K/2-2,'t20',{sz:2.4})+X.dV(oy-bt/2,oy+bt/2,cx+78,String(sT.b),cx+68);
@@ -2060,20 +2060,20 @@ function truss(c,d){var K=0.1,sT=d.topS,sB=d.botS,web=d.marks.filter(function(m)
  /* 2: коньковый */
  var qx=275,qy=100,len=62;
  s+=hd(212,40,2,'Узел 2. Коньковый (монтажный стык)')+tubeP(qx-Math.cos(al)*len,qy+Math.sin(al)*len,qx,qy,bt,tt)+tubeP(qx,qy,qx+Math.cos(al)*len,qy+Math.sin(al)*len,bt,tt);
- var hp=Hp*K/2;s+=R(qx-3.5,qy-hp-1,3.5,2*hp+2,0.6,'#bbb')+R(qx,qy-hp-1,3.5,2*hp+2,0.6,'#bbb');
+ var hp=Hp*K/2;s+=R(qx-3.5,qy-hp,3.5,2*hp,0.6,'#bbb')+R(qx,qy-hp,3.5,2*hp,0.6,'#bbb');
  [-1,0,1].forEach(function(r){var y=qy+r*(sT.b/2+22)*K;s+=X.bolt(qx-6,y,qx+6,y)});
- s+=X.dV(qy-hp-1,qy+hp+1,qx+14,String(Hp),qx+3.5)+X.T(qx+5,qy-hp-3,'2×t20',{sz:2.4});
+ s+=X.dV(qy-hp,qy+hp,qx+14,String(Hp),qx+3.5)+X.T(qx+5,qy-hp-3,'2×t20',{sz:2.4});
  s+=X.ld(qx+3.5,qy-hp,qx+28,qy-hp-16,'Фланцы t20 С345 ×2, '+Hp+'×'+Hp,'болты М20 кл. 8.8 — 6 шт.; шов Kf8',1)+X.ld(qx+30,qy+14,qx+42,qy+42,'Верхний пояс '+sT.name,'уклон '+c.slope+'°',1);
  /* 3: нижний пояс и раскосы: оси раскосов сходятся на оси пояса */
  var rx=80,ry=218,sn=Math.sin(angw),tn=Math.tan(angw),gc=Math.round(sB.b/tn-web.b/sn),g=Math.max(gc,20),xt=g/2+web.b/(2*sn),xc=Math.round(xt-sB.b/2/tn);
  var dl=36,tx=function(sg){return rx+sg*xt*K};
- [-1,1].forEach(function(sg){s+=tubeP(tx(sg),ry-bb/2+2,tx(sg)+sg*Math.cos(angw)*dl,ry-bb/2+2-Math.sin(angw)*dl,bw,tw)});
- s+=hd(32,163,3,'Узел 3. Нижний пояс и раскосы')+tubeP(rx-52,ry,rx+52,ry,bb,tb);
+ [-1,1].forEach(function(sg){s+=tubeP(tx(sg)-sg*Math.cos(angw)*14,ry-bb/2+2+Math.sin(angw)*14,tx(sg)+sg*Math.cos(angw)*dl,ry-bb/2+2-Math.sin(angw)*dl,bw,tw)});
+ s+='<rect x="'+f2(rx-52)+'" y="'+f2(ry+bb/2)+'" width="104" height="16" fill="#fff"/>'+hd(32,163,3,'Узел 3. Нижний пояс и раскосы')+tubeP(rx-52,ry,rx+52,ry,bb,tb);
  s+=X.L(rx,ry-24,rx,ry+18,0.12,'4 1')+X.dH(tx(-1),tx(1),ry-bb/2-3,String(Math.round(2*xt)),ry-bb/2)+X.dV(ry-bb/2,ry+bb/2,rx+60,String(sB.b),rx+52);
  s+=X.ld(rx+14,ry-bb/2-14,rx+34,ry-bb/2-34,'Раскосы '+web.name+', угол ≈'+Math.round(angw*180/Math.PI)+'° к поясу','между торцами по грани пояса '+g+' мм; шов по контуру Kf4',1)+X.ld(rx-30,ry+1,rx-46,ry+bb/2+8,'Нижний пояс '+sB.name,'',1);
  s+=X.T(rx-52,ry+bb/2+16,'Оси раскосов пересекаются в '+Math.abs(xc)+' мм от оси узла'+(xc>0?' (внутри)':'')+' — допущение (СП 16, п. 15), проверяет конструктор.',{sz:2.2});
  /* 4: стык нижнего пояса */
- var sx=275,sy=218,Hs=sB.b+80;
+ var sx=275,sy=218,Hs=sB.b+100;
  s+=hd(212,163,4,'Узел 4. Монтажный стык нижнего пояса')+tubeP(sx-60,sy,sx-3.5,sy,bb,tb)+tubeP(sx+3.5,sy,sx+60,sy,bb,tb)+R(sx-3.5,sy-Hs*K/2,3.5,Hs*K,0.6,'#bbb')+R(sx,sy-Hs*K/2,3.5,Hs*K,0.6,'#bbb');
  [-1,1].forEach(function(sg){s+=X.bolt(sx-6,sy+sg*(sB.b/2+22)*K,sx+6,sy+sg*(sB.b/2+22)*K)});
  s+=X.dV(sy-Hs*K/2,sy+Hs*K/2,sx+14,String(Hs),sx+3.5)+X.dV(sy-(sB.b/2+22)*K,sy+(sB.b/2+22)*K,sx+22,String(sB.b+44),sx+6)+X.T(sx+5,sy-Hs*K/2-2,'2×t20',{sz:2.4})+X.dV(sy-bb/2,sy+bb/2,sx-68,String(sB.b),sx-60);
