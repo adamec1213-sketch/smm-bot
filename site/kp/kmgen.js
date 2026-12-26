@@ -665,7 +665,7 @@ function bracingH(c){TM=!!c.truss;TH=c.raf.h;TB=c.raf.b;var s='',h=c.col.h,b=c.c
   o+=c.truss?boxSec(X,top+rh*k1/2,rh,rb,6,k1):(R(X-rb*k1/2,top,rb*k1,rtf*k1,{w:0.5,fill:'#fff'})+R(X-rb*k1/2,top+rh*k1-rtf*k1,rb*k1,rtf*k1,{w:0.5,fill:'#fff'})+R(X-rtw*k1/2,uf,rtw*k1,(rh-2*rtf)*k1,{w:0.5,fill:'#fff'}));
   g=g||300;o+=R(sx,yg-0.5,g*k1,1,{w:0.5,fill:'#bbb'});
   o+=R(sx+g*k1,yg-ph*k1/2,1.6,ph*k1,{w:0.5,fill:'#ccc'})+R(sx+g*k1+1.6,yg-ph*k1/2,1.6,ph*k1,{w:0.5,fill:'#bbb'});
-  o+=R(sx+g*k1+3.2,yg-tw_*k1/2,tubeLen*k1,tw_*k1,{w:0.5,fill:'#fff'})+L(sx,yg,sx+g*k1+3.2+tubeLen*k1+4,yg,{w:0.12,d:'8 2 1 2'});
+  o+=R(sx+g*k1+3.2,yg-tw_*k1/2,tubeLen*k1,tw_*k1,{w:0.5,fill:'#fff'})+L(sx,yg,sx+g*k1+7,yg,{w:0.12,d:'8 2 1 2'})+L(sx+g*k1+17,yg,sx+g*k1+3.2+tubeLen*k1+4,yg,{w:0.12,d:'8 2 1 2'});
   [-1,1].forEach(function(sg){var yy=yg+sg*e*k1;o+=L(sx+g*k1-4,yy,sx+g*k1+6.4,yy,{w:0.5})+R(sx+g*k1-5.5,yy-1.5,1.5,3,{w:0.3,fill:'#999'})+R(sx+g*k1+6.4,yy-1.5,1.5,3,{w:0.3,fill:'#999'})});
   o+=dV(uf,yg,X-rb*k1/2-8,String(gl),X-rb*k1/2-2)+dV(yg-e*k1,yg+e*k1,sx+g*k1+12,String(2*e),sx+g*k1+8)+dH(sx,sx+g*k1,yg+ph*k1/2+7,String(g),yg+ph*k1/2);
   o+=lead(sx+g*k1/2,yg-0.5,sx+g*k1/2-3,top-5,'Косынка t10 С345','Kf6 с двух сторон',-1);
@@ -2170,7 +2170,7 @@ var PROF={"20Б1":[200.0,100.0,5.5,8.0,21.3],"20Б2":[203.0,101.0,6.5,9.5,25.3],
 var prof={};Object.keys(PROF).forEach(function(k){var p=PROF[k];prof[k]={name:k,h:p[0],b:p[1],tw:p[2],tf:p[3],m:p[4]}});
 function ok(D){try{var s=D.s,f=D.f,r=D.calc&&D.calc.raw,g=D.geo;if(!r||!r.kmd||!s||!f)return false;if((f.roof||'gable')!=='gable')return false;
  if(Math.ceil(s.W/(f.cross||12)-1e-9)>1)return false;var km=r.kmd;if(!km.columns||!km.columns.length||!km.rafters||!km.rafters.length||!km.end_posts||!km.end_posts.length)return false;
- return !!(prof[km.columns[0].profile]&&(prof[km.rafters[0].profile]||(s.truss==='reshetchatye'&&root.RSK_TRUSS_FULL===true))&&prof[km.end_posts[0].profile])}catch(e){return false}}
+ return !!(prof[km.columns[0].profile]&&(prof[km.rafters[0].profile]||(s.truss==='reshetchatye'&&root.RSK_TRUSS_FULL!==false))&&prof[km.end_posts[0].profile])}catch(e){return false}}
 function buildCtx(params,r){
  const km=r.kmd;
 const TRF=!prof[km.rafters[0].profile],col=prof[km.columns[0].profile],raf=prof[km.rafters[0].profile]||{name:'ферма Ф1',h:160,b:160,tw:6,tf:6,m:24},post=prof[km.end_posts[0].profile];

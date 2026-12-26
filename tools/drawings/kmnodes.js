@@ -104,7 +104,7 @@ function bracingH(c){TM=!!c.truss;TH=c.raf.h;TB=c.raf.b;var s='',h=c.col.h,b=c.c
   o+=c.truss?boxSec(X,top+rh*k1/2,rh,rb,6,k1):(R(X-rb*k1/2,top,rb*k1,rtf*k1,{w:0.5,fill:'#fff'})+R(X-rb*k1/2,top+rh*k1-rtf*k1,rb*k1,rtf*k1,{w:0.5,fill:'#fff'})+R(X-rtw*k1/2,uf,rtw*k1,(rh-2*rtf)*k1,{w:0.5,fill:'#fff'}));
   g=g||300;o+=R(sx,yg-0.5,g*k1,1,{w:0.5,fill:'#bbb'});
   o+=R(sx+g*k1,yg-ph*k1/2,1.6,ph*k1,{w:0.5,fill:'#ccc'})+R(sx+g*k1+1.6,yg-ph*k1/2,1.6,ph*k1,{w:0.5,fill:'#bbb'});
-  o+=R(sx+g*k1+3.2,yg-tw_*k1/2,tubeLen*k1,tw_*k1,{w:0.5,fill:'#fff'})+L(sx,yg,sx+g*k1+3.2+tubeLen*k1+4,yg,{w:0.12,d:'8 2 1 2'});
+  o+=R(sx+g*k1+3.2,yg-tw_*k1/2,tubeLen*k1,tw_*k1,{w:0.5,fill:'#fff'})+L(sx,yg,sx+g*k1+7,yg,{w:0.12,d:'8 2 1 2'})+L(sx+g*k1+17,yg,sx+g*k1+3.2+tubeLen*k1+4,yg,{w:0.12,d:'8 2 1 2'});
   [-1,1].forEach(function(sg){var yy=yg+sg*e*k1;o+=L(sx+g*k1-4,yy,sx+g*k1+6.4,yy,{w:0.5})+R(sx+g*k1-5.5,yy-1.5,1.5,3,{w:0.3,fill:'#999'})+R(sx+g*k1+6.4,yy-1.5,1.5,3,{w:0.3,fill:'#999'})});
   o+=dV(uf,yg,X-rb*k1/2-8,String(gl),X-rb*k1/2-2)+dV(yg-e*k1,yg+e*k1,sx+g*k1+12,String(2*e),sx+g*k1+8)+dH(sx,sx+g*k1,yg+ph*k1/2+7,String(g),yg+ph*k1/2);
   o+=lead(sx+g*k1/2,yg-0.5,sx+g*k1/2-3,top-5,'Косынка t10 С345','Kf6 с двух сторон',-1);
