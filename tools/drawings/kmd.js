@@ -224,7 +224,7 @@ function wrapT(x,y,t,n,sz){var w=t.split(' '),l='',o=[];w.forEach(function(q){if
 function sheet4(c){var m=others(c).filter(function(a){return !/^(СТ|Пр|Рс)/.test(a.mark)}),s='';
  s+=T(25,24,'Отправочные марки Б1, ГС1, РС1, ВС1 (краевые балки и связи)',{sz:4.2});
  s+=T(25,30,'Длины резки трубы — по осям КМ за вычетом узлов (пластины t16 приварены на торцах, Kf4 по периметру трубы t4). Поперечные размеры на виде условно увеличены.',{sz:2.8});
- var st=c.step*1000,eaveM=c.eave*1000,bd=Math.hypot(st,eaveM-1500),gsl=Math.hypot(st,(c.span*1000/2)/Math.cos(c.slope*Math.PI/180)-1400),PM=7.85e-6*240*140*16;
+ var st=c.step*1000,eaveM=c.eave*1000,bd=Math.hypot(st,eaveM-1900),gsl=Math.hypot(st,(c.span*1000/2)/Math.cos(c.slope*Math.PI/180)-1400),PM=7.85e-6*240*140*16;
  /* a: ось раскоса от точки пересечения осей до торца трубы (384 — узел на колонне/ригеле); 152 — до торца трубы у пересечения */
  var info={ВС1а:{cut:Math.round(bd-2*392),pl:2,pz:'пластина t16 240×140 ×2 (торцы); 4 пластины t16 240×140 для половин приварены к раскосу в месте пересечения (КМ-14, узел 3)',t:100,pt:2+4},
   ВС1б:{cut:Math.round(bd/2-392-152),pl:2,pz:'пластина t16 240×140 ×2 (торцы)',t:100,pt:2},
@@ -243,8 +243,8 @@ function sheet4(c){var m=others(c).filter(function(a){return !/^(СТ|Пр|Рс)
    s+=T(ex-12,y-3,'Вид на торец (1:10)',{sz:2.4})+R(ex-pwv/2,ey-phv/2,pwv,phv,'#ddd',0.5)+R(ex-f.t/20,ey-f.t/20,f.t/10,f.t/10,'#fff',0.4)+C(ex-9,ey,1.1,{w:0.3})+C(ex+9,ey,1.1,{w:0.3})+dh(ex-pwv/2,ex+pwv/2,ey+phv/2+6,'240',ey+phv/2)+dv(ey-phv/2,ey+phv/2,ex+pwv/2+6,'140',ex+pwv/2)+dh(ex-9,ex+9,ey-phv/2-4,'180',ey-phv/2);
    s+=wrapT(X0,y+44,'Поз. 1: труба '+f.t+'×'+f.t+'×4, L='+num(Lc)+', '+kg(tm)+' кг; поз. 2: '+f.pz+'. Отв. ⌀18 (М16), края 30 мм. Масса марки ≈ '+kg(tm+pm)+' кг. '+a.note,125,2.3)
   }else{
-   var Lc2=a.len,k2=Math.min(0.0085,100/Lc2),x2=X0+12,yb2=y+12;
-   s+=R(x2,yb2,Lc2*k2,9,'#fff',0.5)+R(x2,yb2+1.4,Lc2*k2,0.9,'#eee',0.2)+R(x2-1.2,yb2-1,1.2,11,'#bbb',0.4)+R(x2+Lc2*k2,yb2-1,1.2,11,'#bbb',0.4)+dh(x2,x2+Lc2*k2,yb2+17,'L='+num(Lc2),yb2+9);
+   var Lc2=a.len-c.col.b-20,k2=Math.min(0.0085,100/Lc2),x2=X0+12,yb2=y+12;
+   s+=R(x2,yb2,Lc2*k2,9,'#fff',0.5)+R(x2,yb2+1.4,Lc2*k2,0.9,'#eee',0.2)+R(x2-1.2,yb2-1,1.2,11,'#bbb',0.4)+R(x2+Lc2*k2,yb2-1,1.2,11,'#bbb',0.4)+dh(x2,x2+Lc2*k2,yb2+17,'L резки '+num(Lc2)+' (между полками колонн)',yb2+9);
    [-1,1].forEach(function(sg){var xx=sg<0?x2+6:x2+Lc2*k2-6;s+=C(xx,yb2+4.5,1,{w:0.3})});
    s+=wrapT(X0,y+44,'Профиль '+a.prof+'. На каждом конце — 2 уголка L75×6 (по обеим сторонам стенки), по 2 болта М16, отв. ⌀18; привязка отверстий — по КМ-3. Масса марки ≈ '+kg(a.mass)+' кг. '+a.note,125,2.3)}
  });
