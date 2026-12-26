@@ -41,11 +41,11 @@ function truss(c,d){var K=0.1,sT=d.topS,sB=d.botS,web=d.marks.filter(function(m)
  if(pm){var na=d.nodes[pm.a],nb=d.nodes[pm.b];angw=Math.abs(Math.atan2(nb.y-na.y,nb.x-na.x));if(angw<0.5||angw>1.3)angw=ang}
  s+=hd(32,40,1,'Узел 1. Опорный (вид сбоку)')+R(cx-22,oy-44,22,92,0.4,'#f4f4f4')+R(cx-22,oy-44,2,92,0.5,'#ddd')+R(cx-2,oy-44,2,92,0.5,'#ddd');
  var dx0=cx+3.5+30,dy0=oy+bt/2+2;
- s+=tubeP(dx0-Math.cos(angw)*14,dy0-3-Math.sin(angw)*14,dx0+Math.cos(angw)*40,dy0-3+Math.sin(angw)*40,bw,tw);
+ var p1=(d.marks.filter(function(q){return q.mark==='Р1'})[0]||{prof:web}).prof;s+=tubeP(dx0-Math.cos(angw)*14,dy0-3-Math.sin(angw)*14,dx0+Math.cos(angw)*40,dy0-3+Math.sin(angw)*40,p1.b*K,p1.t*K);
  s+=tubeP(cx+3.5,oy,cx+68,oy,bt,tt)+R(cx,oy-Hp*K/2,3.5,Hp*K,0.6,'#bbb')+R(cx,oy+Hp*K/2+0.5,16,2,0.5,'#bbb')+'<polygon points="'+f2(cx)+','+f2(oy+Hp*K/2+2.5)+' '+f2(cx+12)+','+f2(oy+Hp*K/2+2.5)+' '+f2(cx)+','+f2(oy+Hp*K/2+14)+'" fill="#fff" stroke="#000" stroke-width="0.5"/>';
  [-1,1].forEach(function(sg){var y=oy+sg*(sT.b/2+22)*K;s+=X.bolt(cx-3,y,cx+6,y)});
  s+=X.dV(oy-Hp*K/2,oy+Hp*K/2,cx+14,String(Hp),cx+3.5)+X.dV(oy-(sT.b/2+22)*K,oy+(sT.b/2+22)*K,cx+22,String(sT.b+44),cx+6)+X.T(cx+5,oy-Hp*K/2-2,'t20',{sz:2.4})+X.dV(oy-bt/2,oy+bt/2,cx+78,String(sT.b),cx+68);
- s+=X.ld(cx+1.7,oy-Hp*K/2+2,cx+82,oy-48,'Фланец t20 С345, '+Hp+'×'+Hp,'шов по контуру Kf8, к трубе — полный провар',1)+X.ld(cx+2,oy-(sT.b/2+22)*K,cx+82,oy-36,'Болты М20 кл. 10.9 — 4 шт.','2 в ряду, отв. ⌀22',1)+X.ld(cx+40,oy-bt/2+0.5,cx+82,oy-24,'Верхний пояс '+sT.name,'',1)+X.ld(dx0+Math.cos(angw)*20,dy0+Math.sin(angw)*20,cx+82,oy+30,'Раскос '+web.name,'торец срезан по грани пояса, шов Kf4',1)+X.ld(cx+8,oy+Hp*K/2+3.4,cx+82,oy+44,'Столик t20 + ребро t12','шов Kf8 к колонне',1);
+ s+=X.ld(cx+1.7,oy-Hp*K/2+2,cx+82,oy-48,'Фланец t20 С355, '+Hp+'×'+Hp,'шов по контуру Kf8, к трубе — полный провар',1)+X.ld(cx+2,oy-(sT.b/2+22)*K,cx+82,oy-36,'Болты М20 кл. 10.9 — 4 шт.','2 в ряду, отв. ⌀22',1)+X.ld(cx+40,oy-bt/2+0.5,cx+82,oy-24,'Верхний пояс '+sT.name,'',1)+X.ld(dx0+Math.cos(angw)*20,dy0+Math.sin(angw)*20,cx+82,oy+30,'Раскос '+web.name,'торец срезан по грани пояса, шов Kf4',1)+X.ld(cx+8,oy+Hp*K/2+3.4,cx+82,oy+44,'Столик t20 + ребро t12','шов Kf8 к колонне',1);
  /* 2: коньковый */
  var qx=275,qy=100,len=62;
  var t4=0;d.nodes.forEach(function(n,q){if(n.k==='T'+(d.N/2))t4=q});
@@ -54,17 +54,17 @@ function truss(c,d){var K=0.1,sT=d.topS,sB=d.botS,web=d.marks.filter(function(m)
  s+=hd(212,40,2,'Узел 2. Коньковый (монтажный стык)')+tubeP(qx-Math.cos(al)*len,qy+Math.sin(al)*len,qx,qy,bt,tt)+tubeP(qx,qy,qx+Math.cos(al)*len,qy+Math.sin(al)*len,bt,tt);
  var hp=Hp*K/2;s+=R(qx-3.5,qy-hp,3.5,2*hp,0.6,'#bbb')+R(qx,qy-hp,3.5,2*hp,0.6,'#bbb');
  [-1,0,1].forEach(function(r){var y=qy+r*(sT.b/2+22)*K;s+=X.bolt(qx-6,y,qx+6,y)});
- s+=X.dV(qy-hp,qy+hp,qx+40,String(Hp),qx+3.5)+X.T(qx-24,qy-hp-3,'2×t20',{sz:2.4});
- s+=X.ld(qx+3.5,qy-hp,qx+28,qy-hp-16,'Фланцы t20 С345 ×2, '+Hp+'×'+Hp,'болты М20 кл. 10.9 — 6 шт.; шов Kf8',1)+X.ld(qx+30,qy+14,qx+42,qy+42,'Верхний пояс '+sT.name,'уклон '+c.slope+'°',1);
+ s+=X.dV(qy-hp,qy+hp,qx+68,String(Hp),qx+3.5)+X.T(qx-24,qy-hp-3,'2×t20',{sz:2.4});
+ s+=X.ld(qx+3.5,qy-hp,qx+28,qy-hp-16,'Фланцы t20 С355 ×2, '+Hp+'×'+Hp,'болты М20 кл. 10.9 — 6 шт.; шов Kf8',1)+X.ld(qx+30,qy+14,qx+42,qy+42,'Верхний пояс '+sT.name,'уклон '+c.slope+'°',1);
  /* 3: нижний пояс и раскосы у узла В2 (реальные марки и углы) */
  var rx=80,ry=218,bi=0;d.nodes.forEach(function(n,q){if(n.k==='B2')bi=q});
  var b1n=d.nodes.filter(function(n){return n.k==='B1'})[0],b3n=d.nodes.filter(function(n){return n.k==='B3'})[0],ch=Math.atan2(b3n.y-b1n.y,b3n.x-b1n.x),side={};
  d.members.forEach(function(m){if(m.type!=='web'||(m.a!==bi&&m.b!==bi))return;var o=d.nodes[m.a===bi?m.b:m.a],B2=d.nodes[bi],vx=o.x-B2.x,vy=o.y-B2.y,sg=vx<0?-1:1,ux=Math.cos(ch)*sg,uy=Math.sin(ch)*sg,an=Math.acos((vx*ux+vy*uy)/Math.hypot(vx,vy)),pr=(d.marks.filter(function(q){return q.mark===m.mark})[0]||{prof:web}).prof;side[sg]={mark:m.mark,ang:an,w:pr.b,tt:pr.t,name:pr.name,bw:pr.b*K,tw:pr.t*K}});
  var g=20,xs=function(sg){return g/2+side[sg].w/(2*Math.sin(side[sg].ang))},tx=function(sg){return rx+sg*xs(sg)*K},dl=36;
  [-1,1].forEach(function(sg){var S=side[sg];s+=tubeP(tx(sg)-sg*Math.cos(S.ang)*14,ry-bb/2+Math.sin(S.ang)*14,tx(sg)+sg*Math.cos(S.ang)*dl,ry-bb/2-Math.sin(S.ang)*dl,S.bw,S.tw)});
- s+='<rect x="'+f2(rx-52)+'" y="'+f2(ry+bb/2)+'" width="104" height="16" fill="#fff"/>'+hd(32,163,3,'Узел 3. Нижний пояс и раскосы (узел В2 схемы)')+tubeP(rx-52,ry,rx+52,ry,bb,tb);
+ s+='<rect x="'+f2(rx-52)+'" y="'+f2(ry+bb/2)+'" width="104" height="16" fill="#fff"/>'+hd(32,163,3,'Узел 3. Нижний пояс и раскосы (стык Н1/Н2)')+tubeP(rx-52,ry,rx+52,ry,bb,tb);
  var dax=Math.round(xs(-1)+xs(1));
- s+=X.L(rx,ry-24,rx,ry+18,0.12,'4 1')+X.dH(tx(-1),tx(1),ry-bb/2-3,String(dax),ry-bb/2)+X.dV(ry-bb/2,ry+bb/2,rx+60,String(sB.b),rx+52);
+ s+=X.L(rx,ry-bb/2,rx,ry+18,0.12,'4 1')+X.dH(tx(-1),tx(1),ry-bb/2-3,String(dax),ry-bb/2)+X.dV(ry-bb/2,ry+bb/2,rx+60,String(sB.b),rx+52);
  s+=X.ld(rx+20,ry-bb/2-22,rx+36,ry-bb/2-36,'Раскосы: '+side[-1].mark+' '+side[-1].name+' (слева, '+Math.round(side[-1].ang*180/Math.PI)+'°), '+side[1].mark+' '+side[1].name+' (справа, '+Math.round(side[1].ang*180/Math.PI)+'°)','углы к оси пояса; зазор между торцами по грани пояса '+g+' мм; шов по контуру Kf4',1)+X.ld(rx-30,ry+1,rx-34,ry+bb/2+12,'Нижний пояс '+sB.name,'',1);
  s+=X.T(rx-52,ry+bb/2+19,'Расстояние между осями раскосов на грани пояса '+dax+' мм; оси сходятся вне оси пояса — допущение (СП 16, п. 15), проверяет конструктор.',{sz:2.2});
  /* 4: стык нижнего пояса */
@@ -72,7 +72,7 @@ function truss(c,d){var K=0.1,sT=d.topS,sB=d.botS,web=d.marks.filter(function(m)
  s+=hd(212,163,4,'Узел 4. Монтажный стык нижнего пояса')+tubeP(sx-60,sy,sx-3.5,sy,bb,tb)+tubeP(sx+3.5,sy,sx+60,sy,bb,tb)+R(sx-3.5,sy-Hs*K/2,3.5,Hs*K,0.6,'#bbb')+R(sx,sy-Hs*K/2,3.5,Hs*K,0.6,'#bbb');
  [-1,1].forEach(function(sg){s+=X.bolt(sx-6,sy+sg*(sB.b/2+22)*K,sx+6,sy+sg*(sB.b/2+22)*K)});
  s+=X.dV(sy-Hs*K/2,sy+Hs*K/2,sx+14,String(Hs),sx+3.5)+X.dV(sy-(sB.b/2+22)*K,sy+(sB.b/2+22)*K,sx+22,String(sB.b+44),sx+6)+X.T(sx-24,sy-Hs*K/2-3,'2×t20',{sz:2.4})+X.dV(sy-bb/2,sy+bb/2,sx-68,String(sB.b),sx-60);
- s+=X.ld(sx+3.5,sy-Hs*K/2,sx+26,sy-Hs*K/2-14,'Фланцы t20 С345 ×2, '+Hs+'×'+Hs,'болты М24 кл. 10.9 — 4 шт. (растяжение Н4 ≈ 540 кН); шов Kf8',1);
+ s+=X.ld(sx+3.5,sy-Hs*K/2,sx+26,sy-Hs*K/2-14,'Фланцы t20 С355 ×2, '+Hs+'×'+Hs,'болты М24 кл. 10.9 — 4 шт. (растяжение Н4 ≈ 540 кН); шов Kf8',1);
  s+=X.para(32,256,'Стык нижнего пояса — в середине средней панели; усилие растяжения передаёт фланцевое соединение. Опорный узел: ферма крепится к колонне болтами через торцевой фланец и опирается на столик. Колонны под ферму и фундаменты в калькуляторе не пересчитаны (ферма шарнирная, распора нет, но момент в колонне и опорная реакция меняются) — расчёт конструктора.',100,2.4);
  s+=foot('Размеры фланцев, число болтов и катеты швов — по расчёту конструктора.');
  return s}
@@ -88,20 +88,20 @@ function kmdTruss(c,d,nfr){var W=c.span*1000,half=W/2,k=Math.min(0.02,300/half),
  var b4=d.nodes.filter(function(n){return n.k==='B'+(d.N/2)})[0],t4n=d.nodes.filter(function(n){return n.k==='T'+(d.N/2)})[0],t0n=d.nodes[0],h4w=(d.marks.filter(function(q){return q.mark==='Н4'})[0]||{prof:{b:120}}).prof.b;
  s+=X.L(X0(b4.x),Y0(b4.y),X0(half),Y0(b4.y),Math.max(0.6,h4w*k))+X.L(X0(b4.x),Y0(b4.y),X0(half),Y0(b4.y),Math.max(0.3,h4w*k-0.9));
  var pl=function(xm,ym,hh,lab){return X.R(X0(xm)-0.8,Y0(ym)-hh*k/2,1.6,hh*k,0.5,'#999')+X.T(X0(xm)+2.2,Y0(ym)-hh*k/2-1,lab,{sz:2})};
- s+=pl(t0n.x,t0n.y,260,'ф.1')+pl(t4n.x,t4n.y,260,'ф.2')+pl(half,b4.y,240,'ф.3')+X.R(X0(t0n.x)-3.4,Y0(t0n.y)+260*k/2,3,200*k,0.4,'#bbb')+X.T(X0(t0n.x)+4,Y0(t0n.y)+260*k/2+4,'столик',{sz:2});
+ s+=pl(t0n.x,t0n.y,260,'ф.1')+pl(t4n.x,t4n.y,260,'ф.2')+pl(half,b4.y,240,'ф.3')+X.R(X0(t0n.x)-3.4,Y0(t0n.y)+260*k/2,3,200*k,0.4,'#bbb')+X.T(X0(t0n.x)-16,Y0(t0n.y)+260*k/2+10,'столик',{sz:2});
  var done={};d.members.forEach(function(m){if(!ok[m.a]||!ok[m.b]||done[m.mark])return;done[m.mark]=1;var A=d.nodes[m.a],B=d.nodes[m.b],mx=(A.x+B.x)/2,my=(A.y+B.y)/2;
-  s+=X.T(X0(mx)+(m.type==='web'?2.5:0),Y0(my)+(m.type==='top'?-4.5:(m.type==='bot'?7:-0.5)),m.mark,{sz:2.4,a:'middle'})});
+  var ex=X0(B.x)-X0(A.x),ey=Y0(B.y)-Y0(A.y),el=Math.hypot(ex,ey)||1,nx=-ey/el,ny=ex/el;if(ny>0){nx=-nx;ny=-ny}var wo=m.type==='web'?4.2:0;s+=X.T(X0(mx)+nx*wo,Y0(my)+(m.type==='top'?-4.5:(m.type==='bot'?7:ny*wo+0.8)),m.mark,{sz:2.4,a:'middle'})});
  /* размеры: панели по верхнему поясу и общая длина */
  var tops=d.nodes.filter(function(n,i){return ok[i]&&/^T/.test(n.k)}).sort(function(a,b){return a.x-b.x});
  for(var i=0;i<tops.length-1;i++)s+=X.dH(X0(tops[i].x),X0(tops[i+1].x),Y0(-1639)+12,String(Math.round(tops[i+1].x-tops[i].x)),Y0(-1639)+7);
  s+=X.dH(X0(0),X0(half),Y0(-1639)+20,String(Math.round(half))+' (по оси; длина пояса у опоры короче на половину колонны)',Y0(-1639)+7);
- s+=X.dV(Y0(b4.y),Y0(b4.y)+d.hd*k,X0(half)+10,String(Math.round(d.hd)),X0(half))+X.T(X0(half)+12,Y0(b4.y)+d.hd*k/2+14,'расстояние между осями поясов '+Math.round(d.hd)+' (по вертикали)',{sz:2.1});
+ s+=X.dV(Y0(b4.y+d.hd),Y0(b4.y),X0(b4.x),String(Math.round(d.hd)),X0(b4.x)+8)+X.T(X0(half)+6,Y0(b4.y)+14,'1850 — по вертикали между осями поясов в середине панели',{sz:2.1,a:'end'});
  /* таблица позиций */
  var tx=26,ty=136,col=[0,14,52,84,104,122,142],hd0=['Поз.','Марка / сечение','Длина, мм','Шт.','Кг/м','Масса, кг'];
  s+=X.T(tx,ty-3,'Спецификация на отправочный элемент Ф1-1 (одна полуферма)',{sz:3});
- var rows=[],tot=0,pos=1;d.marks.forEach(function(m){var q=m.n/2,Lm=m.L;if(m.n===1){q=1;Lm=m.L/2}if(q<=0)return;var ms=Math.round(m.prof.m*Lm/1000*q);tot+=ms;rows.push([String(pos++),m.mark+' '+m.prof.name+' С345'+(m.n===1?' (половина, стык по оси)':''),String(Math.round(Lm)),String(q),(+m.prof.m).toFixed(1).replace('.',','),String(ms)])});
+ var rows=[],tot=0,pos=1;d.marks.forEach(function(m){var q=m.n/2,Lm=m.L;if(m.n===1){q=1;Lm=m.L/2}if(q<=0)return;var ms=Math.round(m.prof.m*Lm/1000*q);tot+=ms;rows.push([String(pos++),m.mark+' '+m.prof.name+' С355'+(m.n===1?' (половина, стык по оси)':''),String(Math.round(Lm)),String(q),(+m.prof.m).toFixed(1).replace('.',','),String(ms)])});
  var ppl=function(n,a,b,t_,cnt){var ms=Math.round(7.85e-6*a*b*t_*cnt);tot+=ms;rows.push([String(pos++),n,a+'×'+b+' t'+t_,String(cnt),'—',String(ms)])};
- ppl('Фланец опорного узла С345',260,260,20,1);ppl('Фланец конькового узла С345',260,260,20,1);ppl('Фланец стыка нижнего пояса С345',240,240,20,1);ppl('Столик опоры С345',200,160,20,1);ppl('Ребро столика С345',160,120,12,1);
+ ppl('Фланец опорного узла С355',260,260,20,1);ppl('Фланец конькового узла С355',260,260,20,1);ppl('Фланец стыка нижнего пояса С355',240,240,20,1);ppl('Столик опоры С355',200,160,20,1);ppl('Ребро столика С355',160,120,12,1);
  rows.push(['','Итого (без болтов и швов)','','','',String(tot)]);
  var cw=[10,70,40,14,16,22],xx=tx;hd0.forEach(function(h,i){s+=X.T(xx+1.5,ty+4,h,{sz:2.4});xx+=cw[i]});
  var y=ty+6;s+=X.L(tx,ty,tx+172,ty,0.4)+X.L(tx,ty+6,tx+172,ty+6,0.4);rows.forEach(function(r){var x=tx;r.forEach(function(v,i){s+=X.T(x+1.5,y+3.2,v,{sz:2.3});x+=cw[i]});y+=4.4;s+=X.L(tx,y,tx+172,y,0.12)});

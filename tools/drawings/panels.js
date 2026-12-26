@@ -63,10 +63,10 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
   var g='<g transform="translate('+f(X)+' '+f(Y)+') rotate('+(-al)+')">';var p=purlin(c,k,0,true,null,true);g+=p.svg+'</g>';s+=g;
   s+=L(X-60,Y,X+60,Y,0.18,'9 1.5 1.5 1.5');
   var ang=al*Math.PI/180;
-  s+=ld(X+8,Y-40,X+30,Y-58,'Кровельная панель t='+(c.roofT||150),'ТСП, минвата',1);
+  s+=ld(X+8,Y-40,X+30,Y-70,'Кровельная панель t='+(c.roofT||150),'ТСП, минвата',1);
   var cz=Math.cos(al*Math.PI/180),sz=Math.sin(al*Math.PI/180),zlx=-3*k-3*k+0.15,zly=-(20+150)*k;s+=ld(X+zlx*cz+zly*sz,Y-zlx*sz+zly*cz,X-40,Y-46,'Прогон Z300','С390',-1);
   s+=ld(X+1,Y-12,X+30,Y-14,'Кронштейн t6, болт М12','',1);
-  s+=ld(X+2,Y+0.8,X+26,Y+14,(c.truss?'Верхний пояс фермы □160×160×6':'Ригель '+c.raf.name),(c.truss?'вдоль ската':'верхняя полка'),1);
+  s+=ld(X-2,Y+0.8,X-16,Y+30,(c.truss?'Верхний пояс □160×160×6':'Ригель '+c.raf.name),(c.truss?'вдоль ската':'верхняя полка'),-1);
   s+=T(X-60,Y+8,'уклон '+al+'°',{sz:2.6});
  })();
  /* ---- узел 3: цоколь, масштаб 1:5 ---- */
@@ -93,9 +93,9 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
   /* нащельник над коньком */
   var top=-(20+300)*k-(c.roofT||150)*k-1;
   s+='<polygon points="'+f(X-16)+','+f(Y+top+2)+' '+f(X)+','+f(Y+top-3)+' '+f(X+16)+','+f(Y+top+2)+' '+f(X+14)+','+f(Y+top+3.5)+' '+f(X)+','+f(Y+top-1.5)+' '+f(X-14)+','+f(Y+top+3.5)+'" fill="#fff" stroke="#000" stroke-width="0.5"/>';
-  s+=ld(X,Y+top-2.5,X+30,Y+top-14,'Конёк, нащельник','на кровельной панели',1);
-  var ca=Math.cos(al*Math.PI/180),sa=Math.sin(al*Math.PI/180),zl=-45*1-3*k-3*k,zy=-(20+150)*k;s+=ld(X+zl*ca+zy*sa,Y-zl*sa+zy*ca,X-86,Y-52,'Прогон Z300 (2 шт.)','С390, у конька парные',-1);
-  s+=ld(X+45,Y+8,X+60,Y+24,(c.truss?'Верхний пояс фермы □160×160×6':'Ригель '+c.raf.name),'',1);
+  s+=ld(X,Y+top-2.5,X+20,Y+top-13,'Конёк, нащельник на панели','',1);
+  var ca=Math.cos(al*Math.PI/180),sa=Math.sin(al*Math.PI/180),zl=-45*1-3*k-3*k,zy=-(20+150)*k;s+=ld(X+zl*ca+zy*sa,Y-zl*sa+zy*ca,X-86,Y-52,'Прогон Z300 (2 шт.)','С390, парные',-1);
+  s+=ld(X+45,Y+8,X+52,Y+28,(c.truss?'Верхний пояс □160×160×6':'Ригель '+c.raf.name),'',1);
   s+=L(X,Y-60,X,Y+10,0.18,'9 1.5 1.5 1.5');
  })();
  return s}
