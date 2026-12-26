@@ -41,7 +41,7 @@ function drawOps(arr,X,Y,k,total,yd,s){var seen={};
   if(!seen[o.key]){seen[o.key]=1;s+=dv(Y(y0),Y(y0+o.h),X(o.xl)-3,String(o.h),X(o.xl)-1)}});
  if(arr.length){var pts=[0];arr.forEach(function(o){pts.push(o.xl,o.xl+o.w)});pts.push(total);for(var i=0;i<pts.length-1;i++){if(pts[i+1]-pts[i]>1)s+=dh(X(pts[i]),X(pts[i+1]),yd,String(Math.round(pts[i+1]-pts[i])),yd-6)}}
  return s}
-function geo(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,rise=(W/2)*Math.tan(al),dTop=Math.round(((c.raf?c.raf.h:400)/2+20+300+(c.roofT||150))/Math.cos(al)),tw=(c.wallT||120),dc=Math.round((c.col?c.col.h:400)/2)+260;var pb=(c.plH>0)?Math.round(c.plH*1000):0;return {pb:pb,W:W,H:H,al:al,rise:rise,dTop:dTop,tw:tw,dc:dc,Hr:H+dTop,Rr:H+rise+dTop}}
+function geo(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,rise=(W/2)*Math.tan(al),dTop=Math.round(((c.raf?c.raf.h:400)/2+20+300+(c.roofT||150))/Math.cos(al)),tw=(c.wallT||120),dc=Math.round((c.col?c.col.h:400)/2)+260;var pb=(c.plH>0)?Math.round(c.plH*1000):0;return {ex:Math.round((c.col?c.col.b:200)/2)+260+tw,pb:pb,W:W,H:H,al:al,rise:rise,dTop:dTop,tw:tw,dc:dc,Hr:H+dTop,Rr:H+rise+dTop}}
 function plan(c){var g=geo(c),W=g.W,Ln=c.length*1000,k=(Ln*0.005<=300&&W*0.005<=120)?0.005:0.0025,x0=70,y0=60,s='',n=c.nax,st=c.step*1000;
  var X=function(v){return x0+v*k},Y=function(v){return y0+(W-v)*k},ex=Math.round((c.col?c.col.b:200)/2)+260+g.tw,dd=g.dc+g.tw;
  s+=T(220,24,'План на отм. 0,000',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
@@ -81,17 +81,17 @@ var gx=60,gy=230,seenK={},rows=[['Поз.','Наименование','Кол.']
  return s}
 function side(c,v){v=v||'A';var g=geo(c),Ln=c.length*1000,k=(Ln*0.005<=330)?0.005:0.0025,x0=210-Ln*k/2,yg=150,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},n=c.nax,st=c.step*1000,i;
  s+=T(220,24,(v==='B'?'Фасад '+n+'–1 (продольный, по оси Б)':'Фасад 1–'+n+' (продольный, по оси А)'),{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
- s+=L(X(-1500),Y(-150),X(Ln+1500),Y(-150),0.6)+R(X(-g.tw),Y(g.Hr),(Ln+2*g.tw)*k,(g.Hr+150)*k,'#fff',0.7)+R(X(-g.tw),Y(g.pb),(Ln+2*g.tw)*k,(g.pb+150)*k,'#d8d8d8',0.3);
- s+=L(X(-g.tw),Y(g.Hr),X(Ln+g.tw),Y(g.Hr),0.5)+L(X(0),Y(g.Rr),X(Ln),Y(g.Rr),0.3,'6 1.2');
- s+=L(X(-g.tw),Y(0),X(Ln+g.tw),Y(0),0.25);
+ s+=L(X(-1500),Y(-150),X(Ln+1500),Y(-150),0.6)+R(X(-g.ex),Y(g.Hr),(Ln+2*g.ex)*k,(g.Hr+150)*k,'#fff',0.7)+R(X(-g.ex),Y(g.pb),(Ln+2*g.ex)*k,(g.pb+150)*k,'#d8d8d8',0.3);
+ s+=L(X(-g.ex),Y(g.Hr),X(Ln+g.ex),Y(g.Hr),0.5)+L(X(0),Y(g.Rr),X(Ln),Y(g.Rr),0.3,'6 1.2');
+ s+=L(X(-g.ex),Y(0),X(Ln+g.ex),Y(0),0.25);
  for(i=0;i<n;i++)s+=L(X(i*st),Y(g.Rr)-3,X(i*st),Y(0)+3,0.12,'2 1.2')+C(X(i*st),Y(g.Rr)-9,3)+T(X(i*st),Y(g.Rr)-8,String(v==='B'?n-i:i+1),{a:'middle',sz:3});
  s+=lvlm(X(Ln)+8,Y(0),'±0,000 (пол)')+T(X(Ln)+8,Y(-150)+4,'−0,150 (планировка, условно)',{sz:2.2})+lvlm(X(Ln)+8,Y(g.Hr),lev(g.Hr)+' (карниз)')+lvlm(X(Ln)+8,Y(g.Rr),lev(g.Rr)+' (конёк)');
  for(i=0;i<n-1;i++)s+=dh(X(i*st),X((i+1)*st),Y(-150)+8,String(st),Y(-150)+2);
  s+=dh(X(0),X(Ln),Y(-150)+16,String(Ln),Y(-150)+2);
- s+=panelLines(g,X,Y,k,-g.tw,Ln+g.tw,'');
+ s+=panelLines(g,X,Y,k,-g.ex,Ln+g.ex,'');
  s+=drawOps(wallOps(c,v==='B'?'N':'S'),X,Y,k,Ln,Y(-150)+24,'');
  s+=ld(X(st*1.5),Y(g.H*0.5),X(st*1.5)+10,Y(g.Hr)-26,'Стеновые сэндвич-панели, горизонтальная раскладка','',1)+ld(X(st*4.5),Y(-60),X(st*4.5)+12,Y(-150)+36,(g.pb?'Цоколь монолитный до '+lev(g.pb)+', панель выше; нижний отлив':'Низ панели ±0,000 (край плиты), нижний отлив'),'',1);
- s+=T(40,230,'Фасад по оси '+(v==='B'?'Б':'А')+(wallOps(c,v==='B'?'N':'S').length?': проёмы по расположению в 3D-модели. Рабочая ширина панели ≈1000 мм (раскладка условно, уточняется по каталогу завода); свес кровли не предусмотрен.':' без проёмов. Рабочая ширина панели ≈1000 мм (раскладка условно); свес кровли не предусмотрен.')+' Ворота, двери и окна на торцах — листы 4 и 5. Отметки кровли — по верху кровельной панели.',{sz:2.6});
+ s+=T(40,230,'Фасад по оси '+(v==='B'?'Б':'А')+(wallOps(c,v==='B'?'N':'S').length?': проёмы по расположению в проекте. Рабочая ширина панели ≈1000 мм (раскладка условно, уточняется по каталогу завода); свес кровли не предусмотрен.':' без проёмов. Рабочая ширина панели ≈1000 мм (раскладка условно); свес кровли не предусмотрен.')+' Ворота, двери и окна на торцах — листы 4 и 5. Отметки кровли — по верху кровельной панели.',{sz:2.6});
  s+=T(40,234,'Цвет и тип панелей уточняются заказчиком. Кровля — сэндвич-панели 150 мм по прогонам.',{sz:2.6});
  var cwn=colWarn(c,ops(c));if(cwn)s+=T(40,239,cwn,{sz:2.6});
  return s}
@@ -106,7 +106,7 @@ function end(c,far){var g=geo(c),W=g.W,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,y
  s+=drawOps(arr,X,Y,k,W,Y(0)+24,'');
  (far?[['А',0],['Б',W]]:[['Б',0],['А',W]]).forEach(function(a){s+=L(X(a[1]),Y(g.Rr)-8,X(a[1]),Y(0)+4,0.18,'9 1.5 1.5 1.5')+C(X(a[1]),Y(g.Rr)-11,3)+T(X(a[1]),Y(g.Rr)-10,a[0],{a:'middle',sz:3})});
  s+=dh(X(0),X(W),Y(0)+16,String(W),Y(0)+2)+dv(Y(-150),Y(g.Rr),X(W+ow)+14,String(Math.round(g.Rr+150)),X(W+ow)+2)+dv(Y(-150),Y(g.Hr),X(W+ow)+22,String(Math.round(g.Hr+150)),X(W+ow)+2);
- var nt=['Вид снаружи: слева ось '+(far?'А':'Б')+', справа ось '+(far?'Б':'А')+'. '+(arr.length?'Проёмы — по расположению в 3D-модели; стойки фахверка — по КМ.':'Глухой торец без проёмов; стойки фахверка — по КМ.'),(g.pb?'Цоколь до '+lev(g.pb)+', панели выше.':'Панели стоят на краю плиты (±0,000).')+' Планировка −0,150 (условно). Рабочая ширина панели ≈1000 мм. Свес кровли не предусмотрен.','Размеры проёмов — по настройкам калькулятора; ворота секционные, направляющие и привод не показаны. Высоты отсчитаны от пола ±0,000.'];
+ var nt=['Вид снаружи: слева ось '+(far?'А':'Б')+', справа ось '+(far?'Б':'А')+'. '+(arr.length?'Проёмы — по расположению в проекте; стойки фахверка — по КМ.':'Глухой торец без проёмов; стойки фахверка — по КМ.'),(g.pb?'Цоколь до '+lev(g.pb)+', панели выше.':'Панели стоят на краю плиты (±0,000).')+' Планировка −0,150 (условно). Рабочая ширина панели ≈1000 мм. Свес кровли не предусмотрен.','Размеры проёмов — по настройкам калькулятора; ворота секционные, направляющие и привод не показаны. Высоты отсчитаны от пола ±0,000.'];
  var mn=missNote(op);if(mn)nt.push(mn);var pw=postWarn(c,op);if(pw)nt.push(pw);
  nt.forEach(function(q,j){s+=T(40,226+j*4.4,q,{sz:2.6})});
  return s}
@@ -130,9 +130,9 @@ function roof(c){var g=geo(c),W=g.W,Ln=c.length*1000,k=(Ln*0.005<=300&&W*0.005<=
  return s}
 function section(c){var g=geo(c),W=g.W,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,yg=185,s='',X=function(v){return x0+v*k},Y=function(v){return yg-v*k},tw=g.tw,dc=g.dc,pb=(c.roofT||150)/Math.cos(g.al);
  s+=T(220,24,'Разрез 1–1',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
- s+=L(X(-3000),Y(-150),X(W+3000),Y(-150),0.6)+R(X(-dc),Y(0),(W+2*dc)*k,150*k,'#eee',0.3)+R(X(-dc-tw),Y(g.pb),tw*k,(g.pb+150)*k,'#d8d8d8',0.2)+R(X(W+dc),Y(g.pb),tw*k,(g.pb+150)*k,'#d8d8d8',0.2);
+ s+=L(X(-3000),Y(-150),X(W+3000),Y(-150),0.6)+R(X(-dc),Y(0),(W+2*dc)*k,150*k,'#eee',0.3)+R(X(-dc-tw),Y(g.pb),200*k,(g.pb+150)*k,'#d8d8d8',0.2)+R(X(W+dc+tw-200),Y(g.pb),200*k,(g.pb+150)*k,'#d8d8d8',0.2);
  /* колонны (контур), стены снаружи колонн, кровля по верху ригеля */
- [-dc,W-dc].forEach(function(p){s+=R(X(p),Y(g.H),dc*2*k,g.H*k,'none',0.2)});
+ var ch=(c.col?c.col.h:400);[0,W].forEach(function(p){s+=R(X(p-ch/2),Y(g.H),ch*k,g.H*k,'#fff',0.4)});
  s+=R(X(-dc-tw),Y(g.Hr),tw*k,(g.Hr-g.pb)*k,'#fff',0.5)+R(X(W+dc),Y(g.Hr),tw*k,(g.Hr-g.pb)*k,'#fff',0.5);
  var a1=[X(-dc-tw),Y(g.Hr)],a2=[X(W/2),Y(g.Rr)],a3=[X(W+dc+tw),Y(g.Hr)];
  s+=L(a1[0],a1[1],a2[0],a2[1],0.7)+L(a2[0],a2[1],a3[0],a3[1],0.7)+L(a1[0],a1[1]+pb*k,a2[0],a2[1]+pb*k,0.3)+L(a2[0],a2[1]+pb*k,a3[0],a3[1]+pb*k,0.3);
