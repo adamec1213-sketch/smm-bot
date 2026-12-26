@@ -14,10 +14,16 @@ def must(a,b):
     assert body.count(a)==1,(a[:60],body.count(a)); body=body.replace(a,b)
 must("const col=prof[km.columns[0].profile],raf=prof[km.rafters[0].profile],","const TRF=!prof[km.rafters[0].profile],col=prof[km.columns[0].profile],raf=prof[km.rafters[0].profile]||{name:'ферма Ф1',h:160,b:160,tw:6,tf:6,m:24},")
 must("km.rafters.forEach(c=>{const hl=","(TRF?[]:km.rafters).forEach(c=>{const hl=")
-must("km.edge_beams.forEach(","if(TRF)km.rafters.forEach(c=>add('Ферма Ф1 (две полуфермы, стык в коньке)','трубы □ С345',Math.round(c.length_m*1000),c.count,c.kg_per_m*c.length_m));\nkm.edge_beams.forEach(")
+must("km.edge_beams.forEach(","if(TRF){const TDT=typeof RSKTruss!=='undefined'?RSKTruss.design({span:params.span*1000,step:params.frame_step*1000,snow:params.snow,wind:params.wind,slope:params.slope,steel:params.steel,eave:params.eave*1000}):null;km.rafters.forEach(c=>add('Ферма Ф1 (две полуфермы, стык в коньке)','трубы □ С345, пластины',Math.round(c.length_m*1000),c.count,TDT?2*RSKXS.halfKg(TDT):c.kg_per_m*c.length_m))}\nkm.edge_beams.forEach(")
 must("add('Пластина фланца карниза'","!TRF&&add('Пластина фланца карниза'")
 must("add('Пластина фланца конька'","!TRF&&add('Пластина фланца конька'")
 must("colMark:'К1',","truss:TRF,colMark:'К1',")
+must("'t10 С345','580×300',2*8,7.85e-6*160960*10","'t10 С345',(TRF?'580×220':'580×300'),2*8,7.85e-6*160960*10*(TRF?0.73:1)")
+must("Math.round(c.length_m*1000)+200,c.count,c.kg_per_m*(c.length_m+0.2)","Math.round((TRF?params.eave:c.length_m)*1000)+200,c.count,c.kg_per_m*((TRF?params.eave:c.length_m)+0.2)")
+must("add('Рёбра жёсткости колонны t10'","!TRF&&add('Рёбра жёсткости колонны t10'")
+must("add('Вута t8 (треугольник 900×130)'","!TRF&&add('Вута t8 (треугольник 900×130)'")
+must("km.end_posts.forEach(c=>{const tn=","km.end_posts.forEach(c=>{const TDD=TRF&&typeof RSKTruss!=='undefined'?RSKTruss.design({span:params.span*1000,step:params.frame_step*1000,snow:params.snow,wind:params.wind,slope:params.slope,steel:params.steel,eave:params.eave*1000}):null,ybt=pos=>{const bn=TDD.nodes.filter(n=>/^B/.test(n.k)).sort((a,b)=>a.x-b.x);if(pos<=bn[0].x)return bn[0].y;for(let i=0;i<bn.length-1;i++)if(pos<=bn[i+1].x)return bn[i].y+(bn[i+1].y-bn[i].y)*(pos-bn[i].x)/(bn[i+1].x-bn[i].x);return bn[bn.length-1].y};const tn=")
+must("len=Math.round((params.eave*1000+rise+200-raf.h/2","len=TDD?Math.round((params.eave*1000+ybt(pos)+200-60-100-(Math.abs(pos-params.span*500)<1?80:0))/10)*10:Math.round((params.eave*1000+rise+200-raf.h/2")
 body=body.replace("const sc=","const SN='С'+((/(\\d+)/.exec(params.steel||'')||[0,'255'])[1]),sc=")
 ev=g[g.index("const svgs=await p.evaluate(c=>{")+len("const svgs=await p.evaluate(c=>{"):g.index(",ctx);\nfs.mkdirSync")]
 ev=ev.replace("const s6=F(6,'Узел карниза',RSKKnee.eave(c)),s7=F(7,'Узел конька',RSKKnee.ridge(c));","const s6=c.truss?F(6,'Ферма Ф1. Схема',c.truss.s1):F(6,'Узел карниза',RSKKnee.eave(c)),s7=c.truss?F(7,'Ферма Ф1. Узлы',c.truss.s2):F(7,'Узел конька',RSKKnee.ridge(c));")
@@ -36,10 +42,10 @@ function buildCtx(params,r){
  return ctx}
 function build(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||''),plinth:(D.f.plinth>0),plinth_h:(D.f.plinth>0?D.f.plinth:0)};
- var c=buildCtx(params,r);
+ var c=buildCtx(params,r);c.wallT=(parseFloat(s.wallThk)||120);c.roofT=(parseFloat(s.roofThk)||150);
  if(c.truss){var P={span:params.span*1000,step:params.frame_step*1000,snow:params.snow,wind:params.wind,slope:params.slope,steel:params.steel,eave:params.eave*1000},d=RSKTruss.design(P);if(d.error)throw new Error(d.error);
   var tc={span:params.span,slope:params.slope,step:P.step,steel:params.steel.replace('S','С'),snow:params.snow,col:{h:c.col.h},doc:c.doc,total:15,stage:'Э',dev:'',date:''};
-  c.truss={s1:RSKTrussSheets.scheme(tc,d),s2:RSKXS.truss(tc,d)}}
+  c.truss={s1:RSKTrussSheets.scheme(tc,d),s2:RSKXS.truss(tc,d),d:d}}
  return (function(c){%s)(c)}
 
 function okKZH(D){try{if(!ok(D))return false;var s=D.s,r=D.calc.raw;return !!(s.slab&&r.slab_spec&&r.slab_m3>0&&(r.found_m3>0||s.piles)&&r.slab_spec.sand_m3!=null)}catch(e){return false}}
@@ -52,10 +58,11 @@ function buildKZH(D){var s=D.s,f=D.f,r=D.calc.raw,km=r.kmd;
 function buildAR(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-АР-'+params.length+'x'+params.span,total:7,wallT:(parseFloat(s.wallThk)||120),roofT:(parseFloat(s.roofThk)||150),plH:(f.plinth>0)?f.plinth:0,items:((D.geo&&D.geo.items)||[]).concat((D.geo&&D.geo.wins)||[])});
+ if(kc.truss){var Pt={span:params.span*1000,step:params.frame_step*1000,snow:params.snow,wind:params.wind,slope:params.slope,steel:params.steel,eave:params.eave*1000};c.truss={d:RSKTruss.design(Pt)}}
  return [RSKKM.frame(c,1,'План на отм. 0,000',RSKAR.plan(c)),RSKKM.frame(c,2,'Фасад по оси А',RSKAR.side(c,'A')),RSKKM.frame(c,3,'Фасад по оси Б',RSKAR.side(c,'B')),RSKKM.frame(c,4,'Торец по оси 1',RSKAR.end(c)),RSKKM.frame(c,5,'Торец по оси '+c.nax,RSKAR.end(c,1)),RSKKM.frame(c,6,'План кровли',RSKAR.roof(c)),RSKKM.frame(c,7,'Разрез 1–1',RSKAR.section(c))]}
 function buildKMD(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
- var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:(kc.kmdOthers?7:6)});
+ var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:(kc.kmdOthers?7:6),wallT:(parseFloat(s.wallThk)||120),roofT:(parseFloat(s.roofThk)||150)});
  if(kc.truss){var P={span:params.span*1000,step:params.frame_step*1000,snow:params.snow,wind:params.wind,slope:params.slope,steel:params.steel,eave:params.eave*1000},dd=RSKTruss.design(P);if(dd.error)throw new Error(dd.error);
   var tc=Object.assign({},c,{total:4,span:params.span,slope:params.slope,step:P.step,steel:params.steel.replace('S','С'),snow:params.snow}),xs=RSKXS.kmdTruss(tc,dd,kc.nax);
   return [RSKKM.frame(tc,1,'Марка Ф1-1. Полуферма',xs[0]),RSKKM.frame(tc,2,'Ферма Ф1. Ведомость марок и метизов',xs[1]),RSKKM.frame(tc,3,'Стойки СТ1, СТ2',RSKKMD.sheetSt(tc)),RSKKM.frame(tc,4,'Прогоны и ригели стен',RSKKMD.sheetPr(tc))]}

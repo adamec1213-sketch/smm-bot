@@ -138,10 +138,11 @@ function section(c){var g=geo(c),W=g.W,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,y
  s+=L(a1[0],a1[1],a2[0],a2[1],0.7)+L(a2[0],a2[1],a3[0],a3[1],0.7)+L(a1[0],a1[1]+pb*k,a2[0],a2[1]+pb*k,0.3)+L(a2[0],a2[1]+pb*k,a3[0],a3[1]+pb*k,0.3);
  s+=L(X(0),Y(g.H),X(W/2),Y(g.H+g.rise),0.2,'9 1.5 1.5 1.5')+L(X(W/2),Y(g.H+g.rise),X(W),Y(g.H),0.2,'9 1.5 1.5 1.5');
  [['Б',0],['А',W]].forEach(function(a){s+=L(X(a[1]),Y(0),X(a[1]),Y(g.Rr)-8,0.18,'9 1.5 1.5 1.5')+C(X(a[1]),Y(g.Rr)-11,3)+T(X(a[1]),Y(g.Rr)-10,a[0],{a:'middle',sz:3})});
+ if(c.truss&&c.truss.d){var td=c.truss.d,tn=td.nodes;td.members.forEach(function(m){var A=tn[m.a],B=tn[m.b];s+=L(X(A.x),Y(g.H+A.y),X(B.x),Y(g.H+B.y),m.type==='web'?0.2:0.5)});var bn=tn.filter(function(n){return n.k==='B1'})[0];s+=ld(X(bn.x),Y(g.H+bn.y),X(bn.x)+16,Y(g.H+bn.y)+22,'Ферма Ф1: низ нижнего пояса у опоры '+lev(g.H+bn.y-60),'свободная высота под фермой меньше высоты стены, см. КМ-6',1)}
  var xr=X(W+dc+tw)+8;
  s+=lvlm(xr,Y(0),'±0,000')+lvlm(xr,Y(g.Hr),lev(g.Hr)+' (карниз, по оси колонны)')+lvlm(xr,Y(g.Rr),lev(g.Rr)+' (верх кровли по коньку)');
  s+=dh(X(0),X(W),Y(0)+10,String(W),Y(0)+2)+dv(Y(0),Y(g.H),X(-dc-tw)-10,String(g.H),X(-dc-tw)-2)+T(X(W/2),Y(g.Rr)-14,'уклон кровли '+c.slope+'°',{a:'middle',sz:3});
  s+=ld(X(-dc-tw/2),Y(g.H*0.55),X(-dc-tw)-22,Y(g.H*0.55)-14,'Стеновая сэндвич-панель '+g.tw+' мм','',-1)+ld(X(W/2)+10,Y(g.Rr)+pb*k/2,X(W/2)+34,Y(g.Rr)-24,'Кровельная сэндвич-панель '+(c.roofT||150)+' мм','по прогонам Z300',1)+ld(X(-dc/2),Y(g.H*0.2),X(-dc)-24,Y(g.H*0.2)+12,'Колонна К1 (контур), см. КМ','',-1);
- s+=T(40,236,'Конструкции каркаса — на листах КМ; пол — монолитная плита (КЖ-1). Отметки кровли — по верху кровельной панели; оси ригеля — по КМ-4.',{sz:2.6});
+ s+=T(40,236,'Конструкции каркаса — на листах КМ; пол — монолитная плита (КЖ-1). Отметки кровли — по верху кровельной панели; оси '+(c.truss?'верхнего пояса фермы':'ригеля')+' — по КМ-4.',{sz:2.6});
  return s}
 root.RSKAR={wallOps:wallOps,plan:plan,side:side,end:end,roof:roof,section:section}})(typeof window!=='undefined'?window:this);

@@ -20,7 +20,7 @@ function head(x,y,n,t,sc){return C(x,y,4)+T(x,y+1.1,String(n),{a:'middle',sz:3.2
 function purlin(c,k,cx,withPanel,panelRight,ext){var s='',tf=c.raf.tf,zh=300,zb=80,tz=3,bw=c.raf.b;
  var half=bw*k/2;
  /* верхняя полка ригеля (вид в профиль: линия + толщина) */
- if(ext&&c.truss){s+=R(cx-80*k,0,160*k,160*k,0.6)+R(cx-80*k+6*k,6*k,148*k,148*k,0.3)}else if(ext){s+=R(cx-50,0,100,tf*k,0.6)+R(cx-c.raf.tw*k/2,tf*k,c.raf.tw*k,26,0.6)+'<polyline points="'+f(cx-50)+',0 '+f(cx-52)+','+f(tf*k/2)+' '+f(cx-48)+','+f(tf*k)+'" fill="none" stroke="#000" stroke-width="0.3"/>'}else s+=R(cx-bw*k/2*1.0-6,0,bw*k+12,tf*k,0.6);
+ if(ext&&c.truss){s+=R(cx-50,0,100,160*k,0.6)+L(cx-50,6*k,cx+50,6*k,0.25)+L(cx-50,154*k,cx+50,154*k,0.25)}else if(ext){s+=R(cx-50,0,100,tf*k,0.6)+R(cx-c.raf.tw*k/2,tf*k,c.raf.tw*k,26,0.6)+'<polyline points="'+f(cx-50)+',0 '+f(cx-52)+','+f(tf*k/2)+' '+f(cx-48)+','+f(tf*k)+'" fill="none" stroke="#000" stroke-width="0.3"/>'}else s+=R(cx-bw*k/2*1.0-6,0,bw*k+12,tf*k,0.6);
  /* кронштейн: пластина t6, приварена к полке, h=180 */
  var cl=cx-tz*k-6*k;s+=R(cx-3*k-6*k*0,-180*k,6*k,180*k,0.5);
  /* Z-прогон: стенка слева от кронштейна, полки разнонаправленные */
@@ -66,7 +66,7 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
   s+=ld(X+8,Y-40,X+30,Y-58,'Кровельная панель t='+(c.roofT||150),'ТСП, минвата',1);
   var cz=Math.cos(al*Math.PI/180),sz=Math.sin(al*Math.PI/180),zlx=-3*k-3*k+0.15,zly=-(20+150)*k;s+=ld(X+zlx*cz+zly*sz,Y-zlx*sz+zly*cz,X-40,Y-46,'Прогон Z300','С390',-1);
   s+=ld(X+1,Y-12,X+30,Y-14,'Кронштейн t6, болт М12','',1);
-  s+=ld(X+2,Y+0.8,X+26,Y+14,(c.truss?'Верхний пояс фермы □160×160×6':'Ригель '+c.raf.name),(c.truss?'сечение':'верхняя полка'),1);
+  s+=ld(X+2,Y+0.8,X+26,Y+14,(c.truss?'Верхний пояс фермы □160×160×6':'Ригель '+c.raf.name),(c.truss?'вдоль ската':'верхняя полка'),1);
   s+=T(X-60,Y+8,'уклон '+al+'°',{sz:2.6});
  })();
  /* ---- узел 3: цоколь, масштаб 1:5 ---- */
@@ -83,7 +83,7 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
   s+=ld(px+t*k/2,fl+9,X+30,fl+32,'Анкер М12 (дюбель), шаг по проекту','',1);
  })();
  /* ---- узел 4: прогоны у конька, масштаб 1:10 ---- */
- (function(){var k=0.1,X=315,Y=205;s+=head(215,144,7,'Прогоны у конька','1:10');
+ (function(){var k=0.1,X=315,Y=(c.truss?192:205);s+=head(215,144,7,'Прогоны у конька','1:10');
   var half=function(){var g=purlin(c,k,-45,true,-1.2).svg;
    /* ригель: верхняя линия и нижняя полка */
    g+=L(-90,0,0,0,0.8)+L(-90,(c.truss?160:c.raf.tf)*k,0,(c.truss?160:c.raf.tf)*k,0.5);
