@@ -80,8 +80,8 @@ function bracingH(c){var s='',h=c.col.h,b=c.col.b,tf=c.col.tf,tw=c.col.tw,ang=Ma
   o+=R(sx+g*k1+3.2,yg-tw_*k1/2,tubeLen*k1,tw_*k1,{w:0.5,fill:'#fff'})+L(sx,yg,sx+g*k1+3.2+tubeLen*k1+4,yg,{w:0.12,d:'8 2 1 2'});
   [-1,1].forEach(function(sg){var yy=yg+sg*e*k1;o+=L(sx+g*k1-4,yy,sx+g*k1+6.4,yy,{w:0.5})+R(sx+g*k1-5.5,yy-1.5,1.5,3,{w:0.3,fill:'#999'})+R(sx+g*k1+6.4,yy-1.5,1.5,3,{w:0.3,fill:'#999'})});
   o+=dV(uf,yg,X-rb*k1/2-8,String(gl),X-rb*k1/2-2)+dV(yg-e*k1,yg+e*k1,sx+g*k1+12,String(2*e),sx+g*k1+8)+dH(sx,sx+g*k1,yg+ph*k1/2+7,String(g),yg+ph*k1/2);
-  o+=lead(sx+g*k1/2,yg-0.5,sx+g*k1/2-40,top+rh*k1+8,'Косынка t10 С345','на стенке под верхней полкой, Kf6 с двух сторон',1);
-  o+=lead(sx+g*k1+1.2,yg-ph*k1/2+3,sx+g*k1+8,yg-ph*k1/2-26,'Пластины t16 ×2',''+lab1,1);
+  o+=lead(sx+g*k1/2,yg-0.5,sx+g*k1/2-5,top-1,'Косынка t10 С345','Kf6 с двух сторон',1);
+  o+=lead(sx+g*k1+1.2,yg-ph*k1/2+3,sx+g*k1+8,yg-ph*k1/2-16,'Пластины t16 ×2',''+lab1,1);
   o+=lead(sx+g*k1+4,yg+e*k1,sx+g*k1+26,yg+ph*k1/2+16,'2 болта М16 кл. 8.8','выше и ниже трубы, до трубы '+(e-tw_/2)+' мм '+lab2,1);
   o+=lead(sx+g*k1+3.2+tubeLen*k1*0.7,yg-tw_*k1/2,sx+g*k1+3.2+tubeLen*k1*0.7+6,yg-tw_*k1/2-9,'Труба '+tw_+'×'+tw_+'×4','',1);
   return o};
