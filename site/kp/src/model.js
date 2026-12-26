@@ -206,6 +206,7 @@ export function buildModel(s, st) {
     for (const o of LAY) { if (o === it || !o.placed || o.wall !== wi) continue; if (!(b < o.c - o.w / 2 - 0.15 || a > o.c + o.w / 2 + 0.15)) return false; }
     if (wi === 'S' && ext && !(b < ex0 - 0.1 || a > ex1 + 0.1)) return false;
     if (w.ax === 'x') for (const x of fx) if (x > a - 0.1 && x < b + 0.1) return false;
+    if (w.ax === 'z' && (it.kind === 'gate' || it.kind === 'door')) { const np = Math.max(Math.ceil(W / 6) - 1, 0); for (let j = 1; j <= np; j++) { const z = -W / 2 + W * j / (np + 1); if (z > a - 0.1 && z < b + 0.1) return false; } }  // стойки торцевого фахверка
     if (w.ax === 'z' && nsp > 1 && s.crane === 'none') for (let k = 1; k < nsp; k++) { const z = -W / 2 + W * k / nsp; if (z > a - 0.1 && z < b + 0.1) return false; }
     return true;
   };
