@@ -87,7 +87,7 @@ function craneSplice(ox,oy,bm){var s='',h=bm.h_mm*K,tf=bm.tf_mm*K,Lh=70,pl=34,tw
  s+=R(ox-pl/2,oy-h/2+tf+2,pl,h-2*tf-4,0.5,'#ddd')+R(ox-pl*1.3/2,oy-h/2-1.4,pl*1.3,1.4,0.5,'#bbb')+R(ox-pl*1.3/2,oy+h/2,pl*1.3,1.4,0.5,'#bbb');
  var cols=[-13,-5,5,13],rowsy=[-(h/2-tf-6),0,(h/2-tf-6)];
  cols.forEach(function(cx){rowsy.forEach(function(ry){s+=C(ox+cx,oy+ry,1.1)+L(ox+cx-1.3,oy+ry,ox+cx+1.3,oy+ry,0.12)+L(ox+cx,oy+ry-1.3,ox+cx,oy+ry+1.3,0.12)})});
- s+=dH(ox-0.5,ox+0.5,oy-h/2-9,'10',oy-h/2)+dH(ox-pl/2,ox+pl/2,oy+h/2+10,'340',oy+h/2+1.4)+dH(ox-13,ox-5,oy+h/2+17,'80',oy+rowsy[2])+dH(ox-5,ox+5,oy+h/2+17,'100',oy+rowsy[2])+dH(ox+5,ox+13,oy+h/2+17,'80',oy+rowsy[2])+dV(oy-h/2,oy+h/2,ox-Lh-8,String(bm.h_mm),ox-Lh);
+ s+=dH(ox-0.5,ox+0.5,oy-h/2-9,'',oy-h/2)+T(ox-22,oy-h/2-10,'зазор 10',{sz:2.2})+dH(ox-pl/2,ox+pl/2,oy+h/2+10,'340',oy+h/2+1.4)+dH(ox-13,ox-5,oy+h/2+17,'80',oy+rowsy[2])+dH(ox-5,ox+5,oy+h/2+17,'100',oy+rowsy[2])+dH(ox+5,ox+13,oy+h/2+17,'80',oy+rowsy[2])+dV(oy-h/2,oy+h/2,ox-Lh-8,String(bm.h_mm),ox-Lh);
  s+=ld(ox,oy-h/2-1,ox+28,oy-h/2-17,'Накладки полок t12 ×2 (440×'+Math.round(bm.b_mm)+')','стыковые, шов Kf6 — только поперёк',1);
  s+=ld(ox+13,oy,ox+36,oy+h/2+30,'Болты М20 кл. 10.9 — 12 шт. (по 6 на сторону)','накладки стенки t10 ×2 (340×'+Math.round(bm.h_mm-2*bm.tf_mm-40)+')',1);
  return s}
@@ -99,9 +99,9 @@ function craneSeat(ox,oy,col,bm,o){var s='',hc=col.h_mm*K,h=bm.h_mm*K,b=bm.b_mm*
  s+=R(bx-7,cy-h/2-h/2,0,0,0);
  [-1,1].forEach(function(sg){var x=bx+sg*(b/2-8);s+=L(x,cy-tf-2,x,cy+4,0.5)+R(x-1.3,cy+2,2.6,1.2,0.3,'#ddd')});
  s+=L(bx,cy-h-14,bx,cy+36,0.12,'8 2 1 2')+T(bx+3,cy-h-15,'ось рельса',{sz:2.2});
- s+=dH(cx,bx,cy+46,'750 (ось колонны — ось рельса)',cy+34)+dH(ce,bx,cy+38,String(Math.round(axd)),cy+2)+dV(cy,cy+34,ce+pl*K*0.8+6,'340',ce+pl*K*0.8)+dV(cy-h,cy,bx+b/2+8,String(bm.h_mm),bx+b/2)+dH(ce,ce+pl*K,cy-h-18,String(Math.round(pl)),cy-1);
+ s+=dH(cx,bx,cy+46,'750 (ось колонны — ось рельса)',cy+34)+dH(ce,bx,cy+38,String(Math.round(axd)),cy+2)+dV(cy,cy+34,ce+pl*K*0.8+6,'340',ce+pl*K*0.8)+dV(cy-h,cy,bx-b/2-8,String(bm.h_mm),bx-b/2)+dH(ce,ce+pl*K,cy-h-18,String(Math.round(pl)),cy-1);
  s+=ld(ce+10,cy+1.5,ce+pl*K+8,cy-h-26,'Плита консоли t20 С345, '+Math.round(pl)+'×'+Math.round(bm.b_mm+60),'шов Kf8 к колонне; ребро t12 (С255)',1);
- s+=ld(bx+b/2-8,cy+2,bx+b/2+14,cy+24,'Болты М20 — 2 шт. в овальных отв. ⌀22×30','(зазор на температуру), гайка и контргайка',1);
- s+=ld(bx+b/2,cy-h/2,bx+b/2+22,cy-h/2-6,'Балка '+bm.profile,'с рельсом КР70 (сечение)',1);
+ s+=ld(bx+b/2-8,cy+2,bx+b/2+14,cy+10,'Болты М20 — 2 шт. в овальных отв. ⌀22×30','(зазор на температуру), гайка и контргайка',1);
+ s+=ld(bx+0.6,cy-h/2,bx+b/2+22,cy-h/2-8,'Балка '+bm.profile,'с рельсом КР70 (сечение)',1);
  return s}
 root.RSKXN={T:T,L:L,R:R,C:C,dH:dH,dV:dV,ld:ld,hd:hd,para:para,wrap:wrap,iEnd:iEnd,beamCol:beamCol,plateView:plateView,beamOnBeam:beamOnBeam,base:base,basePlan:basePlan,bolt:bolt,railFix:railFix,craneSplice:craneSplice,craneSeat:craneSeat}})(typeof window!=='undefined'?window:this);
