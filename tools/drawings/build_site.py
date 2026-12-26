@@ -9,9 +9,19 @@ g=open(os.path.join(here,'gen.js'),encoding='utf8').read()
 a=g.index("const col=prof[");b=g.index("fs.writeFileSync('ctx_'")
 body=g[a:b]
 body=body.replace("params.steel==='S355'?'С355':'С255'","SN")
+def must(a,b):
+    global body
+    assert body.count(a)==1,(a[:60],body.count(a)); body=body.replace(a,b)
+must("const col=prof[km.columns[0].profile],raf=prof[km.rafters[0].profile],","const TRF=!prof[km.rafters[0].profile],col=prof[km.columns[0].profile],raf=prof[km.rafters[0].profile]||{name:'ферма Ф1',h:160,b:160,tw:6,tf:6,m:24},")
+must("km.rafters.forEach(c=>{const hl=","(TRF?[]:km.rafters).forEach(c=>{const hl=")
+must("km.edge_beams.forEach(","if(TRF)km.rafters.forEach(c=>add('Ферма Ф1 (две полуфермы, стык в коньке)','трубы □ С345',Math.round(c.length_m*1000),c.count,c.kg_per_m*c.length_m));\nkm.edge_beams.forEach(")
+must("add('Пластина фланца карниза'","!TRF&&add('Пластина фланца карниза'")
+must("add('Пластина фланца конька'","!TRF&&add('Пластина фланца конька'")
+must("colMark:'К1',","truss:TRF,colMark:'К1',")
 body=body.replace("const sc=","const SN='С'+((/(\\d+)/.exec(params.steel||'')||[0,'255'])[1]),sc=")
 ev=g[g.index("const svgs=await p.evaluate(c=>{")+len("const svgs=await p.evaluate(c=>{"):g.index(",ctx);\nfs.mkdirSync")]
-ev=ev.replace("RSKKM.frame(c,no,t,b)","RSKKM.frame(c,no,t,b)")
+ev=ev.replace("const s6=F(6,'Узел карниза',RSKKnee.eave(c)),s7=F(7,'Узел конька',RSKKnee.ridge(c));","const s6=c.truss?F(6,'Ферма Ф1. Схема',c.truss.s1):F(6,'Узел карниза',RSKKnee.eave(c)),s7=c.truss?F(7,'Ферма Ф1. Узлы',c.truss.s2):F(7,'Узел конька',RSKKnee.ridge(c));")
+assert "c.truss.s1" in ev
 mods=''.join(open(os.path.join(here,f),encoding='utf8').read()+'\n' for f in ['base.js','knee.js','sheets.js','panels.js','kmnodes.js','kzh.js','kzh2.js','ar.js','kmd.js','truss.js','trusssheets.js','mezz.js','mezzsheets.js','crane.js','cranesheets.js','annex.js','annexsheets.js','xnodes.js','xsheets.js'])
 out="/* Автогенерация: tools/drawings/build_site.py. Не править руками. */\nvar PL="+json.dumps(prof,ensure_ascii=False,separators=(",",":"))+";\n"+mods+open(os.path.join(here,"site_extra.js"),encoding="utf8").read()+"""
 (function(root){'use strict';
@@ -19,7 +29,7 @@ var PROF=%s;
 var prof={};Object.keys(PROF).forEach(function(k){var p=PROF[k];prof[k]={name:k,h:p[0],b:p[1],tw:p[2],tf:p[3],m:p[4]}});
 function ok(D){try{var s=D.s,f=D.f,r=D.calc&&D.calc.raw,g=D.geo;if(!r||!r.kmd||!s||!f)return false;if((f.roof||'gable')!=='gable')return false;
  if(Math.ceil(s.W/(f.cross||12)-1e-9)>1)return false;var km=r.kmd;if(!km.columns||!km.columns.length||!km.rafters||!km.rafters.length||!km.end_posts||!km.end_posts.length)return false;
- return !!(prof[km.columns[0].profile]&&prof[km.rafters[0].profile]&&prof[km.end_posts[0].profile])}catch(e){return false}}
+ return !!(prof[km.columns[0].profile]&&(prof[km.rafters[0].profile]||s.truss==='reshetchatye')&&prof[km.end_posts[0].profile])}catch(e){return false}}
 function buildCtx(params,r){
  const km=r.kmd;
 %s
@@ -27,6 +37,9 @@ function buildCtx(params,r){
 function build(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||''),plinth:(D.f.plinth>0),plinth_h:(D.f.plinth>0?D.f.plinth:0)};
  var c=buildCtx(params,r);
+ if(c.truss){var P={span:params.span*1000,step:params.frame_step*1000,snow:params.snow,wind:params.wind,slope:params.slope,steel:params.steel,eave:params.eave*1000},d=RSKTruss.design(P);if(d.error)throw new Error(d.error);
+  var tc={span:params.span,slope:params.slope,step:P.step,steel:params.steel.replace('S','С'),snow:params.snow,col:{h:c.col.h},doc:c.doc,total:15,stage:'Э',dev:'',date:''};
+  c.truss={s1:RSKTrussSheets.scheme(tc,d),s2:RSKXS.truss(tc,d)}}
  return (function(c){%s)(c)}
 
 function okKZH(D){try{if(!ok(D))return false;var s=D.s,r=D.calc.raw;return !!(s.slab&&r.slab_spec&&r.slab_m3>0&&(r.found_m3>0||s.piles)&&r.slab_spec.sand_m3!=null)}catch(e){return false}}
@@ -44,7 +57,7 @@ function buildKMD(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:(kc.kmdOthers?7:6)});
  return [RSKKM.frame(c,1,'Ведомость отправочных марок',RSKKMD.vedomost(c)),RSKKM.frame(c,2,'Марка К1',RSKKMD.k1(c)),RSKKM.frame(c,3,'Марка Р1',RSKKMD.r1(c)),].concat([RSKKM.frame(c,4,'Стойки СТ1, СТ2',RSKKMD.sheetSt(c)),RSKKM.frame(c,5,'Прогоны и ригели стен',RSKKMD.sheetPr(c)),RSKKM.frame(c,6,'Ведомость метизов',RSKKMD.sheet5(c))]).concat(kc.kmdOthers?[RSKKM.frame(c,7,'Прочие марки',RSKKMD.sheet4(c))]:[])}
-root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
+root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:function(D){return ok(D)&&D.s.truss!=='reshetchatye'},buildKMD:buildKMD};
 })(typeof window!=='undefined'?window:this);
 """ % (json.dumps(tbl,ensure_ascii=False,separators=(',',':')),body,ev)
 open(os.path.join(root,'site/kp/kmgen.js'),'w',encoding='utf8').write(out)

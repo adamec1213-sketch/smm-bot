@@ -20,7 +20,7 @@ function head(x,y,n,t,sc){return C(x,y,4)+T(x,y+1.1,String(n),{a:'middle',sz:3.2
 function purlin(c,k,cx,withPanel,panelRight,ext){var s='',tf=c.raf.tf,zh=300,zb=80,tz=3,bw=c.raf.b;
  var half=bw*k/2;
  /* верхняя полка ригеля (вид в профиль: линия + толщина) */
- if(ext){s+=R(cx-50,0,100,tf*k,0.6)+R(cx-c.raf.tw*k/2,tf*k,c.raf.tw*k,26,0.6)+'<polyline points="'+f(cx-50)+',0 '+f(cx-52)+','+f(tf*k/2)+' '+f(cx-48)+','+f(tf*k)+'" fill="none" stroke="#000" stroke-width="0.3"/>'}else s+=R(cx-bw*k/2*1.0-6,0,bw*k+12,tf*k,0.6);
+ if(ext&&c.truss){s+=R(cx-80*k,0,160*k,160*k,0.6)+R(cx-80*k+6*k,6*k,148*k,148*k,0.3)}else if(ext){s+=R(cx-50,0,100,tf*k,0.6)+R(cx-c.raf.tw*k/2,tf*k,c.raf.tw*k,26,0.6)+'<polyline points="'+f(cx-50)+',0 '+f(cx-52)+','+f(tf*k/2)+' '+f(cx-48)+','+f(tf*k)+'" fill="none" stroke="#000" stroke-width="0.3"/>'}else s+=R(cx-bw*k/2*1.0-6,0,bw*k+12,tf*k,0.6);
  /* кронштейн: пластина t6, приварена к полке, h=180 */
  var cl=cx-tz*k-6*k;s+=R(cx-3*k-6*k*0,-180*k,6*k,180*k,0.5);
  /* Z-прогон: стенка слева от кронштейна, полки разнонаправленные */
@@ -66,7 +66,7 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
   s+=ld(X+8,Y-40,X+30,Y-58,'Кровельная панель t='+(c.roofT||150),'ТСП, минвата',1);
   var cz=Math.cos(al*Math.PI/180),sz=Math.sin(al*Math.PI/180),zlx=-3*k-3*k+0.15,zly=-(20+150)*k;s+=ld(X+zlx*cz+zly*sz,Y-zlx*sz+zly*cz,X-40,Y-46,'Прогон Z300','С390',-1);
   s+=ld(X+1,Y-12,X+30,Y-14,'Кронштейн t6, болт М12','',1);
-  s+=ld(X+2,Y+0.8,X+26,Y+14,'Ригель '+c.raf.name,'верхняя полка',1);
+  s+=ld(X+2,Y+0.8,X+26,Y+14,(c.truss?'Верхний пояс фермы □160×160×6':'Ригель '+c.raf.name),(c.truss?'сечение':'верхняя полка'),1);
   s+=T(X-60,Y+8,'уклон '+al+'°',{sz:2.6});
  })();
  /* ---- узел 3: цоколь, масштаб 1:5 ---- */
@@ -86,7 +86,7 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
  (function(){var k=0.1,X=315,Y=205;s+=head(215,144,7,'Прогоны у конька','1:10');
   var half=function(){var g=purlin(c,k,-45,true,-1.2).svg;
    /* ригель: верхняя линия и нижняя полка */
-   g+=L(-90,0,0,0,0.8)+L(-90,c.raf.tf*k,0,c.raf.tf*k,0.5);
+   g+=L(-90,0,0,0,0.8)+L(-90,(c.truss?160:c.raf.tf)*k,0,(c.truss?160:c.raf.tf)*k,0.5);
    return g};
   s+='<g transform="translate('+f(X)+' '+f(Y)+') rotate('+(-al)+')">'+half()+'</g>';
   s+='<g transform="translate('+f(X)+' '+f(Y)+') scale(-1 1) rotate('+(-al)+')">'+half()+'</g>';
@@ -95,7 +95,7 @@ function nodes(c){var s='',t=c.wallT||120,al=(c.slope||8);
   s+='<polygon points="'+f(X-16)+','+f(Y+top+2)+' '+f(X)+','+f(Y+top-3)+' '+f(X+16)+','+f(Y+top+2)+' '+f(X+14)+','+f(Y+top+3.5)+' '+f(X)+','+f(Y+top-1.5)+' '+f(X-14)+','+f(Y+top+3.5)+'" fill="#fff" stroke="#000" stroke-width="0.5"/>';
   s+=ld(X,Y+top-2.5,X+30,Y+top-14,'Конёк, нащельник','на кровельной панели',1);
   var ca=Math.cos(al*Math.PI/180),sa=Math.sin(al*Math.PI/180),zl=-45*1-3*k-3*k,zy=-(20+150)*k;s+=ld(X+zl*ca+zy*sa,Y-zl*sa+zy*ca,X-86,Y-52,'Прогон Z300 (2 шт.)','С390, у конька парные',-1);
-  s+=ld(X+45,Y+8,X+60,Y+24,'Ригель '+c.raf.name,'',1);
+  s+=ld(X+45,Y+8,X+60,Y+24,(c.truss?'Верхний пояс фермы □160×160×6':'Ригель '+c.raf.name),'',1);
   s+=L(X,Y-60,X,Y+10,0.18,'9 1.5 1.5 1.5');
  })();
  return s}

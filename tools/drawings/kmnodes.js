@@ -8,7 +8,9 @@ function hd(x,y,t){return T(x,y,t,{sz:3.4})}
 function num(x,y,n){return C(x+0,y,3.6,{w:0.3})+T(x,y+1.2,String(n),{a:'middle',sz:3})}
 /* труба-пояс как две линии вдоль оси от (x1,y1) к (x2,y2), ширина w */
 function tube(x1,y1,x2,y2,w){var dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),nx=-dy/l*w/2,ny=dx/l*w/2;return poly([[x1+nx,y1+ny],[x2+nx,y2+ny],[x2-nx,y2-ny],[x1-nx,y1-ny]],'#fff',0.5)}
-function ibeamSec(x,y,h,b,tf,tw,q){q=q||k;return R(x-b*q/2,y-h*q/2,b*q,tf*q,{w:0.5,fill:'#fff'})+R(x-b*q/2,y+h*q/2-tf*q,b*q,tf*q,{w:0.5,fill:'#fff'})+R(x-tw*q/2,y-h*q/2+tf*q,tw*q,(h-2*tf)*q,{w:0.5,fill:'#fff'})}
+var TM=false,TH=0,TB=0;
+function boxSec(x,y,h,b,w,q){return R(x-b*q/2,y-h*q/2,b*q,h*q,{w:0.5,fill:'#fff'})+R(x-b*q/2+w*q,y-h*q/2+w*q,(b-2*w)*q,(h-2*w)*q,{w:0.3,fill:'#fff'})}
+function ibeamSec(x,y,h,b,tf,tw,q){q=q||k;if(TM&&h===TH&&b===TB)return boxSec(x,y,h,b,6,q);return R(x-b*q/2,y-h*q/2,b*q,tf*q,{w:0.5,fill:'#fff'})+R(x-b*q/2,y+h*q/2-tf*q,b*q,tf*q,{w:0.5,fill:'#fff'})+R(x-tw*q/2,y-h*q/2+tf*q,tw*q,(h-2*tf)*q,{w:0.5,fill:'#fff'})}
 function arrowHead(x,y,ang,l){l=l||2.6;return poly([[x,y],[x-l*Math.cos(ang-0.3),y-l*Math.sin(ang-0.3)],[x-l*Math.cos(ang+0.3),y-l*Math.sin(ang+0.3)]],'#000',0.1)}
 /* размер вдоль направления: fn(a,n)->[x,y]; от a1 до a2 на смещении n, выносные от ne */
 function dimG(fn,a1,a2,n,ne,label,sz){var p1=fn(a1,n),p2=fn(a2,n),e1=fn(a1,ne),e2=fn(a2,ne),sg=n>ne?1:-1,q0=fn(a1,n),q1=fn(a1,n+1),nl=Math.hypot(q1[0]-q0[0],q1[1]-q0[1]),nv=[(q1[0]-q0[0])/nl*sg,(q1[1]-q0[1])/nl*sg];
@@ -92,14 +94,14 @@ function bracing(c){var s='',h=c.col.h,b=c.col.b,tf=c.col.tf,tw=c.col.tw,ang=Mat
  s+=T(26,281,'Усилия в связях: ГС1 ≈ 44 кН, ВС1 ≈ 33 кН (ветер на торец). Расчёт — в файле «Расчёты узлов» (отдельно от чертежа).',{sz:2.4})+T(26,277,'Болты вне труб (по бокам); в узле 3 пластины сведены вплотную. ',{sz:2.4})+T(26,273,'Пластины t16: допущение, проверяет конструктор.',{sz:2.4});
  s+=T(26,286,NOTE.slice(0,NOTE.lastIndexOf(' ',118)),{sz:2.4})+T(26,290,NOTE.slice(NOTE.lastIndexOf(' ',118)+1),{sz:2.4});
  return s}
-function bracingH(c){var s='',h=c.col.h,b=c.col.b,tf=c.col.tf,tw=c.col.tw,ang=Math.atan2(c.eave*1000,c.step*1000),ca=Math.cos(ang),sa=Math.sin(ang);
+function bracingH(c){TM=!!c.truss;TH=c.raf.h;TB=c.raf.b;var s='',h=c.col.h,b=c.col.b,tf=c.col.tf,tw=c.col.tw,ang=Math.atan2(c.eave*1000,c.step*1000),ca=Math.cos(ang),sa=Math.sin(ang);
  s+=T(26,24,'Узлы горизонтальных связей ГС1 и РС1',{sz:5})+T(26,29,'ГС1 — труба 100×100×4 (крест из сплошного раскоса и двух половин); РС1 — труба 80×80×4. Узлы — допущение, проверяет конструктор.',{sz:3});
  var rh=c.raf.h,rb=c.raf.b,rtf=c.raf.tf,rtw=c.raf.tw,k1=0.1;
  /* общий рисунок: сечение ригеля (стенка+полки) и узел вдоль оси раскоса: косынка t10 горизонтально на стенке под верхней полкой, две пластины t12 стоймя, труба, 2 болта по бокам (±e по вертикали) */
  var node=function(X,Y,num_,title,tw_,e,ph,gl,tubeLen,lab1,lab2,g){
-  var top=Y+4,cy=top+rh*k1/2,uf=top+rtf*k1,yg=uf+gl*k1,sx=X+rtw*k1/2;
+  var top=Y+4,cy=top+rh*k1/2,uf=top+rtf*k1,yg=uf+gl*k1,sx=X+(c.truss?rb*k1/2:rtw*k1/2);
   var o=hd(X-30,Y-8,title)+num(X+95,Y-10,num_);
-  o+=R(X-rb*k1/2,top,rb*k1,rtf*k1,{w:0.5,fill:'#fff'})+R(X-rb*k1/2,top+rh*k1-rtf*k1,rb*k1,rtf*k1,{w:0.5,fill:'#fff'})+R(X-rtw*k1/2,uf,rtw*k1,(rh-2*rtf)*k1,{w:0.5,fill:'#fff'});
+  o+=c.truss?boxSec(X,top+rh*k1/2,rh,rb,6,k1):(R(X-rb*k1/2,top,rb*k1,rtf*k1,{w:0.5,fill:'#fff'})+R(X-rb*k1/2,top+rh*k1-rtf*k1,rb*k1,rtf*k1,{w:0.5,fill:'#fff'})+R(X-rtw*k1/2,uf,rtw*k1,(rh-2*rtf)*k1,{w:0.5,fill:'#fff'}));
   g=g||300;o+=R(sx,yg-0.5,g*k1,1,{w:0.5,fill:'#bbb'});
   o+=R(sx+g*k1,yg-ph*k1/2,1.6,ph*k1,{w:0.5,fill:'#ccc'})+R(sx+g*k1+1.6,yg-ph*k1/2,1.6,ph*k1,{w:0.5,fill:'#bbb'});
   o+=R(sx+g*k1+3.2,yg-tw_*k1/2,tubeLen*k1,tw_*k1,{w:0.5,fill:'#fff'})+L(sx,yg,sx+g*k1+3.2+tubeLen*k1+4,yg,{w:0.12,d:'8 2 1 2'});
@@ -110,8 +112,8 @@ function bracingH(c){var s='',h=c.col.h,b=c.col.b,tf=c.col.tf,tw=c.col.tw,ang=Ma
   o+=lead(sx+g*k1+4,yg+e*k1,sx+g*k1+26,yg+ph*k1/2+16,'2 болта М16 кл. 8.8','выше и ниже трубы, до трубы '+(e-tw_/2)+' мм '+lab2,1);
   o+=lead(sx+g*k1+3.2+tubeLen*k1*0.7,yg-tw_*k1/2,sx+g*k1+3.2+tubeLen*k1*0.7+6,yg-tw_*k1/2-9,'Труба '+tw_+'×'+tw_+'×4','',1);
   return o};
- s+=node(70,62,1,'Узел 1. РС1 к ригелю, разрез по оси (1:10)',80,90,240,130,240,'240×140','',300);
- s+=node(205,62,2,'Узел 2. ГС1 к ригелю, разрез по оси (1:10)',100,90,240,130,240,'240×140','',460);
+ s+=node(70,62,1,(c.truss?'Узел 1. РС1 к верхнему поясу фермы (1:10)':'Узел 1. РС1 к ригелю, разрез по оси (1:10)'),80,90,240,130,240,'240×140','',300);
+ s+=node(205,62,2,(c.truss?'Узел 2. ГС1 к верхнему поясу фермы (1:10)':'Узел 2. ГС1 к ригелю, разрез по оси (1:10)'),100,90,240,130,240,'240×140','',460);
  s+=T(26,142,'Ригель показан сечением; ось раскоса ГС1 — под углом ≈'+Math.round(Math.atan2(c.step*1000,(c.span*1000/2)/Math.cos(c.slope*Math.PI/180)-1400)*180/Math.PI)+'° к оси ригеля (разрез по оси условно).',{sz:2.4});
  /* вид сверху на узел 5 (1:5): косынка 460 вдоль оси, пластины и труба под углом */
  var XP=110,YP=222,kq=0.1,bt=Math.atan2(c.step*1000,(c.span*1000/2)/Math.cos(c.slope*Math.PI/180)-1400),sx2=Math.sin(bt),cx2=Math.cos(bt);
@@ -139,7 +141,7 @@ function bracingH(c){var s='',h=c.col.h,b=c.col.b,tf=c.col.tf,tw=c.col.tw,ang=Ma
  return s}
 
 /* ---------- КМ-12: стойка фахверка СТ1 ---------- */
-function postSheet(c){var k=0.1,s='',p=c.post,p2=c.p2||{x:360,y:300,t:20,bolt:20,hole:22},ph=p.h,pb=p.h;/* ширина в плоскости, перпендикулярной стене: стойка стоит сильной осью к ветру */
+function postSheet(c){TM=!!c.truss;TH=c.raf.h;TB=c.raf.b;var k=0.1,s='',p=c.post,p2=c.p2||{x:360,y:300,t:20,bolt:20,hole:22},ph=p.h,pb=p.h;/* ширина в плоскости, перпендикулярной стене: стойка стоит сильной осью к ветру */
  s+=T(26,24,'Стойка торцевого фахверка СТ1 — узлы',{sz:5})+T(26,29,'Масштабы указаны у узлов. Профиль стойки '+p.name+'. Стойка шарнирная вверху: нагрузка от ветра передаётся на ригель торцевой рамы.',{sz:3});
  /* узел 1: база */
  var X=70,Y=60;s+=hd(X-30,Y-18,'Узел 1. База СТ1 (разрез ⟂ стене, 1:10)')+num(X+110,Y-20,1);
@@ -159,20 +161,20 @@ function postSheet(c){var k=0.1,s='',p=c.post,p2=c.p2||{x:360,y:300,t:20,bolt:20
  s+=axis(X,Y-6,X,Y+40+pt+3+fh+4);
  s+=T(X-30,Y-8,'Верх бетона Ф2 −0,250; верх плиты базы −0,200 (КЖ)',{sz:2.6});
  /* узел 2: верх стойки к ригелю торцевой рамы (1:10): скользящее опирание */
- var X2=215,Y2=70,q=0.1,rh=c.raf.h*q,rtf=c.raf.tf*q,rb=c.raf.b*q;s+=hd(X2-40,Y2-18,'Узел 2. Верх СТ1: скользящее опирание на ригель (1:10)')+num(X2+74,Y2-20,2);
- s+=R(X2-rb/2,Y2,rb,rtf,{w:0.5,fill:'#fff'})+R(X2-rb/2,Y2+rh-rtf,rb,rtf,{w:0.5,fill:'#fff'})+R(X2-c.raf.tw*q/2,Y2+rtf,c.raf.tw*q,rh-2*rtf,{w:0.5,fill:'#fff'});
+ var X2=215,Y2=70,q=0.1,rh=c.raf.h*q,rtf=c.raf.tf*q,rb=c.raf.b*q;s+=hd(X2-40,Y2-18,(c.truss?'Узел 2. Верх СТ1: скользящее опирание на нижний пояс фермы (1:10)':'Узел 2. Верх СТ1: скользящее опирание на ригель (1:10)'))+num(X2+74,Y2-20,2);
+ if(c.truss){rb=12;rh=12;s+=boxSec(X2,Y2+rh/2,120,120,5,q)}else s+=R(X2-rb/2,Y2,rb,rtf,{w:0.5,fill:'#fff'})+R(X2-rb/2,Y2+rh-rtf,rb,rtf,{w:0.5,fill:'#fff'})+R(X2-c.raf.tw*q/2,Y2+rtf,c.raf.tw*q,rh-2*rtf,{w:0.5,fill:'#fff'});
  var pq=pb*q,gap=10,pl=25,yb=Y2+rh;
  s+=R(X2-pq/2,yb+gap,pq,55,{w:0.6,fill:'#fff'})+L(X2-pq/2+p.tf*q,yb+gap,X2-pq/2+p.tf*q,yb+gap+55,{w:0.2})+L(X2+pq/2-p.tf*q,yb+gap,X2+pq/2-pq*0+(-p.tf*q),yb+gap+55,{w:0.2});
  [-1,1].forEach(function(e){s+=R(X2+e*(pq/2+0.4+1)-1,yb,2,pl,{w:0.5,fill:'#999'})});
  s+=dV(yb,yb+gap,X2-pq/2-14,'100',X2-pq/2-3);
  s+=lead(X2+pq/2+2,yb+pl/2,X2+pq/2+22,yb+pl+8,'Накладки t20, 200×250 + рёбра t10 — на сварке Kf6 к нижней полке','зазор до полок стойки 2 мм; ход по вертикали 100 мм (прогиб ригеля)',1);
- s+=lead(X2+rb/2,Y2+rh/2,X2+rb/2+14,Y2+rh/2-16,'Ригель торцевой рамы '+c.raf.name,'',1);
+ s+=lead(X2+rb/2,Y2+rh/2,X2+rb/2+14,Y2+rh/2-16,(c.truss?'Нижний пояс фермы торцевой рамы □120×120×5':'Ригель торцевой рамы '+c.raf.name),'',1);
  s+=lead(X2+pq/2,yb+gap+35,X2+pq/2+18,yb+gap+46,'СТ1 '+p.name+', сильная ось к ветру','в плоскости стены раскреплена ригелями стены',1);
  s+=T(X2-40,yb+gap+66,'Ветровая реакция (≈9 кН) передаётся на ригель через накладки; ход 100 мм перекрывает прогиб ригеля. Допущение, проверяет конструктор.',{sz:2.5});
  /* узел 3: верх СТ2 под коньковым стыком (1:10) — решение инженера, допущение */
- var X3=335,Y3=66,rh3=c.raf.h*0.1,tpr=(c.tpR||20)*0.1,ext3=8,pq3=pb*0.1,gap3=10,tfr3=c.raf.tf*0.1;
+ var X3=335,Y3=66,rh3=c.raf.h*0.1,tpr=(c.tpR||20)*0.1,ext3=8,pq3=pb*0.1,gap3=10,tfr3=(c.truss?12:c.raf.tf*0.1);
  s+=hd(X3-40,Y3-20,'Узел 3. Верх СТ2 под коньком (1:10)')+num(X3+52,Y3-22,3);
- s+=R(X3-c.raf.b*0.05,Y3,c.raf.b*0.1,tfr3,{w:0.5,fill:'#fff'});/* нижняя полка ригелей, вид сбоку */
+ s+=c.truss?boxSec(X3,Y3+6,120,120,5,0.1):R(X3-c.raf.b*0.05,Y3,c.raf.b*0.1,tfr3,{w:0.5,fill:'#fff'});/* нижняя полка ригелей, вид сбоку */
  s+=R(X3-14.5,Y3+tfr3,29,ext3,{w:0.5,fill:'#eee'})+[-7,7].map(function(bx){return C(X3+bx,Y3+tfr3+ext3/2,1.2,{w:0.4})}).join('');
  s+=R(X3-pq3/2,Y3+tfr3+ext3+gap3,pq3,50,{w:0.6,fill:'#fff'});
  [-1,1].forEach(function(e){s+=R(X3+e*(pq3/2+1.2)-1,Y3+tfr3,2,35,{w:0.5,fill:'#999'})});

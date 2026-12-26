@@ -331,7 +331,7 @@
     }
     if (kind === 'km' && window.RSKKMGen && RSKKMGen.ok(D)) {
       try { var kv = RSKKMGen.build(D), X = window.RSKExt3, ex = [];
-        [['okTruss', 'buildTruss'], ['okCrane', 'buildCrane'], ['okAnnex', 'buildAnnex']].forEach(function (k) { try { if (X && X[k[0]](D)) ex = ex.concat(X[k[1]](D)); } catch (e) { /* лист не строится — пропускаем */ } });
+        [['okCrane', 'buildCrane'], ['okAnnex', 'buildAnnex']].forEach(function (k) { try { if (X && X[k[0]](D)) ex = ex.concat(X[k[1]](D)); } catch (e) { /* лист не строится — пропускаем */ } });
         return printDoc('КМ — предварительный комплект', kv.concat(ex).map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
     }
     if (kind === 'km' && window.RSKExt3 && !(window.RSKKMGen && RSKKMGen.ok(D))) {
