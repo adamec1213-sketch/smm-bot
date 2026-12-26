@@ -41,9 +41,9 @@ function drawOps(arr,X,Y,k,total,yd,s){var seen={};
   if(!seen[o.key]){seen[o.key]=1;s+=dv(Y(y0),Y(y0+o.h),X(o.xl)-3,String(o.h),X(o.xl)-1)}});
  if(arr.length){var pts=[0];arr.forEach(function(o){pts.push(o.xl,o.xl+o.w)});pts.push(total);for(var i=0;i<pts.length-1;i++){if(pts[i+1]-pts[i]>1)s+=dh(X(pts[i]),X(pts[i+1]),yd,String(Math.round(pts[i+1]-pts[i])),yd-6)}}
  return s}
-function geo(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,rise=(W/2)*Math.tan(al),dTop=Math.round(((c.raf?c.raf.h:400)/2+20+300+(c.roofT||150))/Math.cos(al)),tw=(c.wallT||120),dc=Math.round((c.col?c.col.h:400)/2);var pb=(c.plH>0)?Math.round(c.plH*1000):0;return {pb:pb,W:W,H:H,al:al,rise:rise,dTop:dTop,tw:tw,dc:dc,Hr:H+dTop,Rr:H+rise+dTop}}
+function geo(c){var W=c.span*1000,H=c.eave*1000,al=c.slope*Math.PI/180,rise=(W/2)*Math.tan(al),dTop=Math.round(((c.raf?c.raf.h:400)/2+20+300+(c.roofT||150))/Math.cos(al)),tw=(c.wallT||120),dc=Math.round((c.col?c.col.h:400)/2)+260;var pb=(c.plH>0)?Math.round(c.plH*1000):0;return {pb:pb,W:W,H:H,al:al,rise:rise,dTop:dTop,tw:tw,dc:dc,Hr:H+dTop,Rr:H+rise+dTop}}
 function plan(c){var g=geo(c),W=g.W,Ln=c.length*1000,k=(Ln*0.005<=300&&W*0.005<=120)?0.005:0.0025,x0=70,y0=60,s='',n=c.nax,st=c.step*1000;
- var X=function(v){return x0+v*k},Y=function(v){return y0+(W-v)*k},ex=Math.round((c.col?c.col.b:200)/2)+g.tw,dd=g.dc+g.tw;
+ var X=function(v){return x0+v*k},Y=function(v){return y0+(W-v)*k},ex=Math.round((c.col?c.col.b:200)/2)+260+g.tw,dd=g.dc+g.tw;
  s+=T(220,24,'План на отм. 0,000',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
  /* стены снаружи колонн: наружный и внутренний контур */
  s+=R(X(-ex),Y(W+dd),(Ln+2*ex)*k,(W+2*dd)*k,'none',0.8)+R(X(-ex+g.tw),Y(W+dd-g.tw),(Ln+2*ex-2*g.tw)*k,(W+2*dd-2*g.tw)*k,'none',0.3);
@@ -111,7 +111,7 @@ function end(c,far){var g=geo(c),W=g.W,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,y
  nt.forEach(function(q,j){s+=T(40,226+j*4.4,q,{sz:2.6})});
  return s}
 function roof(c){var g=geo(c),W=g.W,Ln=c.length*1000,k=(Ln*0.005<=300&&W*0.005<=120)?0.005:0.0025,x0=70,y0=60,s='',n=c.nax,st=c.step*1000;
- var X=function(v){return x0+v*k},Y=function(v){return y0+(W-v)*k},ex=Math.round((c.col?c.col.b:200)/2)+g.tw,dd=g.dc+g.tw;
+ var X=function(v){return x0+v*k},Y=function(v){return y0+(W-v)*k},ex=Math.round((c.col?c.col.b:200)/2)+260+g.tw,dd=g.dc+g.tw;
  s+=T(220,24,'План кровли',{a:'middle',sz:4.2})+T(220,29,'Масштаб 1:'+Math.round(1/k),{a:'middle',sz:3});
  s+=R(X(-ex),Y(W+dd),(Ln+2*ex)*k,(W+2*dd)*k,'none',0.8);
  s+=L(X(-ex),Y(W/2),X(Ln+ex),Y(W/2),0.6)+T(X(Ln*0.85),Y(W/2)-1.5,'конёк '+lev(g.Rr),{sz:2.5});

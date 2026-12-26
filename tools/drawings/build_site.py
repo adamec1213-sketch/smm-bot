@@ -25,7 +25,7 @@ function buildCtx(params,r){
 %s
  return ctx}
 function build(D){var s=D.s,f=D.f,r=D.calc.raw;
- var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
+ var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||''),plinth:(D.f.plinth>0),plinth_h:(D.f.plinth>0?D.f.plinth:0)};
  var c=buildCtx(params,r);
  return (function(c){%s)(c)}
 
