@@ -56,8 +56,11 @@ function buildAR(D){var s=D.s,f=D.f,r=D.calc.raw;
 function buildKMD(D){var s=D.s,f=D.f,r=D.calc.raw;
  var params={length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.max(0,Math.round((s.win||0)/3.6)),city:(s.city||D.city||'')};
  var kc=buildCtx(params,r),c=Object.assign({},kc,{doc:'РСК-КМД-'+params.length+'x'+params.span,total:(kc.kmdOthers?7:6)});
+ if(kc.truss){var P={span:params.span*1000,step:params.frame_step*1000,snow:params.snow,wind:params.wind,slope:params.slope,steel:params.steel,eave:params.eave*1000},dd=RSKTruss.design(P);if(dd.error)throw new Error(dd.error);
+  var tc=Object.assign({},c,{total:4,span:params.span,slope:params.slope,step:P.step,steel:params.steel.replace('S','С'),snow:params.snow}),xs=RSKXS.kmdTruss(tc,dd,kc.nax);
+  return [RSKKM.frame(tc,1,'Марка Ф1-1. Полуферма',xs[0]),RSKKM.frame(tc,2,'Ферма Ф1. Ведомость марок и метизов',xs[1]),RSKKM.frame(tc,3,'Стойки СТ1, СТ2',RSKKMD.sheetSt(tc)),RSKKM.frame(tc,4,'Прогоны и ригели стен',RSKKMD.sheetPr(tc))]}
  return [RSKKM.frame(c,1,'Ведомость отправочных марок',RSKKMD.vedomost(c)),RSKKM.frame(c,2,'Марка К1',RSKKMD.k1(c)),RSKKM.frame(c,3,'Марка Р1',RSKKMD.r1(c)),].concat([RSKKM.frame(c,4,'Стойки СТ1, СТ2',RSKKMD.sheetSt(c)),RSKKM.frame(c,5,'Прогоны и ригели стен',RSKKMD.sheetPr(c)),RSKKM.frame(c,6,'Ведомость метизов',RSKKMD.sheet5(c))]).concat(kc.kmdOthers?[RSKKM.frame(c,7,'Прочие марки',RSKKMD.sheet4(c))]:[])}
-root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:function(D){return ok(D)&&D.s.truss!=='reshetchatye'},buildKMD:buildKMD};
+root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
 })(typeof window!=='undefined'?window:this);
 """ % (json.dumps(tbl,ensure_ascii=False,separators=(',',':')),body,ev)
 open(os.path.join(root,'site/kp/kmgen.js'),'w',encoding='utf8').write(out)
