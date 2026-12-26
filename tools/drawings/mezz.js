@@ -20,7 +20,7 @@ function design(P,PL){/* P: area (м²), load (кг/м²), width B (м), length 
  /* главная: нагрузка от второстепенных — приведена к равномерной */
  var wmain=qd*secl*1.0, wmn=qn*secl; /* кН/м на главную с грузовой полосой, равной пролёту второстепенных (неразрезность не учитывается) */
  var main=pickBeam(mainl,[wmain,wmn]);
- var Hm=Math.min(4.2,P.eave*0.5>=3?3.6:P.eave*0.5);if(!sec||!main)return {error:'не удалось подобрать балки'};var colL=Hm*1000-140-main.s.h_mm-16;
+ var Hm=Math.min(4.2,P.eave*0.5>=3?3.6:P.eave*0.5);if(!sec||!main)return {error:'не удалось подобрать балки'};var colL=Hm*1000-140-main.s.h_mm-12;
  var N=qd*ba*bb;/* кН на колонну */
  var cols=PL.filter(function(p){return /К\d+$/.test(p.profile)||/Ш\d$/.test(p.profile)}).sort(function(a,b){return a.kg_m-b.kg_m}),col=null;
  for(var i=0;i<cols.length;i++){var s=cols[i],A=s.A_cm2*100,ix=Math.sqrt(s.Ix_cm4*1e4/A),i2=iy(s),lam=Math.max(colL/ix,colL/i2);if(lam>150)continue;var u=N*1000*1.05/(chi(lam,Ry)*A*Ry);if(u<=0.9){col={s:s,u:u,lam:lam};break}}
