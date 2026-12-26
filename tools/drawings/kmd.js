@@ -32,8 +32,9 @@ function marks(c){prep(c);var col=find(c,/^Колонна/),raf=find(c,/Полу
   ['4','Вута t8, С255','см. КМ-6',1,per(vt,pn(vt[4]))]]};
  var vsr=find(c,/^Вертикальная связь ВС1 \(сплош/),vhr=find(c,/^Вертикальная связь ВС1 \(полов/),nBr=vsr&&vhr?Math.round((2*pn(vsr[4])+pn(vhr[4]))/2):0;
  var K2=null;if(nBr>0&&nBr<nK){K.n=nK-nBr;K2={mark:'К2',name:'Колонна со связями ВС1',n:nBr,len:K.len,prof:K.prof,parts:K.parts.concat([['5','Косынка t12 С345','360×180',2,7.85e-6*360*180*12]])}}
- [K,Rm].concat(K2?[K2]:[]).forEach(function(m){m.mass=m.parts.reduce(function(a,p){return a+p[3]*p[4]},0);var p=m.prof;m.paint=((2*p.h+4*p.b-2*p.tw)/1000*m.len/1000)+0.3});
- return K2?[K,Rm,K2]:[K,Rm]}
+ var R2=null,nEnd=(c.nax&&c.nax>=5)?8:0;if(nEnd&&nR>nEnd){Rm.n=nR-nEnd;R2={mark:'Р2',name:'Полуригель с косынкой',n:nEnd,len:Rm.len,prof:Rm.prof,parts:Rm.parts.concat([['5','Косынка t10 С345','460×180',1,7.85e-6*460*180*10]])}}
+ [K,Rm].concat(K2?[K2]:[]).concat(R2?[R2]:[]).forEach(function(m){m.mass=m.parts.reduce(function(a,p){return a+p[3]*p[4]},0);var p=m.prof;m.paint=((2*p.h+4*p.b-2*p.tw)/1000*m.len/1000)+0.3});
+ return [K,Rm].concat(K2?[K2]:[]).concat(R2?[R2]:[])}
 function table(x,y,cols,rows,ws,rh){var s='',W=ws.reduce(function(a,b){return a+b},0),yy=y;
  rows.forEach(function(r,i){s+=L(x,yy,x+W,yy,i?0.2:0.5);var xx=x;r.forEach(function(v,j){s+=T(xx+1.5,yy+rh*0.68,String(v),{sz:2.6});xx+=ws[j]});yy+=rh});
  s+=L(x,yy,x+W,yy,0.5)+L(x,y,x,yy,0.5)+L(x+W,y,x+W,yy,0.5);var xx=x;ws.forEach(function(w){xx+=w;if(xx<x+W-0.1)s+=L(xx,y,xx,yy,0.2)});return s}
@@ -49,7 +50,8 @@ function vedomost(c){var m=marks(c),s='';
  s+=T(25,y+6,'Метизы: высокопрочные болты фланцевых соединений — по узлам КМ-6, КМ-7; анкерные болты — по КМ-5. Ведомость метизов — лист 6.',{sz:2.8});
  s+=T(25,y+12,'Длина полуригеля '+num(m[1].len)+' мм'+(m[1].len>13200?' превышает 13 200 мм — нужен монтажный стык, узел не разработан: нужны усилия в месте стыка от расчёта конструктора.':' — вывозится целиком на 13,6-метровом полуприцепе, монтажного стыка нет.'),{sz:2.8});
  s+=T(25,y+18,'Масса марок — по профилю и деталям спецификации КМ, без учёта сварных швов и отходов. Площадь окраски — по периметру профиля, ориентировочно.',{sz:2.8});
- if(m[2])s+=T(25,y+30,'Марка К2 — колонна со связями ВС1: как К1 плюс поз. 5, две косынки t12 С345 360×180, приварены торцом к стенке колонны (Kf6 с двух сторон, без прорезей) на отметках узлов КМ-14. К2: '+m[2].n+' шт., К1: '+m[0].n+' шт.',{sz:2.8});
+ var r2m=m.filter(function(q){return q.mark==='Р2'})[0];if(r2m)s+=T(25,y+34,'Марка Р2 — полуригель рам по осям 1, 2, N−1, N: как Р1 плюс поз. 5, косынка t10 С345 460×180 под ГС1/РС1 (КМ-15), в 700 мм от фланца.',{sz:2.8});
+ var k2m=m.filter(function(q){return q.mark==='К2'})[0];if(k2m)s+=T(25,y+30,'Марка К2 — колонна со связями ВС1: как К1 плюс поз. 5, две косынки t12 С345 360×180, приварены торцом к стенке колонны (Kf6 с двух сторон, без прорезей) на отметках узлов КМ-14. К2: '+m[2].n+' шт., К1: '+m[0].n+' шт.',{sz:2.8});
  s+=T(25,y+24,'ПРЕДВАРИТЕЛЬНО: КМД выпускается после утверждения КМ и расчёта конструктором.',{sz:2.8});
  return s}
 function sect(x,y,k,p){var h=p.h*k,b=p.b*k,tf=p.tf*k,tw=Math.max(p.tw*k,0.5);
