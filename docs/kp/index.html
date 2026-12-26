@@ -4504,9 +4504,9 @@ function truss(c,d){var K=0.1,sT=d.topS,sB=d.botS,web=d.marks.filter(function(m)
  return s}
 
 /* КМД фермы Ф1: марка Ф1-1 (полуферма) и ведомость марок/метизов. ПРЕДВАРИТЕЛЬНО. */
-function kmdTruss(c,d,nfr){var W=c.span*1000,half=W/2,k=Math.min(0.025,300/half),x0=48,y0=110,fx=function(v){return (+v).toFixed(2)};
+function kmdTruss(c,d,nfr){var W=c.span*1000,half=W/2,k=Math.min(0.025,300/half),x0=48,y0=88,fx=function(v){return (+v).toFixed(2)};
  var X0=function(v){return x0+v*k},Y0=function(v){return y0-v*k},ok=d.nodes.map(function(n){return n.x<=half+1});
- var s=head('Марка Ф1-1. Полуферма (отправочный элемент)','Две полуфермы на пролёт '+c.span+' м, стык в коньке на фланцах. Масштаб 1:'+Math.round(1/k)+'. Позиции — по таблице ниже. ПРЕДВАРИТЕЛЬНО.');
+ var s=head('Марка Ф1-1. Полуферма (отправочный элемент)','Две полуфермы на пролёт '+c.span+' м, стык в коньке и нижнего пояса на фланцах. Масштаб 1:'+Math.round(1/k)+'. Позиции — по таблице ниже. ПРЕДВАРИТЕЛЬНО.');
  var ord=['web','bot','top'];
  ord.forEach(function(ty){d.members.forEach(function(m){if(m.type!==ty||!ok[m.a]||!ok[m.b])return;var A=d.nodes[m.a],B=d.nodes[m.b],w=(d.marks.filter(function(q){return q.mark===m.mark})[0]||{prof:{b:80}}).prof.b;
   s+=X.L(X0(A.x),Y0(A.y),X0(B.x),Y0(B.y),Math.max(0.6,w*k))+X.L(X0(A.x),Y0(A.y),X0(B.x),Y0(B.y),Math.max(0.3,w*k-0.9),'');}) });
@@ -4530,13 +4530,13 @@ function kmdTruss(c,d,nfr){var W=c.span*1000,half=W/2,k=Math.min(0.025,300/half)
  /* углы реза раскосов */
  var an={};d.members.forEach(function(m){if(m.type!=='web'||!ok[m.a]||!ok[m.b]||an[m.mark])return;var A=d.nodes[m.a],B=d.nodes[m.b];an[m.mark]=Math.round(Math.abs(Math.atan2(B.y-A.y,B.x-A.x))*180/Math.PI*10)/10});
  var txt='Раскосы режутся под углом к оси: '+Object.keys(an).map(function(k2){return k2+' — '+String(an[k2]).replace('.',',')+'°'}).join(', ')+' (угол к горизонтали; торец срезается по грани пояса).';
- s+=X.para(26,y+8,txt+' Швы: раскос к поясу — по контуру Kf4; фланец к поясу — по контуру Kf8 (трубы — по ГОСТ 30245). Масса полуфермы по таблице, в калькуляторе ферма — '+Math.round(d.trussKg)+' кг (две полуфермы).',125,2.4);
+ s+=X.para(26,y+8,txt+' Швы: раскос к поясу — по контуру Kf4; фланец к поясу — по контуру Kf8 (трубы — по ГОСТ 30245). Масса полуфермы по таблице — '+tot+' кг (с пластинами, без болтов и швов); в калькуляторе ферма — '+Math.round(d.trussKg)+' кг (трубы с надбавкой), расхождение уточняет конструктор.',125,2.4);
  var b1=s;
  /* лист 2: ведомость марок и метизов */
  var s2=head('Ферма Ф1. Ведомость отправочных марок и метизов','Количество ферм на здание: '+nfr+' шт. ('+(2*nfr)+' полуфермы). ПРЕДВАРИТЕЛЬНО.');
- var r2=[['Марка','Наименование','Кол-во на здание','Масса, кг','Всего, кг'],['Ф1-1','Полуферма (два зеркальных элемента на ферму)',String(2*nfr),String(Math.round(d.trussKg/2)),String(Math.round(d.trussKg*nfr))]];
+ var r2=[['Марка','Наименование','Кол-во на здание','Масса, кг','Всего, кг'],['Ф1-1','Полуферма (два зеркальных элемента на ферму)',String(2*nfr),String(tot),String(tot*2*nfr)]];
  var cw2=[18,86,34,24,24],x2=26,y2=44;r2.forEach(function(r,ri){var x=x2;r.forEach(function(v,i){s2+=X.T(x+1.5,y2+4,v,{sz:2.6});x+=cw2[i]});y2+=6;s2+=X.L(x2,y2,x2+186,y2,ri?0.12:0.4)});
- var bolts=[['Опорный узел 1','М20 кл. 8.8 ГОСТ Р 52644','4 на ферму',4*nfr],['Коньковый узел 2','М20 кл. 8.8','6 на ферму',6*nfr],['Стык нижнего пояса, узел 4','М20 кл. 8.8','4 на ферму',4*nfr]];
+ var bolts=[['Опорный узел 1 (две опоры)','М20 кл. 8.8 ГОСТ Р 52644','8 на ферму',8*nfr],['Коньковый узел 2','М20 кл. 8.8','6 на ферму',6*nfr],['Стык нижнего пояса, узел 4','М20 кл. 8.8','4 на ферму',4*nfr]];
  y2+=10;s2+=X.T(x2,y2,'Метизы фермы',{sz:3.2});y2+=6;s2+=X.L(x2,y2-4,x2+186,y2-4,0.4);bolts.forEach(function(r){var x=x2;[r[0],r[1],r[2],String(r[3])+' шт.'].forEach(function(v,i){s2+=X.T(x+1.5,y2,v,{sz:2.5});x+=[62,48,40,30][i]});y2+=6;s2+=X.L(x2,y2-4,x2+186,y2-4,0.12)});
  s2+=X.para(26,y2+10,'Гайки и шайбы — по ГОСТ Р 52645 и ГОСТ 22355, по 1 гайке и 2 шайбы на болт; запас 2 %. Колонны, стойки фахверка, прогоны и связи — марки К1, СТ1, СТ2, ГС1, ВС1, РС1 по общему комплекту КМД (листы КМД-2…). Узлы фермы — листы КМ-6, КМ-7.',120,2.6);
  return [b1+foot(''),s2+foot('')]}
@@ -4574,7 +4574,7 @@ var PROF={"20Б1":[200.0,100.0,5.5,8.0,21.3],"20Б2":[203.0,101.0,6.5,9.5,25.3],
 var prof={};Object.keys(PROF).forEach(function(k){var p=PROF[k];prof[k]={name:k,h:p[0],b:p[1],tw:p[2],tf:p[3],m:p[4]}});
 function ok(D){try{var s=D.s,f=D.f,r=D.calc&&D.calc.raw,g=D.geo;if(!r||!r.kmd||!s||!f)return false;if((f.roof||'gable')!=='gable')return false;
  if(Math.ceil(s.W/(f.cross||12)-1e-9)>1)return false;var km=r.kmd;if(!km.columns||!km.columns.length||!km.rafters||!km.rafters.length||!km.end_posts||!km.end_posts.length)return false;
- return !!(prof[km.columns[0].profile]&&(prof[km.rafters[0].profile]||s.truss==='reshetchatye')&&prof[km.end_posts[0].profile])}catch(e){return false}}
+ return !!(prof[km.columns[0].profile]&&(prof[km.rafters[0].profile]||(s.truss==='reshetchatye'&&root.RSK_TRUSS_FULL===true))&&prof[km.end_posts[0].profile])}catch(e){return false}}
 function buildCtx(params,r){
  const km=r.kmd;
 const TRF=!prof[km.rafters[0].profile],col=prof[km.columns[0].profile],raf=prof[km.rafters[0].profile]||{name:'ферма Ф1',h:160,b:160,tw:6,tf:6,m:24},post=prof[km.end_posts[0].profile];

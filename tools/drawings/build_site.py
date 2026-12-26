@@ -29,7 +29,7 @@ var PROF=%s;
 var prof={};Object.keys(PROF).forEach(function(k){var p=PROF[k];prof[k]={name:k,h:p[0],b:p[1],tw:p[2],tf:p[3],m:p[4]}});
 function ok(D){try{var s=D.s,f=D.f,r=D.calc&&D.calc.raw,g=D.geo;if(!r||!r.kmd||!s||!f)return false;if((f.roof||'gable')!=='gable')return false;
  if(Math.ceil(s.W/(f.cross||12)-1e-9)>1)return false;var km=r.kmd;if(!km.columns||!km.columns.length||!km.rafters||!km.rafters.length||!km.end_posts||!km.end_posts.length)return false;
- return !!(prof[km.columns[0].profile]&&(prof[km.rafters[0].profile]||s.truss==='reshetchatye')&&prof[km.end_posts[0].profile])}catch(e){return false}}
+ return !!(prof[km.columns[0].profile]&&(prof[km.rafters[0].profile]||(s.truss==='reshetchatye'&&root.RSK_TRUSS_FULL===true))&&prof[km.end_posts[0].profile])}catch(e){return false}}
 function buildCtx(params,r){
  const km=r.kmd;
 %s
