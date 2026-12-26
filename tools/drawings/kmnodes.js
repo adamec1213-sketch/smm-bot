@@ -9,6 +9,14 @@ function num(x,y,n){return C(x+0,y,3.6,{w:0.3})+T(x,y+1.2,String(n),{a:'middle',
 /* труба-пояс как две линии вдоль оси от (x1,y1) к (x2,y2), ширина w */
 function tube(x1,y1,x2,y2,w){var dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),nx=-dy/l*w/2,ny=dx/l*w/2;return poly([[x1+nx,y1+ny],[x2+nx,y2+ny],[x2-nx,y2-ny],[x1-nx,y1-ny]],'#fff',0.5)}
 function ibeamSec(x,y,h,b,tf,tw,q){q=q||k;return R(x-b*q/2,y-h*q/2,b*q,tf*q,{w:0.5,fill:'#fff'})+R(x-b*q/2,y+h*q/2-tf*q,b*q,tf*q,{w:0.5,fill:'#fff'})+R(x-tw*q/2,y-h*q/2+tf*q,tw*q,(h-2*tf)*q,{w:0.5,fill:'#fff'})}
+function arrowHead(x,y,ang,l){l=l||2.6;return poly([[x,y],[x-l*Math.cos(ang-0.3),y-l*Math.sin(ang-0.3)],[x-l*Math.cos(ang+0.3),y-l*Math.sin(ang+0.3)]],'#000',0.1)}
+/* размер вдоль направления: fn(a,n)->[x,y]; от a1 до a2 на смещении n, выносные от ne */
+function dimG(fn,a1,a2,n,ne,label,sz){var p1=fn(a1,n),p2=fn(a2,n),e1=fn(a1,ne),e2=fn(a2,ne),sg=n>ne?1:-1,q0=fn(a1,n),q1=fn(a1,n+1),nl=Math.hypot(q1[0]-q0[0],q1[1]-q0[1]),nv=[(q1[0]-q0[0])/nl*sg,(q1[1]-q0[1])/nl*sg];
+ var ex=function(e,p){var d=Math.hypot(p[0]-e[0],p[1]-e[1]);return L(e[0]+(p[0]-e[0])*0.0,e[1],p[0]+nv[0]*1.6,p[1]+nv[1]*1.6,{w:0.15})};
+ var dx=p2[0]-p1[0],dy=p2[1]-p1[1],l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l,tk=function(p){return L(p[0]-(ux-uy)*1.2,p[1]-(uy+ux)*1.2,p[0]+(ux-uy)*1.2,p[1]+(uy+ux)*1.2,{w:0.4})};
+ var ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;var th=ang*Math.PI/180,off=(nv[0]*Math.sin(th)-nv[1]*Math.cos(th))>0?1.0:3.6;
+ return ex(e1,p1)+ex(e2,p2)+L(p1[0],p1[1],p2[0],p2[1],{w:0.18})+tk(p1)+tk(p2)+T((p1[0]+p2[0])/2+nv[0]*off,(p1[1]+p2[1])/2+nv[1]*off,label,{a:'middle',sz:sz||2.4,rot:ang})}
+function f2(v){return (+v).toFixed(2)}
 var NOTE='Узлы типовые, размеры уточняет конструктор по расчёту; катеты швов Kf — не менее 4 мм и не более 1,2t тонкой детали (если не указано иное), электроды Э50А.';
 
 /* ---------- КМ-14: связи ---------- */
@@ -30,40 +38,56 @@ function bracing(c){var s='',h=c.col.h,b=c.col.b,tf=c.col.tf,tw=c.col.tw,ang=Mat
  s+=lead(Pt(366,60)[0],Pt(366,60)[1],X+cw/2+52,P0y+10,'Пластины t16 С345 ×2 (240×140)','одна приварена к торцу косынки, другая — к торцу трубы (Kf4 на трубе t4)',1);
  s+=lead(Pt(376,0)[0],Pt(376,0)[1],X+cw/2+62,P0y-12,'Болты М16 кл. 8.8, 2 шт.','с контргайкой, отв. ⌀18, по бокам трубы (вид В)',1);
  s+=lead(Pt(500,-50)[0],Pt(500,-50)[1],Pt(500,-50)[0]+40,Pt(500,-50)[1]-24,'Труба 100×100×4 (ВС1)','',1);
- s+=lead(X-cw/2+2,Y+8,X-cw/2-12,Y-4,'Колонна К2 '+c.col.name,'ось = ось раскоса в плоскости стены',1);
- s+=lead(P0x,P0y,P0x-26,P0y+16,'Точка пересечения осей','колонны и раскоса',1);
+ s+=lead(X+cw/2-1,Y+10,X+cw/2+22,Y+4,'Колонна К2 '+c.col.name,'ось = ось раскоса в плоскости стены',1);
+ s+=lead(P0x,P0y,P0x-20,P0y+14,'Точка пересечения осей','колонны и раскоса',1);
+ /* линия сечения Б–Б, стрелка вида В, размеры и угол */
+ var yc=Pt(150,0)[1],xl=X-cw/2-4,xr=Pt(150,0)[0]+Math.abs(90*k/Math.sin(ang))/2+30;
+ s+=L(xl,yc,xr,yc,{w:0.12,d:'8 2 1 2'})+L(xl,yc,xl+7,yc,{w:0.9})+L(xr-7,yc,xr,yc,{w:0.9})+L(xl,yc,xl,yc-10,{w:0.3})+arrowHead(xl,yc-10,-Math.PI/2)+L(xr,yc,xr,yc-10,{w:0.3})+arrowHead(xr,yc-10,-Math.PI/2)+T(xl-1,yc-12,'Б',{sz:3.4,a:'middle'})+T(xr+1,yc-12,'Б',{sz:3.4,a:'middle'});
+ var va=Pt(630,-120),vb=Pt(470,-120);s+=L(va[0],va[1],vb[0],vb[1],{w:0.3})+arrowHead(vb[0],vb[1],Math.atan2(vb[1]-va[1],vb[0]-va[0]),3)+T(va[0]+2,va[1]-1.5,'В',{sz:3.4});
+
+ /* деталь косынки (1:10): форма и размеры */
+ {var kd=0.1,Dx=62,Dy=246,gx=function(a,n){return [Dx+(ca*a+sa*n)*kd,Dy+(-sa*a+ca*n)*kd]};
+  var rc=[[0,-90],[360,-90],[360,90],[0,90]].map(function(q){return [ca*q[0]+sa*q[1],-sa*q[0]+ca*q[1]]}),x0=tw/2,cl=clipX(rc.map(function(p){return [p[0]+1000,p[1]]}),x0+1000).map(function(p){return [p[0]-1000,p[1]]});
+  s+=T(30,Dy-50,'Косынка К2 (деталь, 1:10)',{sz:3})+poly(cl.map(function(p){return [Dx+p[0]*kd,Dy+p[1]*kd]}),'#eee',0.5)+L(Dx-1,Dy-48,Dx-1,Dy+14,{w:0.3,d:'3 1'});
+  var xs=cl.map(function(p){return p[0]}),ys=cl.map(function(p){return p[1]}),xmx=Math.max.apply(null,xs),ymn=Math.min.apply(null,ys),ymx=Math.max.apply(null,ys);
+  s+=dH(Dx+x0*kd,Dx+xmx*kd,Dy+ymx*kd+7,String(Math.round(xmx-x0)),Dy+ymx*kd)+dV(Dy+ymn*kd,Dy+ymx*kd,Dx+x0*kd-6,String(Math.round(ymx-ymn)),Dx+x0*kd)
+   +dimG(gx,0,360,-104,-90,'360',2.4)+dimG(function(n,a){return gx(a,n)},-90,90,372,360,'180',2.4);
+  s+=T(Dx+x0*kd+2,Dy-52+5.5,'t12, С345; левая кромка — к стенке колонны (шов Kf6)',{sz:2.2})}
+ var ar=48;s+=L(P0x,P0y,P0x+ar+14,P0y,{w:0.12})+'<path d="M'+f2(P0x+ar)+','+f2(P0y)+' A'+ar+','+ar+' 0 0 0 '+f2(P0x+ar*ca)+','+f2(P0y-ar*sa)+'" fill="none" stroke="#000" stroke-width="0.2"/>'+T(P0x+ar+2,P0y-6,'α ≈ '+Math.round(ang*180/Math.PI)+'°',{sz:2.6});
  /* разрез Б–Б, план колонны (1:10) */
  var q=0.1,XB=250,YB=72,H=h*q,hf=H/2,cb=b*q;s+=T(XB-30,YB-hf-9,'Разрез Б–Б (план колонны, 1:10)',{sz:3});
  s+=R(XB-cb/2,YB-hf,cb,tf*q,{w:0.5,fill:'#fff'})+R(XB-cb/2,YB+hf-tf*q,cb,tf*q,{w:0.5,fill:'#fff'})+R(XB-tw*q/2,YB-hf+tf*q,tw*q,H-2*tf*q,{w:0.5,fill:'#fff'});
  s+=R(XB+tw*q/2,YB-0.6,36,1.2,{w:0.5,fill:'#999'});
  s+=L(XB-cb/2-4,YB,XB+cb/2+30,YB,{w:0.1,d:'8 2 1 2'});
  s+=dV(YB-hf,YB+hf,XB-cb/2-8,String(h),XB-cb/2-3)+dH(XB-cb/2,XB+cb/2,YB+hf+8,String(b),YB+hf);
- s+=lead(XB+22,YB,XB+34,YB+26,'Косынка t12 приварена торцом','к стенке (марка К2), Kf6 с двух сторон',1);
+ s+=lead(XB+22,YB,XB+34,YB+26,'Косынка t12 приварена торцом','к стенке (марка К2), Kf6 с двух сторон',1)+dH(XB,XB+36,YB-hf-5,'≈360 от оси',YB-1);
  s+=T(XB-30,YB+hf+16,'Косынка вне полок (вылет от оси колонны ≈ 360 мм). Колонна со связями — марка К2 (КМД).',{sz:2.4});
  /* вид В (1:5) */
  var XA=348,YA=62;s+=T(XA-26,YA-26,'Вид В на пластину (1:5)',{sz:3});
  s+=R(XA-24,YA-14,48,28,{w:0.5,fill:'#ddd'})+R(XA-10,YA-10,20,20,{w:0.4,fill:'#fff'})+R(XA-0.6,YA-14,1.2,28,{w:0.3,fill:'#bbb'})+bolt(XA-18,YA,1.6)+bolt(XA+18,YA,1.6);
  s+=dH(XA-24,XA+24,YA+22,'240',YA+14)+dV(YA-14,YA+14,XA-30,'140',XA-24)+dH(XA-18,XA+18,YA-18,'180',YA-14);
- s+=lead(XA+18,YA+3,XA+22,YA+34,'2 болта М16','±90 мм от оси; до трубы 40 мм',1);
+ s+=dH(XA-24,XA-18,YA+10,'30',YA+7)+dH(XA+18,XA+24,YA+10,'30',YA+7);s+=lead(XA+18,YA+3,XA+22,YA+34,'2 болта М16','±90 мм от оси; до трубы 40 мм',1);
  /* узел 3: пересечение раскосов (1:10) */
- var X3=300,Y3=190,t3=10,k3=0.1,d1=[ca,-sa],d2=[ca,sa];
+ var X3=288,Y3=190,t3=10,k3=0.1,d1=[ca,-sa],d2=[ca,sa];
  var Q=function(d,a,n){var nv=[-d[1],d[0]];return [X3+d[0]*a*k3+nv[0]*n*k3,Y3+d[1]*a*k3+nv[1]*n*k3]};
- s+=hd(X3-42,Y3-42,'Узел 3. Пересечение раскосов (1:10)')+num(X3-50,Y3-44,3);
+ s+=hd(X3-58,Y3-42,'Узел 3. Пересечение раскосов (1:10)')+num(X3-66,Y3-44,3);
  s+=tube(Q(d1,-330,0)[0],Q(d1,-330,0)[1],Q(d1,330,0)[0],Q(d1,330,0)[1],t3);
  [-1,1].forEach(function(sg){var a0=sg*90,a1=sg*330;var pa=sg*58,pb=sg*70;
   s+=tube(Q(d2,a0,0)[0],Q(d2,a0,0)[1],Q(d2,a1,0)[0],Q(d2,a1,0)[1],t3);
   s+=poly([Q(d2,pa,-70),Q(d2,pa+sg*16,-70),Q(d2,pa+sg*16,70),Q(d2,pa,70)],'#ccc',0.4)+poly([Q(d2,pa+sg*16,-70),Q(d2,pa+sg*32,-70),Q(d2,pa+sg*32,70),Q(d2,pa+sg*16,70)],'#bbb',0.4);
   var b1=Q(d2,pa-sg*6,0),b2=Q(d2,sg*100,0);s+=L(b1[0],b1[1],b2[0],b2[1],{w:0.5})});
  s+=L(Q(d1,-340,0)[0],Q(d1,-340,0)[1],Q(d1,340,0)[0],Q(d1,340,0)[1],{w:0.12,d:'8 2 1 2'})+L(Q(d2,-340,0)[0],Q(d2,-340,0)[1],Q(d2,340,0)[0],Q(d2,340,0)[1],{w:0.12,d:'8 2 1 2'});
- s+=lead(Q(d2,64,40)[0],Q(d2,64,40)[1],X3-96,Y3+40,'Пластины t16 ×2, Kf4 к трубе t4 (эксцентриситет ≈ 56 мм — допущение)','торцы половин (t16) прижаты к ним и скреплены 2 болтами М16 (как вид В)',1);
- s+=lead(Q(d1,200,0)[0],Q(d1,200,0)[1],X3+50,Y3-24,'Сплошной раскос','второй — две половины',1);
- /* схема ВС1 (1:200): отметки узлов */
- var XS=372,YS=104,sc=0.005,Wd=c.step*1000*sc,Hd=c.eave*1000*sc,z1=500,z2=c.eave*1000-1400,yz=function(z){return YS+Hd-z*sc};
- s+=T(XS-28,YS-6,'Схема ВС1 (1:200)',{sz:2.8})+L(XS,YS,XS,YS+Hd,{w:0.5})+L(XS+Wd,YS,XS+Wd,YS+Hd,{w:0.5})+L(XS-6,YS+Hd,XS+Wd+6,YS+Hd,{w:0.3})+L(XS-4,YS,XS+Wd+4,YS,{w:0.15,d:'3 1'});
- s+=L(XS,yz(z1),XS+Wd,yz(z2),{w:0.6})+L(XS,yz(z2),XS+Wd,yz(z1),{w:0.6})+num(XS-8,yz(z1),1)+num(XS-8,yz(z2),2);
- s+=T(XS+Wd+3,yz(z1)+1,'+'+(z1/1000).toFixed(3).replace('.',','),{sz:2.2})+T(XS+Wd+3,yz(z2)+1,'+'+(z2/1000).toFixed(3).replace('.',','),{sz:2.2})+T(XS+Wd+3,YS-1.5,'+'+c.eave.toFixed(3).replace('.',','),{sz:2.2});
- s+=T(XS-50,YS+Hd+8,'Узел 2 (верх) — зеркален узлу 1,',{sz:2.2});
- s+=T(XS-50,YS+Hd+12,'косынка ниже ребра колонны; угол ≈ '+Math.round(ang*180/Math.PI)+'°.',{sz:2.2});
+ s+=dimG(function(a,n){return Q(d2,a,n)},58,90,-84,-70,'32',2.2)+dimG(function(n,a){return Q(d2,a,n)},-70,70,110,92,'140',2.2);
+ s+=lead(Q(d2,64,40)[0],Q(d2,64,40)[1],X3-96,Y3+40,'Пластины t16 ×2 (240×140), Kf4 к трубе t4 (эксцентриситет ≈ 56 мм — допущение)','торцы половин на 90 мм от оси пересечения; скреплены 2 болтами М16 (как вид В)',1);
+ s+=lead(Q(d1,200,0)[0],Q(d1,200,0)[1],X3+4,Y3-52,'Сплошной раскос','второй — две половины',1);
+ /* схема ВС1 (1:100): оси, марки, отметки узлов */
+ var XS=340,YS=118,sc=0.01,Wd=c.step*1000*sc,Hd=c.eave*1000*sc,z1=500,z2=c.eave*1000-1400,yz=function(z){return YS+Hd-z*sc},fe=function(z){return '+'+(z/1000).toFixed(3).replace('.',',')};
+ s+=T(XS-12,YS-9,'Схема ВС1 в плоскости стены (1:100)',{sz:2.8})+L(XS,YS,XS,YS+Hd,{w:0.6})+L(XS+Wd,YS,XS+Wd,YS+Hd,{w:0.6})+L(XS-6,YS+Hd,XS+Wd+6,YS+Hd,{w:0.3})+L(XS-4,YS,XS+Wd+4,YS,{w:0.15,d:'3 1'});
+ s+=L(XS,yz(z1),XS+Wd,yz(z2),{w:0.7})+L(XS,yz(z2),XS+Wd,yz(z1),{w:0.7})+num(XS-5,yz(z1),1)+num(XS-5,yz(z2),2);
+ s+=T(XS-10,yz(z1)+1,fe(z1),{sz:2.2,a:'end'})+T(XS-10,yz(z2)+1,fe(z2),{sz:2.2,a:'end'})+T(XS-10,YS+1,fe(c.eave*1000),{sz:2.2,a:'end'})+T(XS-10,YS+Hd+1,'±0,000',{sz:2.2,a:'end'});
+ s+=T(XS+Wd/2,yz(z2)-3.5,'ВС1',{a:'middle',sz:2.8})+T(XS-2,YS+Hd/2,'К2',{sz:2.6,a:'end'})+T(XS+Wd+2,YS+Hd/2,'К2',{sz:2.6});
+ [0,1].forEach(function(j){var ax=XS+j*Wd;s+=L(ax,YS+Hd,ax,YS+Hd+3,{w:0.12,d:'8 2 1 2'})+C(ax,YS+Hd+7.5,4.2,{w:0.3})+T(ax,YS+Hd+8.6,String(j+1),{a:'middle',sz:3})});
+ s+=dH(XS,XS+Wd,YS-3,String(c.step*1000),YS)+T(XS-2,YS+Hd+16,'Оси рам 1–2 (и N−1–N), стены А и Б.',{sz:2.2})+T(XS-2,YS+Hd+19.6,'Узел 2 (верх) зеркален узлу 1,',{sz:2.2})+T(XS-2,YS+Hd+23.2,'косынка ниже ребра колонны.',{sz:2.2});
  s+=T(26,281,'Усилия в связях: ГС1 ≈ 44 кН, ВС1 ≈ 33 кН (ветер на торец). Расчёт — в файле «Расчёты узлов» (отдельно от чертежа).',{sz:2.4})+T(26,277,'Болты вне труб (по бокам); в узле 3 пластины сведены вплотную. ',{sz:2.4})+T(26,273,'Пластины t16: допущение, проверяет конструктор.',{sz:2.4});
  s+=T(26,286,NOTE.slice(0,NOTE.lastIndexOf(' ',118)),{sz:2.4})+T(26,290,NOTE.slice(NOTE.lastIndexOf(' ',118)+1),{sz:2.4});
  return s}
