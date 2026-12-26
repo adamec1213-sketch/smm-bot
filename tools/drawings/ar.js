@@ -107,7 +107,7 @@ function end(c,far){var g=geo(c),W=g.W,k=(W*0.01<=300)?0.01:0.005,x0=210-W*k/2,y
  (far?[['А',0],['Б',W]]:[['Б',0],['А',W]]).forEach(function(a){s+=L(X(a[1]),Y(g.Rr)-8,X(a[1]),Y(0)+4,0.18,'9 1.5 1.5 1.5')+C(X(a[1]),Y(g.Rr)-11,3)+T(X(a[1]),Y(g.Rr)-10,a[0],{a:'middle',sz:3})});
  s+=dh(X(0),X(W),Y(0)+16,String(W),Y(0)+2)+dv(Y(-150),Y(g.Rr),X(W+ow)+14,String(Math.round(g.Rr+150)),X(W+ow)+2)+dv(Y(-150),Y(g.Hr),X(W+ow)+22,String(Math.round(g.Hr+150)),X(W+ow)+2);
  var nt=['Вид снаружи: слева ось '+(far?'А':'Б')+', справа ось '+(far?'Б':'А')+'. '+(arr.length?'Проёмы — по расположению в проекте; стойки фахверка — по КМ.':'Глухой торец без проёмов; стойки фахверка — по КМ.'),(g.pb?'Цоколь до '+lev(g.pb)+', панели выше.':'Панели стоят на краю плиты (±0,000).')+' Планировка −0,150 (условно). Рабочая ширина панели ≈1000 мм. Свес кровли не предусмотрен.','Размеры проёмов — по настройкам калькулятора; ворота секционные, направляющие и привод не показаны. Высоты отсчитаны от пола ±0,000.'];
- var mn=missNote(op);if(mn)nt.push(mn);var pw=postWarn(c,op);if(pw)nt.push(pw.replace('|',' '));
+ var mn=missNote(op);if(mn)nt.push(mn);var pw=postWarn(c,op);if(pw)pw.split('|').forEach(function(q){nt.push(q)});
  nt.forEach(function(q,j){s+=T(40,226+j*4.4,q,{sz:2.6})});
  return s}
 function roof(c){var g=geo(c),W=g.W,Ln=c.length*1000,k=(Ln*0.005<=300&&W*0.005<=120)?0.005:0.0025,x0=70,y0=60,s='',n=c.nax,st=c.step*1000;
