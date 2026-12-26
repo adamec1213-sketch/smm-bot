@@ -76,7 +76,7 @@
     var g = G + (roof === 2 ? 0.05 : 0), s0 = 0.7 * snow * (roof === 2 ? 1.15 : 1), wq = 1.4 * wind * 0.8;
     var Mg = wq * 1.5 * step * step / 8 * 100, mg = interp(Mg / (ry * .95), PT, PM);
     var rows = Math.ceil(hc / 1.5), girt = mg * rows * 2 * (L + B);
-    var nposts = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mp = wq * 6 * (hc + rise) * (hc + rise) / 8 * 100, ip = pickRafter(Mp, 0, ry)[0];
+    var nposts = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mp = wq * 6 * (hc + rise) * (hc + rise) / 8 * 100, Hp = (hc + rise) * 1000, Ip = 5 * (0.8 * wind * 6) * Hp * Hp * Hp * 200 / (384 * E * 10) / 1e4, ip = pickRafter(Mp, Ip, ry)[0];
     var posts = nposts * P[ip].m * (hc + rise / 2);
     var q = (1.2 * g + 1.4 * s0) * 0.75, Me = q * step * step / 8 * 100, ie = pickRafter(Me, 0, ry, step * 100)[0];
     var edge = 2 * L * P[ie].m;
@@ -111,11 +111,14 @@
         t = side < 2 ? 0.5 : side < 3 ? 0.6 : 0.8;
       }
       var ph = Math.max(0, base - 0.15 - t), v = side * side * t + ped * ped * ph;
+      lastSide = side;
       return Math.max(v, upl / (0.9 * 24));
     }
-    vol += kOut * one(Ncol, Mbase, upliftCol) + kIn * one(Ncol * 2, 0, 0);
+    var lastSide = 0, sideOut;
+    vol += kOut * one(Ncol, Mbase, upliftCol); sideOut = lastSide;
+    vol += kIn * one(Ncol * 2, 0, 0);
     if (nPosts > 0) vol += nPosts * (1.0 * 1.0 * 0.5 + 0.9 * 0.9 * Math.max(0, base - 0.65));
-    return {found_m3:vol, piles:piles, rebar_kg:vol * 90, R:R, piled:weak};
+    return {found_m3:vol, piles:piles, rebar_kg:vol * 90, R:R, piled:weak, side_out:sideOut};
   }
   // ---- Бетон по правилам образца (описаны Артёмом словами; свой код) ----
   function clampv(x, a, b) { return Math.max(a, Math.min(b, x)); }
@@ -283,6 +286,12 @@
     var wtk = num(p.wall_panel_thk, 120) / 1000, wout = Math.max(P[s.ic].h, P[s.ic].b) / 2000 + 0.06 + wtk, ovE = wout + 0.20, ovN = wout + 0.15;
     roofArea = (L + 2 * ovN) * (B + 2 * ovE) / (roof === 'flat' ? 1 : c);
     var parts = {columns: s.frames * (2 * (s.colEach + mcol * ext) + mMid), rafters: s.frames * n * s.rafEach, purlins: n * s.mPurl, crane: n * s.mCb, girts: e.girt, end_posts: e.posts, edge_beams: e.edge, braces: e.brace, opening_frames: mOpen};
+    // Ферменный вариант (черновик): масса ригелей заменяется массой фермы из RSKTruss (только двускатная кровля, один пролёт)
+    var trussInfo = null;
+    if (p.truss === 'reshetchatye' && roof === 'gable' && n === 1 && typeof RSKTruss !== 'undefined') {
+      try { trussInfo = RSKTruss.design({span: B * 1000, step: step * 1000, snow: snow, wind: wind, slope: slope, steel: p.steel || 'S245', eave: h * 1000});
+        parts.rafters = s.frames * trussInfo.trussKg; } catch (er) { trussInfo = null; }
+    }
     var npost = 2 * Math.max(Math.ceil(B / 6) - 1, 0), Mb = 1.4 * wind * 0.8 * step * hm * hm / 2;
     var floors = Math.trunc(num(p.floors, 1)), q = num(p.floor_load, 4);
     var extraN = floors > 1 ? (floors - 1) * B * L * (1.2 * 3.0 + 1.4 * q) : 0;
@@ -300,6 +309,7 @@
       rafters:[{profile:P[s.ir].n, count:Math.trunc(nfk * n), length_m:rnd3((B / n) * 1.02), kg_per_m:P[s.ir].m}],
       edge_beams:[{profile:P[e.ie].n, count:Math.trunc(2 * (nfk - 1)), length_m:rnd3(step), kg_per_m:P[e.ie].m}],
       end_posts:[{profile:P[e.ip].n, count:Math.trunc(2 * Math.max(Math.ceil(B / 6) - 1, 0)), length_m:rnd3(h + rise / 2), kg_per_m:P[e.ip].m}]};
+    if (trussInfo) kmd.rafters = [{profile:'ферма Ф1 (трубы)', count:Math.trunc(nfk), length_m:rnd3(B), kg_per_m:rnd3(trussInfo.trussKg / B), note:'масса фермы по черновому расчёту RSKTruss, требует проверки конструктором'}];
     if (roof === 'mono') {
       kmd.columns[0].role = 'низкая'; kmd.columns[0].count = Math.trunc(nfk);
       kmd.columns.splice(1, 0, {role:'высокая', profile:P[s.ic].n, count:Math.trunc(nfk), length_m:rnd3(h + rise + ext), kg_per_m:P[s.ic].m});
@@ -326,8 +336,8 @@
     var ann = siteAnnex(p, sf.R, plH, num(p.plinth_w, 0.3), snow, h);
     if (ann && (p.no_slab || ft === 'pag' || ft === 'other')) ann.slab_m3 = 0;
     if (ann && nofd) { ann.foundation_m3 = 0; ann.rebar_kg = 0; ann.note = ann.note.replace('фундамент ленточный по нагрузке этажей, требует расчёта конструктором', 'фундамент пристроя не считается (фундаменты отключены)'); }
-    var res = {pile_m3:sf.pile_m3 || 0, pile_rate_includes_material:!!p.pile_rate_includes_material, annex:ann, screw_piles_n:screw ? (nsp0 + 1) * (n + 1) * ppc : 0, pag_m2:ft === 'pag' ? area : 0, n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
-      slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, needs_confirmation:forcedRNotes(p).concat(edgeWarn).concat(roof === 'mono' ? ['односкатная кровля: колонны приняты одним профилем по высокой стороне, упрощение, требует проверки конструктором'] : []).concat(annexNotes(p, sf.piles > 0)).concat(pilePagNotes(screw, ft, p)).concat(String(p.soil || '') === 'gravel' ? ['грунт gravel (нет в выборке)'] : []).concat(sf.piles > 0 && num(p.bearing_depth) <= 0 ? ['длина свай (по умолчанию 6 м без глубины несущего слоя)'] : []), slab_spec:siteSlabSpec(p, area, th), plinth_spec:sitePlinthSpec(p, L, B, plH, num(p.plinth_w, 0.3), cut, ng + nd), found_engineer_m3:foundEngineer, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3' + ((String(p.data_level || '') === 'none' || String(p.soil || 'unknown') === 'unknown') ? '. Нет данных грунта: инженерный расчёт взял меньшее из введённого R и 180 кПа' : ''), piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
+    var res = {truss:trussInfo ? {n:trussInfo.N, depth_mm:trussInfo.hd, kg_each:Math.round(trussInfo.trussKg), top:trussInfo.topS.name, bottom:trussInfo.botS.name, R_kN:rnd3(trussInfo.R)} : null, pile_m3:sf.pile_m3 || 0, pile_rate_includes_material:!!p.pile_rate_includes_material, annex:ann, screw_piles_n:screw ? (nsp0 + 1) * (n + 1) * ppc : 0, pag_m2:ft === 'pag' ? area : 0, n_gates:ng, n_doors:nd, window_m2:nw * sz(p.window_size, 3.6), spans:n, mass_t:massT, steel_parts:parts, wall_gross:gross, wall_net:net, roof_area:roofArea, open_area:openA, open_count:ng + nd + nw,
+      slab_m3:slab, slab_mm:th, plinth_m3:plinth, found_m3:sf.m3, needs_confirmation:forcedRNotes(p).concat(edgeWarn).concat(roof === 'mono' ? ['односкатная кровля: колонны приняты одним профилем по высокой стороне, упрощение, требует проверки конструктором'] : []).concat(annexNotes(p, sf.piles > 0)).concat(pilePagNotes(screw, ft, p)).concat(String(p.soil || '') === 'gravel' ? ['грунт gravel (нет в выборке)'] : []).concat(sf.piles > 0 && num(p.bearing_depth) <= 0 ? ['длина свай (по умолчанию 6 м без глубины несущего слоя)'] : []), slab_spec:siteSlabSpec(p, area, th), plinth_spec:sitePlinthSpec(p, L, B, plH, num(p.plinth_w, 0.3), cut, ng + nd), found_engineer_m3:foundEngineer, found_side_m:nofd ? 0 : fnd.side_out, found_note:'Как на сайте: только вертикальная нагрузка, для строительства без проверки не годится. Расчёт конструктора (моменты, защемление) отдельно: found_engineer_m3' + ((String(p.data_level || '') === 'none' || String(p.soil || 'unknown') === 'unknown') ? '. Нет данных грунта: инженерный расчёт взял меньшее из введённого R и 180 кПа' : ''), piles:sf.piles, found_rebar_kg:sf.m3 * 90, soil_R:sf.R, piled:sf.piles > 0,
       frames_n:nsp0 + 1, frame_step_actual:step, column_h:s.colH, rafter_h:s.rafH, column_profile:P[s.ic].n, rafter_profile:P[s.ir].n, uplift_kN:s.uplift, footprint:area, steel_kg_m2:(massT - (parts.annex || 0) / 1000) * 1000 / area, out_of_table:s.bad, designer_required:need, kmd:kmd, profile_check:pcheck, welded_fallback:welded};
     return {raw: res, result: toResult(res, opts)};
   }

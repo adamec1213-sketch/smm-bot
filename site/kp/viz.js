@@ -400,7 +400,7 @@ function init3d(){
         const s = readState(), N = (id, d, lo, hi) => numv(id, d, lo, hi), V = id => $(id).value;
         const slab = s.slab ? s.slabT : 0;
         const r = RSKHangar.calc({ length: s.L, span: s.W, eave: s.H, frame_step: N('v_frame', 6, 3, 18), cross_step: N('v_cross', 12, 3, 24), floors: +V('v_floors') || 1, floor_load: N('v_floorLoad', 4, 0, 15),
-          slope: N('v_slope', 10, 0, 25), roof: V('v_roofType'), snow: N('v_snow', 1.5, 0.5, 8), wind: N('v_wind', 0.3, 0.1, 3), steel: V('v_steel'),
+          slope: N('v_slope', 10, 0, 25), roof: V('v_roofType'), truss: V('a_truss'), snow: N('v_snow', 1.5, 0.5, 8), wind: N('v_wind', 0.3, 0.1, 3), steel: V('v_steel'),
           frost_depth: N('v_frost', 1.4, 0, 4), soil: V('v_soil'), soil_R: N('v_soilR', 0, 0, 1500), groundwater: V('v_gw'), heave: V('v_heave'),
           gates: s.gates, doors: s.doors, windows: Math.max(0, Math.round(s.win / 3.6)), gate_size: s.gateSize, crane_t: s.crane === 'none' ? 0 : s.craneT,
           plinth: $('v_plinth').checked ? 1 : 0, plinth_h: N('v_plinth_h', 0.6, 0, 2.5), plinth_w: N('v_plinth_w', 0.2, 0.12, 0.8), slab_mode: 'manual', slab_th: slab, slab_load: N('v_slabLoad', 1, 0.2, 15),

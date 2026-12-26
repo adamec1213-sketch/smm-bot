@@ -2,7 +2,7 @@
 (function(root){'use strict';
 var K='#000',f=function(x){return (+x).toFixed(2)};
 function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
-function T(x,y,s,o){o=o||{};return '<text x="'+f(x)+'" y="'+f(y)+'" font-size="'+(o.sz||3)+'" text-anchor="'+(o.a||'start')+'"'+(o.rot?' transform="rotate('+o.rot+' '+f(x)+' '+f(y)+')"':'')+'>'+esc(s)+'</text>'}
+function T(x,y,s,o){o=o||{};return '<text x="'+f(x)+'" y="'+f(y)+'" font-size="'+(o.sz||3)+'" text-anchor="'+(o.a||'start')+'" stroke="#fff" stroke-width="'+f(Math.max(0.5,(o.sz||3)*0.28))+'" paint-order="stroke" stroke-linejoin="round"'+(o.rot?' transform="rotate('+o.rot+' '+f(x)+' '+f(y)+')"':'')+'>'+esc(s)+'</text>'}
 function L(a,b,c,d,o){o=o||{};return '<line x1="'+f(a)+'" y1="'+f(b)+'" x2="'+f(c)+'" y2="'+f(d)+'" stroke="'+K+'" stroke-width="'+(o.w||0.25)+'"'+(o.d?' stroke-dasharray="'+o.d+'"':'')+'/>'}
 function R(x,y,w,h,o){o=o||{};return '<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(h)+'" fill="'+(o.fill||'none')+'" stroke="'+K+'" stroke-width="'+(o.w||0.25)+'"'+(o.d?' stroke-dasharray="'+o.d+'"':'')+'/>'}
 function C(x,y,r,o){o=o||{};return '<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r)+'" fill="'+(o.fill||'none')+'" stroke="'+K+'" stroke-width="'+(o.w||0.25)+'"/>'}
@@ -24,7 +24,7 @@ function stamp(ctx,no,title){var x0=230,y0=237,s='',w=0.35,W=0.9;s+=R(20,5,395,2
 [[292,262,'Инв. № подл.'],[262,222,'Подп. и дата'],[222,192,'Взам. инв. №'],[192,152,'Согласовано']].forEach(function(r){s+=R(5,r[1],15,r[0]-r[1],{w:0.4})+L(12.5,r[0],12.5,r[1],{w:0.25})+T(9.8,(r[0]+r[1])/2+1.2,r[2],{sz:2.5,a:'middle',rot:-90})});
 s+=R(x0,y0,185,55,{w:W});
 for(var i=1;i<=10;i++)s+=L(x0,y0+i*5,x0+65,y0+i*5,{w:w});
-[7,17,27,42,52].forEach(function(a){s+=L(x0+a,y0,x0+a,y0+55,{w:w})});
+[7,17,27,42,52].forEach(function(a){s+=L(x0+a,y0,x0+a,a===7?y0+35:y0+55,{w:w})});
 s+=L(x0+65,y0,x0+65,y0+55,{w:W});
 ['Изм.','Кол.уч','Лист','№ док.','Подп.','Дата'].forEach(function(t,k){var xs=[0,7,17,27,42,52,65];s+=T(x0+(xs[k]+xs[k+1])/2,y0+33.5,t,{a:'middle',sz:1.7})});
 s+=L(x0,y0+35,x0+65,y0+35,{w:W});
@@ -84,7 +84,7 @@ function r0(P){return P.bolt*k/2}var ctxFnd;function section(cx,top,P,aN,title){
  });
  o+=axis(cx,top-24,cx,fnd+fh+6);o+=R(cx-fa/2-100*k,fnd+fh,fa+200*k,100*k,{w:0.3});
  o+=lvl(cx-pw/2-26,top+0.5,'',-1)+T(cx-pw/2-44,top-1.2,'−0,200',{sz:2.4});
- o+=lead(cx+aN[1]*k+r0(P),top-8.5,cx+pw/2+16,top-30,'Анкер М'+P.bolt+', L=800','',1);
+ o+=lead(cx+aN[1]*k+r0(P),top-8.5,cx+pw/2+16,top-30,'Анкер М'+P.bolt+', L=800','заделка в бетон ≈545 мм (КЖ-2)',1);
  o+=lead(cx+pw/2-6,top+tP/2,cx+pw/2+16,top+tP/2+14,'t'+P.t+' '+P.steel,'',1);
  o+=lead(cx-pw/2+2,top+tP+grout/2,cx-pw/2-14,top+tP+28,'Подливка t30 (бетон В30','на мелком заполнителе)',-1);
  o+=lead(cx-fa/4,fnd+fh*0.6,cx-fa/2-12,fnd+fh+4,'Ж.б. фундамент Ф1 (КЖ, лист 2)','',-1);
@@ -97,5 +97,10 @@ s+=plan(320,86,P2,[[-ctx.a2[0],-ctx.a2[1]],[ctx.a2[0],-ctx.a2[1]],[-ctx.a2[0],ct
 s+=axC(70,172,'')+L(70,128,70,168,{w:0.18})+T(78,172,'Цифровые оси',{sz:2.4})+axC(112,86,'')+L(104,86,108,86,{w:0.18});
 s+=T(40,218,'Масштаб 1:'+Math.round(1/k),{sz:3})+T(40,225,'Примечания:',{sz:3})+T(40,230,'1. Анкерные болты — ГОСТ 24379.1-2012; глубину анкеровки, класс бетона и отметки принять по КЖ.',{sz:2.5})+T(40,234,'2. Сварка — ручная дуговая по ГОСТ 5264-80, электроды Э50А; катеты швов — по расчёту.',{sz:2.5})+T(40,238,'3. Узлы типовые: размеры плит и болтов уточняет конструктор по результатам расчёта каркаса.',{sz:2.5});
 return s}
-function frame(ctx,no,title,body){body=body+T(300,13,'ПРЕДВАРИТЕЛЬНО. Не для производства работ',{sz:4.2})+T(300,18,'Требует проверки конструктором',{sz:3});return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" width="420mm" height="297mm" font-family="\'GOST type A\',\'ISOCPEUR\',\'Osifont\',\'Arial Narrow\',Arial,sans-serif" font-style="italic"><rect width="420" height="297" fill="#fff"/>'+body+stamp(ctx,no,title)+'</svg>'}
-root.RSKKM={sheetBases:sheetBases,frame:frame,stamp:stamp,T:T,L:L,R:R,C:C,PL:PL,dH:dH,dV:dV,hatch:hatch,lead:lead,axis:axis,lvl:lvl}})(typeof window!=='undefined'?window:this);
+/* ключевая схема рамы: положение узла (КМ-5…7: 3 — база, 1 — карниз, 2 — конёк) */
+function keyScheme(x,y,act){var w=64,h=22,r=7,s='';
+ s+=L(x,y+r,x,y+h+r,{w:0.8})+L(x+w,y+r,x+w,y+h+r,{w:0.8})+L(x,y+r,x+w/2,y,{w:0.8})+L(x+w/2,y,x+w,y+r,{w:0.8})+L(x-9,y+h+r,x+w+5,y+h+r,{w:0.25})+T(x-9,y+h+r+7,'Схема рамы (без масштаба): положение узлов',{sz:2.4});
+ [[x,y+r,1,-8,0],[x+w/2,y,2,0,-8],[x,y+h+r,3,-8,-2]].forEach(function(n){var on=n[2]===act,cx=n[0]+n[3],cy=n[1]+n[4];s+=C(n[0],n[1],on?2.2:1.2,{w:on?0.9:0.3,fill:on?'#888':'#fff'})+L(n[0],n[1],cx+(n[3]<0?3:0),cy+(n[4]<0?3:0),{w:0.2})+C(cx,cy,3,{w:on?0.9:0.25,fill:'#fff'})+T(cx,cy+1.1,String(n[2]),{a:'middle',sz:3})});
+ return s}
+function frame(ctx,no,title,body){var KS={5:3,6:1,7:2};if(KS[no]&&!(ctx.truss&&no>=5)&&/^РСК-КМ-\d/.test(ctx.doc||''))body=body+(no===6?keyScheme(330,40,KS[no]):keyScheme(no===5?300:260,170,KS[no]));body=body+T(300,13,'ПРЕДВАРИТЕЛЬНО. Не для производства работ',{sz:4.2})+T(300,18,'Требует проверки конструктором',{sz:3});return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" width="420mm" height="297mm" font-family="\'GOST type A\',\'ISOCPEUR\',\'Osifont\',\'Arial Narrow\',Arial,sans-serif" font-style="italic"><rect width="420" height="297" fill="#fff"/>'+body+stamp(ctx,no,title)+'</svg>'}
+root.RSKKM={sheetBases:sheetBases,frame:frame,stamp:stamp,T:T,L:L,R:R,C:C,PL:PL,dH:dH,dV:dV,hatch:hatch,lead:lead,axis:axis,lvl:lvl,keyScheme:keyScheme}})(typeof window!=='undefined'?window:this);

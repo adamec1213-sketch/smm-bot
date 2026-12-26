@@ -319,15 +319,25 @@
     if (kind !== 'ar' && kind !== 'kzh' && kind !== 'mez' && !ok) { note('Документ недоступен: ' + ((D.calc && D.calc.result && D.calc.result.warning) || 'расчёт ещё не готов, подождите секунду.')); return; }
     if (kind === 'mez' && !D.s.mez) { note('Антресоль не включена в разделе 4.'); return; }
     var names = { km: 'КМ', ar: 'АР', kzh: 'КЖ', mez: 'Проект антресоли', kmd: 'КМД' }, sheets;
-    try { if (kind === 'kmdx') return kmdExcel(D); if (kind === 'kmd') { var kmdS = (window.RSKKMGen && RSKKMGen.okKMD(D)) ? (function () { try { return RSKKMGen.buildKMD(D).map(function (q) { return '<div class="p">' + q + '</div>'; }).join(''); } catch (e) { return ''; } })() : ''; return printDoc('КМД — ' + (kmdS ? 'предварительные марки и перечень деталей' : 'перечень деталей'), kmdS + kmdHtml(D), !kmdS); } } catch (e) { note('Не удалось построить КМД: ' + (e && e.message)); return; }
+    try { if (kind === 'kmdx') return kmdExcel(D); if (kind === 'kmd') { var kmdS = (window.RSKKMGen && RSKKMGen.okKMD(D)) ? (function () { try { var kq = RSKKMGen.buildKMD(D); try { if (window.RSK_KMD_EXTRA !== false && window.RSKExt3 && RSKExt3.buildKMDExtra) kq = kq.concat(RSKExt3.buildKMDExtra(D)); } catch (e2) { /* доплисты не строятся — без них */ } return kq.map(function (q) { return '<div class="p">' + q + '</div>'; }).join(''); } catch (e) { return ''; } })() : ''; return printDoc('КМД — ' + (kmdS ? 'предварительные марки и перечень деталей' : 'перечень деталей'), kmdS + kmdHtml(D), !kmdS); } } catch (e) { note('Не удалось построить КМД: ' + (e && e.message)); return; }
     if (kind === 'ar' && window.RSKKMGen && RSKKMGen.okAR(D)) {
       try { var ar = RSKKMGen.buildAR(D); return printDoc('АР — предварительный комплект', ar.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
     }
     if (kind === 'kzh' && window.RSKKMGen && RSKKMGen.okKZH(D)) {
       try { var kz = RSKKMGen.buildKZH(D); return printDoc('КЖ — предварительный комплект', kz.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
     }
+    if (kind === 'mez' && window.RSKExt3 && RSKExt3.okMezz(D)) {
+      try { var mz = RSKExt3.buildMezz(D); return printDoc('Антресоль — предварительный проект', mz.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+    }
     if (kind === 'km' && window.RSKKMGen && RSKKMGen.ok(D)) {
-      try { var kv = RSKKMGen.build(D); return printDoc('КМ — предварительный комплект', kv.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+      try { var kv = RSKKMGen.build(D), X = window.RSKExt3, ex = [];
+        [['okCrane', 'buildCrane'], ['okAnnex', 'buildAnnex']].forEach(function (k) { try { if (X && X[k[0]](D)) ex = ex.concat(X[k[1]](D)); } catch (e) { /* лист не строится — пропускаем */ } });
+        return printDoc('КМ — предварительный комплект', kv.concat(ex).map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
+    }
+    if (kind === 'km' && window.RSKExt3 && !(window.RSKKMGen && RSKKMGen.ok(D))) {
+      var X2 = RSKExt3, ex2 = [];
+      [['okTruss', 'buildTruss'], ['okCrane', 'buildCrane'], ['okAnnex', 'buildAnnex']].forEach(function (k) { try { if (X2[k[0]](D)) ex2 = ex2.concat(X2[k[1]](D)); } catch (e) { /* пропускаем */ } });
+      if (ex2.length) { try { return printDoc('КМ — предварительные листы: ферма, кран, пристрой (общий комплект для этой схемы ещё не готов)', ex2.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ } }
     }
     var fn = { km: kmSheets, ar: arSheets, kzh: kzhSheets, mez: mezSheets }[kind];
     try { var tmp = fn(D, ctxOf(D, names[kind], 1)); sheets = fn(D, ctxOf(D, names[kind], tmp.length)); } catch (e) { note('Не удалось построить документ: ' + (e && e.message)); return; }
