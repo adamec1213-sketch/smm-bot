@@ -2411,5 +2411,5 @@ function twoBayNodes(D){
  ].map(([title,body],i)=>RSKKM.frame({...c,total:16},8+i,title,body.replace(/Ж.б. фундамент Ф1 \(КЖ, лист 2\)/g,'Фундамент (условно)').replace(/ \(КЖ-2\)/g,'').replace(/\(рядовая\)/g,i===1?'(средний ряд)':'(крайний ряд)')));
 }
 
-root.RSKKMGen={twoBay:twoBay,twoBayNodes:twoBayNodes,ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
+root.RSKKMGen={section:name=>prof[name],twoBay:twoBay,twoBayNodes:twoBayNodes,ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
 })(typeof window!=='undefined'?window:this);

@@ -4830,7 +4830,7 @@ function twoBayNodes(D){
  ].map(([title,body],i)=>RSKKM.frame({...c,total:16},8+i,title,body.replace(/Ж.б. фундамент Ф1 \(КЖ, лист 2\)/g,'Фундамент (условно)').replace(/ \(КЖ-2\)/g,'').replace(/\(рядовая\)/g,i===1?'(средний ряд)':'(крайний ряд)')));
 }
 
-root.RSKKMGen={twoBay:twoBay,twoBayNodes:twoBayNodes,ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
+root.RSKKMGen={section:name=>prof[name],twoBay:twoBay,twoBayNodes:twoBayNodes,ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
 })(typeof window!=='undefined'?window:this);
 </script>
 <script>
@@ -4913,6 +4913,197 @@ root.RSKKMGen={twoBay:twoBay,twoBayNodes:twoBayNodes,ok:ok,build:build,okKZH:okK
   }
 
   /* ---------- листы КМ ---------- */
+  // Dimensioned elevations of the two-bay frame. Model coordinates in m, paper coordinates in mm.
+  function frameViews(D,g) {
+    const raw=D.calc.raw, km=raw.kmd, profiles=[km.columns[0],km.columns[1],km.rafters[0]].map(q=>RSKKMGen.section(q.profile));
+    const [outer,inner,roof]=profiles, ink='#1c2531', soft='#677482', mark='#722e28';
+    let b='';
+    const line=(x,y,u,v,w=.24,c=ink,d)=>{b+=Ln(x,y,u,v,c,w,d)};
+    const label=(x,y,s,z=3,a='start',bold=false,c=ink)=>{b+=T(x,y,s,{sz:z,a,b:bold?1:0,fill:c})};
+    const box=(x,y,w,h,fill='white',sw=.35)=>{b+=Rc(x,y,w,h,{fill,c:ink,w:sw})};
+    const axis=(x,y,u,v)=>line(x,y,u,v,.15,soft,'6 1 1 1');
+    const mm=v=>String(Math.round(v*1000));
+    const level=(x,y,v)=>{
+      line(x-4,y,x+19,y);line(x-2,y-2,x,y,.48);line(x,y,x+2,y-2,.48);
+      line(x,y,x,y-5);line(x,y-5,x+19,y-5);
+      label(x+1,y-6,(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(3).replace('.',','),3.1);
+    };
+    const dim=(x,u,y,ref,s)=>{
+      for(const a of [x,u])line(a,ref,a,y+2,.16,soft);
+      b+=dimH(x,u,y,s);
+    };
+    const lead=(x,y,u,v,s,left=false)=>{
+      b+=Ci(x,y,.55,{fill:ink});line(x,y,u,v,.2);
+      line(u,v,u+(left?-1:1)*Math.max(9,s.length*1.95),v,.2);
+      label(u+(left?-1:1),v-1,s,3,left?'end':'start');
+    };
+    const tag=(x,y,u,v,n)=>{
+      const angle=Math.atan2(v-y,u-x);
+      b+=Ci(x,y,5.6,{c:mark,w:.32});
+      line(x+5.6*Math.cos(angle),y+5.6*Math.sin(angle),u,v,.27,mark);
+      b+=Ci(u,v,4.6,{c:mark,w:.33,fill:'white'});
+      label(u,v+1,String(n),3.2,'middle',true,mark);
+    };
+    function concrete(x,y,w,h){
+      box(x-w/2,y,w,h,'#f3f4f4');
+      for(let z=2;z<w+h;z+=3.2){
+        const l=Math.max(0,z-h),r=Math.min(z,w);
+        line(x-w/2+l,y+z-l,x-w/2+r,y+z-r,.15,soft);
+      }
+    }
+    function base(x,y,w,k){
+      const fw=Math.max(w+4,Math.min(1.7,raw.found_side_m||1.2)*k);
+      concrete(x,y+1,fw,Math.max(4,k*.65));
+      box(x-w/2-1,y,w+2,1,'#c7cdd3');
+      for(const sign of [-1,1]){
+        const u=x+sign*(w/2+.6);line(u,y-1.6,u,y+4.4,.29);
+        line(u-.45,y-1,u+.45,y-1,.38);line(u-.5,y+4.4,u+.5,y+4.4,.35);
+      }
+    }
+    function beam(x,y,u,v,w){
+      const length=Math.hypot(u-x,v-y);
+      b+='<g transform="translate('+x+' '+y+') rotate('+(Math.atan2(v-y,u-x)*180/Math.PI)+')">';
+      box(0,-w/2,length,w,'white',.44);
+      if(w>2)for(const d of [-1,1])line(0,d*(w/2-.5),length,d*(w/2-.5),.17);
+      axis(0,0,length,0);b+='</g>';
+    }
+    function section(x,y,p,name){
+      const k=Math.min(19/p.h,16/p.b),w=p.b*k,h=p.h*k,t=Math.max(.55,p.tf*k),tw=Math.max(.48,p.tw*k);
+      box(x-w/2,y-h/2,w,t,ink,.18);box(x-w/2,y+h/2-t,w,t,ink,.18);
+      box(x-tw/2,y-h/2+t,tw,h-2*t,ink,.15);
+      label(x+13,y-3,name+'   '+p.name,3.55,'start',true);
+      label(x+13,y+3,'h × b    '+p.h+' × '+p.b,2.85);
+      label(x+13,y+8,'s / t    '+p.tw+' / '+p.tf,2.85);
+    }
+    const mid=g.W/2, k=Math.min(282/g.W,112/g.ridgeH), X=z=>195+(z-mid)*k, Y=h=>169-h*k;
+    const girts=Math.max(1,Math.floor(g.H/1.5));
+    const spaces=Math.max(1,Math.round(mid/g.cos/Math.max(1,D.f.purlin)));
+    label(18,30,'Разрез 1–1   /   Поперечная рама',5,'start',true);
+    label(400,30,'Размеры в мм   ·   Отметки в м   ·   Схема без масштаба',3,'end');
+    line(18,34,400,34,.24,soft);
+    line(X(0)-15,Y(0),X(g.W)+15,Y(0),.55);
+    line(X(0),Y(0)+1.6,X(g.W),Y(0)+1.6,.15,soft);
+    for(const [j,z] of g.az.entries()){
+      const x=X(z),y=Y(g.hAt(z)),p=j===1?inner:outer,w=p.h*k/1000;
+      base(x,Y(0)+1,w,k);
+      beam(x,Y(0)+1,x,y,w);axis(x,y-8,x,205);
+      if(j!==1)for(let i=1;i<=girts;i++){
+        const a=x+(j===0?-1:1)*(w/2+1),h=Y(g.H*i/(girts+1));
+        box(a-.85,h-.8,1.7,1.6,'white',.28);
+      }
+      lead(x,Y(g.H*.48),x+(j===2?-15:15),Y(g.H*.48)-9,j===1?'К2':'К1',j===2);
+      b+=bubble(x,209,LET[j]);
+    }
+    for(const sign of [-1,1]){
+      const x=X(mid+sign*mid),y=Y(g.H),u=X(mid),v=Y(g.ridgeH),h=roof.h*k/1000;
+      const inset=inner.h*k/2000+.45,tip=u+sign*inset;
+      beam(x,y,tip,v+inset*g.t,h);
+      const plate=u+sign*(inset-.25);
+      box(plate-.25,v-h/2-1,.5,h+2.6,ink,.18);
+      for(const off of [-1,1])line(plate-1.5,v+off*(h/2+.5),plate+1.5,v+off*(h/2+.5),.3);
+      if(sign===1){
+        box(u-inner.h*k/2000,v-h/2-1,inner.h*k/1000,h+2.6,'white',.45);
+        for(const z of [-1,1])line(u-inset+.45,v+z*h/2,u+inset-.45,v+z*h/2,.32);
+        axis(u,v-h/2-1,u,v+h/2+2);
+      }
+      for(let j=0;j<=spaces;j++){
+        const t=(j+.12)/(spaces+.24),a=x+(u-x)*t,o=y+(v-y)*t-h/2/g.cos;
+        b+='<g transform="translate('+a+' '+o+') rotate('+(sign*g.slope)+')">';
+        line(-1.1,-2,0,-2,.38);line(0,-2,0,0,.38);line(0,0,1.1,0,.38);b+='</g>';
+      }
+      line(x,y-h/2/g.cos-2.5,u,v-h/2/g.cos-2.5,.4);
+      const px=(x+u)/2,py=(y+v)/2;
+      lead(px,py,px+sign*12,py+17,'Р1   '+roof.name,sign<0);
+      if(sign<0)lead(x+(u-x)*.35,y+(v-y)*.35-h/2-2,x+(u-x)*.35+11,y+(v-y)*.35-14,'П1');
+      else label(px,py-15,'α = '+fmt(g.slope,2)+'°',3.3,'middle');
+    }
+    for(const [x,y,no,dy] of [[X(0),Y(0),8,-15],[195,Y(0),9,-15],[X(0),Y(g.H),10,16],[195,Y(g.ridgeH),11,19]])tag(x,y,x+18,y+dy,no);
+    dim(X(0),195,189,181,mm(mid));dim(195,X(g.W),189,181,mm(mid));dim(X(0),X(g.W),199,189,mm(g.W));
+    for(const h of [0,g.H,g.ridgeH]){
+      if(h===g.H && g.rise*k<11)continue;
+      line(X(h===g.ridgeH?mid:g.W)+4,Y(h),367,Y(h),.14,soft,'3 1');
+      level(369,Y(h),h);
+    }
+    if(g.rise*k<11)level(X(0)-30,Y(g.H),g.H);
+    line(18,218,400,218,.22,soft);
+    section(33,233,outer,'К1');section(105,233,inner,'К2');section(178,233,roof,'Р1');
+    label(247,227,'П1   Прогоны покрытия    /    лист 12',3.2,'start',true);
+    label(247,234,'Цифры в окружностях указывают листы узлов.',3);
+    label(247,241,'Базы и анкеры показаны условно. Размеры уточнить по КЖ.',2.9);
+    label(19,258,'Каркас   /   '+D.f.steel+'     •     '+(g.nF+1)+' поперечных рам     •     шаг по длине '+mm(g.fs)+' мм',3.4,'start',true);
+    label(19,266,'Отметки карниза и конька относятся к геометрическим осям рамы.',3);
+    label(19,274,'Сечения двутавров показаны отдельно в увеличенном виде.',3);
+    const transverse=b;b='';
+    const m=Math.min(326/g.L,71/g.H),U=i=>210+(i*g.fs-g.L/2)*m,V=h=>119-h*m;
+    const cw=Math.max(.85,outer.b*m/1000),mb=Math.floor(g.nF/2)-1;
+    const bays=g.nF<2?[]:[0,...(g.nF>=6?[mb]:[]),g.nF-1];
+    const hasBraces=raw.steel_parts.braces>0;
+    label(18,30,'Разрез 2–2   /   Каркас по оси А',5,'start',true);
+    label(400,30,'Размеры в мм   ·   Отметки в м   ·   Схема без масштаба',3,'end');
+    line(18,34,400,34,.24,soft);
+    line(U(0)-7,V(0),U(g.nF)+7,V(0),.46);
+    for(let i=1;i<=girts;i++)line(U(0),V(g.H*i/(girts+1)),U(g.nF),V(g.H*i/(girts+1)),.2,soft,'4 1');
+    const skip=Math.max(1,Math.ceil(13/(m*g.fs)));
+    g.ax.forEach((v,i)=>{
+      const x=U(i);
+      if(m*g.fs>9)base(x,V(0),cw,m);
+      box(x-cw/2,V(g.H),cw,g.H*m);
+      if((i%skip===0 && (g.nF-i)*m*g.fs>8)||i===g.nF){
+        axis(x,V(g.H)-5,x,149);b+=bubble(x,153,String(i+1));
+      }
+      if(i && skip===1)dim(U(i-1),x,133,126,mm(g.fs));
+    });
+    if(skip>1)label(210,133,g.nF+' × '+mm(g.fs)+' мм (шаг округлён)',3,'middle');
+    dim(U(0),U(g.nF),143,127,mm(g.L));
+    beam(U(0),V(g.H),U(g.nF),V(g.H),1.6);
+    if(hasBraces)for(const i of bays){
+      const size=Math.min(2.6,m*g.fs/6);
+      for(const side of [0,1])for(const end of [0,1]){
+        const x=U(i+side),y=V(end?g.H-.3:.3);
+        b+=Pl([[x,y],[x+(side?-size:size),y],[x,y+(end?size:-size)],[x,y]],{fill:'#d0d5da',w:.28});
+      }
+      for(const d of [0,1])beam(U(i),V(d?g.H-.3:.3),U(i+1),V(d ? .3 : g.H-.3),.82);
+    }
+    level(U(g.nF)+9,V(g.H),g.H);level(U(g.nF)+9,V(0),0);
+    if(g.fs*m>12){
+      lead(U(0),V(g.H),U(0)+9,V(g.H)-9,'К1');
+      lead(210,V(g.H),219,V(g.H)-9,'Б1');
+      if(hasBraces&&bays.length)tag(U(g.nF-1),V(g.H)-0.3*m,U(g.nF-1)-14,V(g.H)-8,15);
+    }
+    line(18,161,400,161,.22,soft);
+    const idx=hasBraces&&bays.length?bays[0]:0,scale=Math.min(91/g.fs,49/g.H);
+    const left=87-g.fs*scale/2,right=87+g.fs*scale/2,up=226-g.H*scale;
+    label(19,170,'А    /    Ячейка '+(idx+1)+'–'+(idx+2)+' по оси А',3.6,'start',true);
+    for(const x of [left,right]){
+      box(x-1.5,up,3,226-up);axis(x,up-3,x,236);base(x,226,3,5);
+    }
+    box(left,up-1,right-left,2);
+    for(let j=1;j<=girts;j++)line(left,226-(226-up)*j/(girts+1),right,226-(226-up)*j/(girts+1),.2,soft,'3 1');
+    if(hasBraces&&bays.length){
+      for(const x of [left,right])for(const y of [up+2,224]){
+        const s=x===left?1:-1,d=y===224?-1:1;
+        b+=Pl([[x,y],[x+s*6,y],[x,y+d*6],[x,y]],{fill:'#e5e9ec',w:.3});
+      }
+      beam(left,up+2,right,224,1.2);beam(left,224,right,up+2,1.2);
+      lead(left+(right-left)*.72,up+2+(222-up)*.72,right+9,215,'С1');
+    }
+    lead(left,up+8,left-9,up+3,'К1',true);
+    lead(right-3,up+(226-up)/(girts+1),right+10,183,'Г1');
+    dim(left,right,238,232,mm(g.fs));
+    label(163,170,'Б    /    Марки элементов',3.6,'start',true);
+    const rows=[['К1','Крайняя колонна',outer.name,'8, 10'],['Б1','Краевая балка',km.edge_beams[0]?.profile||'по КМ','7'],['Г1','Стеновой ригель',girts+' рядов','12']];
+    if(hasBraces&&bays.length)rows.push(['С1','Связи ВС1',bays.map(i=>(i+1)+'–'+(i+2)).join(', '),'15']);
+    b+=table(163,176,[['Марка',26],['Элемент',76],['Профиль / расположение',88],['Лист',37]],rows,{rh:9,sz:3});
+    label(163,228,'Ось А показана со стороны каркаса. Проёмы см. в АР, обрамления — на листе 14.',3);
+    label(163,235,'Совмещение связей, проёмов и стеновых ригелей требует проверки до выпуска КМД.',3);
+    label(19,257,'Условные обозначения',3.5,'start',true);
+    line(19,265,36,265,.2,soft,'4 1');label(41,266,'Стеновой ригель Г1',3);
+    axis(19,274,36,274);label(41,275,'Координационная ось',3);
+    label(115,266,'Схема покрытия — лист 5',3);
+    label(115,275,'Марки и масса — лист 7',3);
+    return [transverse,b];
+  }
+
   function kmSheets(D, ctx, detailed) {
     var g = geom(D), s = D.s, f = D.f, r = g.raw || {}, sh = [], x0 = 14, y0 = 24, BW = 392, BH = 215;
     // 1 общие данные
@@ -4929,10 +5120,14 @@ root.RSKKMGen={twoBay:twoBay,twoBayNodes:twoBayNodes,ok:ok,build:build,okKZH:okK
     g.az.forEach(function (m, j) { b += Ln(X(0) - 8, Z(m), X(g.L) + 8, Z(m), GOLD, 0.25, '6 1.5 1 1.5') + bubble(X(0) - 12, Z(m), LET[j] || String(j + 1)); });
     var cs = Math.max(2.6, 0.45 * fb.k);
     g.ax.forEach(function (m, i) { g.az.forEach(function (n, j) { var edge = (j === 0 || j === g.n); b += Rc(X(m) - cs / 2, Z(n) - cs / 2, cs, cs, { fill: '#211F24', w: 0.2 }); if (i < g.nF || j === 0) { } }); });
-    g.ax.forEach(function (m, i) { if (i === 0 || i === g.nF || i === Math.round(g.nF / 2)) b += T(X(m) + 2.5, Z(0) - 3.5, 'К' + (i === 0 || i === g.nF ? '1' : '2'), { sz: 2.8, fill: BORD, b: 1 }); });
+    g.az.forEach((z,j)=>{b+=T(X(0)+2.5,Z(z)-3.5,j===0||j===g.n?'К1':'К2',{sz:2.8,fill:BORD,b:1});});
     b += dimH(X(0), X(g.L), Z(0), fmt(g.L) + ' м', 14) + dimV(Z(g.W), Z(0), X(0), fmt(g.W) + ' м', -22);
     b += T(X(g.L / 2), Z(0) + 28, 'шаг рам ' + fmt(g.fs, 2) + ' м · пролётов ' + g.n + ' по ' + fmt(g.sp, 2) + ' м · колонн ' + g.cols + ' шт.', { a: 'middle', sz: 3 });
     sh.push(['Схема расположения колонн', b]);
+    if (detailed) {
+      const [cross,longitudinal]=frameViews(D,g);
+      sh.push(['Поперечный разрез',cross],['Разрез по оси А',longitudinal]);
+    } else {
     // 3 поперечный разрез
     fb = fitBox(g.W + 6, g.ridgeH + 3, x0 + 20, y0 + 14, BW - 40, BH - 36); X = function (m) { return fb.ox + (m + 3) * fb.k; }; var Y = function (m) { return fb.oy + (g.ridgeH + 3 - m) * fb.k; };
     b = T(14, 30, 'Разрез 1–1 (поперечная рама)', { sz: 5, b: 1 }) + Ln(X(-3), Y(0), X(g.W + 3), Y(0), '#211F24', 0.6);
@@ -4965,6 +5160,7 @@ root.RSKKMGen={twoBay:twoBay,twoBayNodes:twoBayNodes,ok:ok,build:build,okKZH:okK
     b += dimH(X(0), X(g.L), Y(0), fmt(g.L) + ' м', 22) + dimV(Y(0), Y(g.H), X(0), 'H=' + fmt(g.H) + ' м', -10);
     b += T(X(g.L / 2), Y(g.H) - 4, 'вертикальные связи (красные) — в торцевых и средних пролётах; прогоны стен (пунктир) — шаг около 1,5 м; профили — ' + BYC, { a: 'middle', sz: 2.8 });
     sh.push(['Фасад по оси А', b]);
+    }
     // 5 схема кровли
     fb = fitBox(g.L, g.W, x0 + 14, y0 + 30, BW - 28, BH - 50); X = function (m) { return fb.ox + m * fb.k; }; Z = function (m) { return fb.oy + (g.W - m) * fb.k; };
     b = T(14, 30, 'Схема кровли: ригели, прогоны, связи', { sz: 5, b: 1 }) + Rc(X(0), Z(g.W), g.L * fb.k, g.W * fb.k, { c: GRY, w: 0.3 });
