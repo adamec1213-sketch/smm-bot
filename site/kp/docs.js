@@ -77,13 +77,13 @@
   }
 
   /* ---------- листы КМ ---------- */
-  function kmSheets(D, ctx) {
+  function kmSheets(D, ctx, detailed) {
     var g = geom(D), s = D.s, f = D.f, r = g.raw || {}, sh = [], x0 = 14, y0 = 24, BW = 392, BH = 215;
     // 1 общие данные
     var rows = paramRows(D, g).map(function (q) { return [q[0], q[1]]; });
     var b = T(14, 30, 'Общие данные', { sz: 5, b: 1 }) + table(14, 36, [['Параметр', 110], ['Значение', 100]], rows, { rh: 7, sz: 3 });
-    b += para(240, 40, ['Состав комплекта КМ (эскиз):', '1. Общие данные', '2. Схема расположения колонн', '3. Поперечный разрез, рама', '4. Продольный фасад по оси А', '5. Схема кровли, прогоны и связи', '6. Аксонометрия каркаса', '7. Узлы', '8. Спецификация металла'], { sz: 3.4 });
-    b += para(240, 100, ['Примечания:', '— сечения профилей, узлы и расчёт на нагрузки', '  принимает конструктор;', '— массы взяты из предварительного расчёта сайта;', '— размеры в метрах, если не указано иное;', '— ориентация: ось А внизу плана, 1 слева.'], { sz: 3 });
+    b += para(240, 40, ['Состав комплекта КМ (эскиз):', '1. Общие данные', '2. Схема расположения колонн', '3. Поперечный разрез, рама', '4. Продольный фасад по оси А', '5. Схема кровли, прогоны и связи', '6. Аксонометрия каркаса', ...(detailed ? ['7. Спецификация металла','8–9. Базы колонн К1 и К2','10–11. Карниз и средняя опора','12–14. Прогоны, стойки и проёмы','15–16. Связи каркаса'] : ['7. Узлы', '8. Спецификация металла'])], { sz: 3.4 });
+    b += para(240, 125, ['Примечания:', '— сечения профилей, узлы и расчёт на нагрузки', '  принимает конструктор;', '— массы взяты из предварительного расчёта сайта;', '— размеры в метрах, если не указано иное;', '— ориентация: ось А внизу плана, 1 слева.'], { sz: 3 });
     sh.push(['Общие данные', b]);
     // 2 схема колонн
     var fb = fitBox(g.L, g.W, x0 + 14, y0 + 30, BW - 28, BH - 50), X = function (m) { return fb.ox + m * fb.k; }, Z = function (m) { return fb.oy + (g.W - m) * fb.k; };
@@ -105,10 +105,18 @@
     for (var i = 0; i < g.rn; i++) { var za = g.rz[i], zb = g.rz[i + 1], pts; if (g.roof === 'gable') pts = [[X(za), Y(g.H)], [X((za + zb) / 2), Y(g.H + g.rise)], [X(zb), Y(g.H)]]; else if (g.roof === 'mono') pts = i === 0 ? [[X(0), Y(g.H)], [X(g.W), Y(g.H + g.rise)]] : null; else pts = [[X(za), Y(g.H)], [X(zb), Y(g.H)]]; if (pts) b += Pl(pts, { c: '#2b3037', w: Math.max(0.8, 0.28 * fb.k)}); }
     if (s.crane !== 'none') { var cy = g.H - 1.6; b += Ln(X(0) + cw, Y(cy), X(g.W) - cw, Y(cy), BORD, 0.8) + T(X(g.W / 2), Y(cy) - 2, 'кран ' + fmt(s.craneT) + ' т, подкрановая балка — ' + BYC, { a: 'middle', sz: 2.8, fill: BORD }); }
     if (s.mez) { var mh = Math.min(s.mezH, g.H - 1.8); b += Ln(X(0), Y(mh), X(Math.min(g.W, s.mezW || g.W)), Y(mh), GOLD, 1.2) + T(X(1), Y(mh) - 1.5, 'антресоль +' + fmt(mh) + ' м', { sz: 2.8, fill: GOLD }); }
-    b += dimH(X(0), X(g.W), Y(0), fmt(g.W) + ' м', 12) + dimV(Y(0), Y(g.H), X(0), 'H=' + fmt(g.H) + ' м', -10) + dimV(Y(0), Y(g.ridgeH), X(g.W), 'коньок +' + fmt(g.ridgeH, 2) + ' м', 12);
+    b += dimH(X(0), X(g.W), Y(0), fmt(g.W) + ' м', 12) + dimV(Y(0), Y(g.H), X(0), 'H=' + fmt(g.H) + ' м', -10) + dimV(Y(0), Y(g.ridgeH), X(g.W), 'конёк +' + fmt(g.ridgeH, 2) + ' м', 12);
     g.az.forEach(function (z, j) { b += bubble(X(z), Y(0) + 24, LET[j] || String(j + 1)); b += T(X(z) + 1.8, Y(g.H / 2), j === 0 || j === g.n ? 'К1' : 'К2', { sz: 2.8, fill: BORD, b: 1 }); });
     b += T(X(g.sp / 2), Y(g.H + g.rise) - 3, 'Р1', { sz: 2.8, fill: BORD, b: 1, a: 'middle' });
     if (r.steel) b += T(14, 244, 'Сечения (высота): колонна ' + fmt(r.steel.columnSectionH, 0) + ' мм, ригель ' + fmt(r.steel.rafterSectionH, 0) + ' мм. Профиль — ' + BYC + '.', { sz: 3 });
+    if (detailed) {
+      // The reference numbers match page numbers, including the two different bases.
+      [[0,0,8],[g.W/2,0,9],[0,g.H,10],[g.W/2,g.ridgeH,11]].forEach(([z,h,no])=>{
+        const u=X(z),v=Y(h),dy=h?16:-16;
+        b+=Ci(u,v,6,{c:BORD,w:.32,fill:'none'})+Ln(u+4,v+dy/4,u+20,v+dy,BORD,.32);
+        b+=T(u+21,v+dy+1,'лист '+no,{sz:3.2,b:1,fill:BORD});
+      });
+    }
     sh.push(['Поперечный разрез', b]);
     // 4 продольный фасад по оси А
     fb = fitBox(g.L + 6, g.ridgeH + 3, x0 + 20, y0 + 14, BW - 40, BH - 36); X = function (m) { return fb.ox + (m + 3) * fb.k; }; Y = function (m) { return fb.oy + (g.ridgeH + 3 - m) * fb.k; };
@@ -144,7 +152,7 @@
     for (i = 0; i < g.rn; i++) { var ridgeZ = g.roof === 'gable' ? (g.rz[i] + g.rz[i + 1]) / 2 : null; if (ridgeZ != null) b += seg([0, g.H + g.rise, ridgeZ], [g.L, g.H + g.rise, ridgeZ], GOLD, 0.6); [0, g.n].forEach(function (jj) { b += seg([0, g.hAt(g.az[jj]), g.az[jj]], [g.L, g.hAt(g.az[jj]), g.az[jj]], GOLD, 0.5); }); }
     b += seg([0, 0, 0], [0, g.H, 0], BORD, 0.9) + T(14, 244, 'Тёмные линии — колонны и ригели рам, золотые — коньковые и карнизные прогоны. Профили, узлы — ' + BYC + '.', { sz: 3 });
     sh.push(['Аксонометрия', b]);
-    // 7 узлы
+    if (!detailed) { // 7 узлы
     b = T(14, 30, 'Узлы', { sz: 5, b: 1 });
     var nodes = [['Узел 1. База колонны', function (cx, cy) { return Rc(cx - 22, cy + 18, 44, 4, { fill: LGT }) + Rc(cx - 14, cy - 18, 28, 36, { fill: '#2b3037' }) + Rc(cx - 22, cy + 14, 44, 4, { fill: GRY }) + [-18, 18].map(function (d) { return Ln(cx + d, cy + 14, cx + d, cy + 30, '#211F24', 0.8); }).join(''); }],
       ['Узел 2. Карниз, колонна — ригель', function (cx, cy) { return Rc(cx - 28, cy - 4, 14, 34, { fill: '#2b3037' }) + Pl([[cx - 28, cy - 4], [cx + 26, cy - 22]], { c: '#2b3037', w: 8 }) + Ln(cx - 14, cy - 8, cx - 14, cy + 12, BORD, 1); }],
@@ -152,6 +160,7 @@
       ['Узел 4. Связь и прогон', function (cx, cy) { return Rc(cx - 30, cy - 4, 60, 8, { fill: '#2b3037' }) + Ln(cx - 28, cy + 26, cx + 28, cy - 24, BORD, 1) + Rc(cx - 6, cy - 12, 12, 8, { fill: GOLD }); }]];
     nodes.forEach(function (nd, k) { var cx = 70 + (k % 2) * 190, cy = 72 + Math.floor(k / 2) * 95; b += Rc(cx - 60, cy - 36, 160 - 20, 80, { c: GRY, w: 0.3 }) + nd[1](cx + 20, cy) + T(cx - 55, cy - 29, nd[0], { sz: 3.4, b: 1 }) + T(cx - 55, cy + 40, 'Болты, размеры и катеты швов — ' + BYC, { sz: 2.8, fill: BORD }); });
     sh.push(['Узлы', b]);
+    }
     // 8 спецификация
     var G = kmGroups(D, g);
     b = T(14, 30, 'Спецификация металла (предварительная)', { sz: 5, b: 1 }) + table(14, 36, [['Марка', 22], ['Наименование', 75], ['Профиль', 72], ['Кол-во', 20], ['Длина, м', 24], ['Масса, кг', 28]],
@@ -313,6 +322,13 @@
   }
   function note(t) { var n = document.getElementById('v3note'); if (n) { n.textContent = t; n.hidden = false; } }
 
+  function detailedFrame(D) {
+    var ctx = ctxOf(D, 'КМ (эскиз)', 16);
+    var nodes = RSKKMGen.twoBayNodes(D);
+    var all = kmSheets(D,ctx,true).map((q,i)=>sheet(ctx,i+1,q[0],q[1])).concat(nodes);
+    if(all.length!==16 || all.some(s=>/NaN|undefined|Infinity/.test(s))) throw Error('Проверьте параметры рамы');
+    return all;
+  }
   function run(kind, D) {
     if (!D || !D.s) return;
     var ok = D.calc && D.calc.result && D.calc.result.metalT != null;
@@ -329,6 +345,10 @@
     if (kind === 'mez' && window.RSKExt3 && RSKExt3.okMezz(D)) {
       try { var mz = RSKExt3.buildMezz(D); return printDoc('Антресоль — предварительный проект', mz.map(function (q) { return '<div class="p">' + q + '</div>'; }).join('')); } catch (e) { /* ниже — прежний эскиз */ }
     }
+    if (kind === 'km' && window.RSKKMGen && RSKKMGen.twoBay(D)) {
+      try { return printDoc('КМ — два пролёта', detailedFrame(D).map(q=>'<div class="p">'+q+'</div>').join('')); }
+      catch(e) { note('Не удалось сформировать узлы двухпролётной рамы. '+e.message); return; }
+    }
     if (kind === 'km' && window.RSKKMGen && RSKKMGen.ok(D)) {
       try { var kv = RSKKMGen.build(D), X = window.RSKExt3, ex = [];
         [['okCrane', 'buildCrane'], ['okAnnex', 'buildAnnex']].forEach(function (k) { try { if (X && X[k[0]](D)) ex = ex.concat(X[k[1]](D)); } catch (e) { /* лист не строится — пропускаем */ } });
@@ -344,5 +364,5 @@
     var ctx = ctxOf(D, names[kind] + ' (эскиз)', sheets.length);
     printDoc(names[kind] + ' — эскиз', sheets.map(function (q, i) { return '<div class="p">' + sheet(ctx, i + 1, q[0], q[1]) + '</div>'; }).join(''));
   }
-  window.RSKDocs = { run: run, svg: function (kind, D) { if (kind === 'ar' && window.RSKKMGen && RSKKMGen.okAR(D)) { try { return RSKKMGen.buildAR(D); } catch (e) { } } if (kind === 'kzh' && window.RSKKMGen && RSKKMGen.okKZH(D)) { try { return RSKKMGen.buildKZH(D); } catch (e) { } } if (kind === 'km' && window.RSKKMGen && RSKKMGen.ok(D)) { try { return RSKKMGen.build(D); } catch (e) { } } var fn = { km: kmSheets, ar: arSheets, kzh: kzhSheets, mez: mezSheets }[kind], sh = fn(D, ctxOf(D, kind, 1)), c = ctxOf(D, kind, sh.length); return sh.map(function (q, i) { return sheet(c, i + 1, q[0], q[1]); }); } };
+  window.RSKDocs = { run: run, svg: function (kind, D) { if(kind==="km" && window.RSKKMGen && RSKKMGen.twoBay(D))return detailedFrame(D); if (kind === 'ar' && window.RSKKMGen && RSKKMGen.okAR(D)) { try { return RSKKMGen.buildAR(D); } catch (e) { } } if (kind === 'kzh' && window.RSKKMGen && RSKKMGen.okKZH(D)) { try { return RSKKMGen.buildKZH(D); } catch (e) { } } if (kind === 'km' && window.RSKKMGen && RSKKMGen.ok(D)) { try { return RSKKMGen.build(D); } catch (e) { } } var fn = { km: kmSheets, ar: arSheets, kzh: kzhSheets, mez: mezSheets }[kind], sh = fn(D, ctxOf(D, kind, 1)), c = ctxOf(D, kind, sh.length); return sh.map(function (q, i) { return sheet(c, i + 1, q[0], q[1]); }); } };
 })();

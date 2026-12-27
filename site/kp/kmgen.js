@@ -2319,5 +2319,97 @@ function buildKMD(D){var s=D.s,f=D.f,r=D.calc.raw;
   var tc=Object.assign({},c,{total:4,span:params.span,slope:params.slope,step:P.step,steel:params.steel.replace('S','С'),snow:params.snow}),xs=RSKXS.kmdTruss(tc,dd,kc.nax);
   return [RSKKM.frame(tc,1,'Марка Ф1-1. Полуферма',xs[0]),RSKKM.frame(tc,2,'Ферма Ф1. Ведомость марок и метизов',xs[1]),RSKKM.frame(tc,3,'Стойки СТ1, СТ2',RSKKMD.sheetSt(tc)),RSKKM.frame(tc,4,'Прогоны и ригели стен',RSKKMD.sheetPr(tc))]}
  return [RSKKM.frame(c,1,'Ведомость отправочных марок',RSKKMD.vedomost(c)),RSKKM.frame(c,2,'Марка К1',RSKKMD.k1(c)),RSKKM.frame(c,3,'Марка Р1',RSKKMD.r1(c)),].concat([RSKKM.frame(c,4,'Стойки СТ1, СТ2',RSKKMD.sheetSt(c)),RSKKM.frame(c,5,'Прогоны и ригели стен',RSKKMD.sheetPr(c)),RSKKM.frame(c,6,'Ведомость метизов',RSKKMD.sheet5(c))]).concat(kc.kmdOthers?[RSKKM.frame(c,7,'Прочие марки',RSKKMD.sheet4(c))]:[])}
-root.RSKKMGen={ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
+/* Two equal bays under a common ridge. Keep actual grid and quantities from kmSheets. */
+function twoBay(D){
+ const s=D.s, f=D.f, r=D.calc && D.calc.raw, km=r && r.kmd;
+ return !!(km && (f.roof||'gable')==='gable' && Math.ceil(s.W/(f.cross||12)-1e-9)===2 &&
+  s.truss!=='reshetchatye' && !s.piles && km.columns && km.columns.length===2 &&
+  km.columns.every(q=>prof[q.profile]) && km.rafters && km.rafters.length===1 && prof[km.rafters[0].profile] &&
+  km.end_posts && km.end_posts.length && prof[km.end_posts[0].profile]);
+}
+function middleHead(c){
+ const {T,L,R,C,dV}=RSKKM;
+ const x=129,y=109,a=c.slope*Math.PI/180,t=Math.tan(a),k=Math.min(.112,66/c.col.h,62/c.raf.h);
+ const w=c.col.h*k,h=c.raf.h*k/Math.cos(a),fl=c.col.tf*k,rf=c.raf.tf*k/Math.cos(a);
+ const b=c.col.b*k,web=c.raf.tw*k;
+ const line=(x,y,X,Y,z=.4)=>L(x,y,X,Y,{w:z});
+ const txt=(x,y,v,z=3.25)=>T(x,y,v,{sz:z});
+ let out=txt(26,16,'Узел 3. Опирание ригелей на среднюю колонну',5)+txt(26,23,'Предварительная схема с торцевыми пластинами. Без масштаба.');
+ out+=txt(32,40,'А    Поперёк здания',4)+txt(266,40,'Б    Проекция на грань колонны',4);
+ const top=y-h/2-14,bot=y+h/2+14;
+ out+=R(x-w/2,top-5,w,211-top,{w:.55})+R(x-w/2,top-5,w,2,{w:.4});
+ for(const sign of [-1,1]){
+  const X=x+sign*w/2,F=X+sign*2.7,E=x+sign*97;
+  out+=R(Math.min(X,X-sign*fl),top-3,fl,209-top,{w:.35});
+  out+=R(Math.min(X,F),top,2.7,bot-top,{w:.5});
+  for(const z of [-1,1]){
+   const Y=y+z*h/2;
+   out+=line(F,Y,E,Y+Math.abs(E-F)*t,.65)+line(F,Y-z*rf,E,Y+Math.abs(E-F)*t-z*rf);
+   out+=R(x-w/2+fl,Y-z*rf/2-.65,w-2*fl,1.3,{w:.3});
+   for(const v of [Y+z*7,Y-z*h*.22]){
+    out+=R(X-8,v-1,16,2,{w:.28});
+    for(const dir of [-1,1]){
+     const u=X+dir*(dir===sign?2.7:fl);
+     out+=R(Math.min(u,u+dir*.6),v-2.6,.6,5.2,{w:.25})+R(Math.min(u+dir*.6,u+dir*4),v-2,3.4,4,{w:.3});
+    }
+   }
+  }
+  out+=line(E,y-h/2+Math.abs(E-F)*t,E,y+h/2+Math.abs(E-F)*t);
+  out+=line(F,y,E,y+Math.abs(E-F)*t,.14);
+ }
+ out+=line(x,49,x,215,.15)+txt(x+4,197,'К2   '+c.col.name);
+ out+=txt(35,68,'Ригель   '+c.raf.name)+line(60,70,72,y-h/2+6,.22);
+ out+=txt(32,173,'Фланец ригеля')+line(61,171,x-w/2-1,bot-3,.22);
+ out+=txt(171,183,'Рёбра колонны')+line(170,181,x+10,y+h/2-rf/2,.22);
+ const m=324,side=Math.max(b/2+9,c.raf.b*k/2+10);
+ out+=R(m-side,top,2*side,bot-top,{w:.6})+R(m-web/2,y-h/2,web,h,{w:.3});
+ for(const z of [-1,1]){
+  const Y=y+z*h/2;
+  out+=R(m-c.raf.b*k/2,Math.min(Y,Y-z*rf),c.raf.b*k,rf,{w:.45});
+  for(const v of [Y+z*7,Y-z*h*.22]) for(const dir of [-1,1]){
+   const u=m+dir*(side-6);
+   out+=C(u,v,3.1,{w:.3})+C(u,v,1.3,{w:.3});
+   let pts=Array.from({length:6},(_,i)=>[u+2.35*Math.cos(i*Math.PI/3),v+2.35*Math.sin(i*Math.PI/3)]);
+   pts.forEach(([a,b],i)=>{out+=line(a,b,...pts[(i+1)%6],.3)});
+  }
+ }
+ const cut=y+h/2+7;
+ for(const sign of [-1,1]){
+   const u=m+sign*(side+4);
+   out+=line(u,cut,u+sign*7,cut,.65)+txt(u+sign*7-1,cut-3,'1',3.6);
+ }
+ out+=dV(y-h/2,y+h/2,m+side+16,String(c.raf.h),m+side,m+side);
+ out+=txt(256,169,'1–1    Пакет по оси болта',3.8);
+ out+=R(310,177,6,26,{w:.45})+R(316,177,8,26,{w:.45})+R(300,188,39,4,{fill:'white',w:.35});
+ for(const u of [308,324])out+=R(u,184,2,12,{w:.35});
+ for(const u of [301,326])out+=R(u,185,7,10,{w:.4});
+ out+=line(294,190,342,190,.15)+txt(272,191,'Головка')+txt(345,191,'Гайка')+txt(276,211,'Полка К2   /   фланец   /   шайбы');
+ out+=txt(28,224,'Схема условная. Число и класс болтов, размеры фланцев, рёбер и швов назначаются по результатам проверки узла.',3.1);
+ return out;
+}
+function twoBayNodes(D){
+ const {s,f}=D,r=D.calc.raw,km=r.kmd;
+ const ctx=i=>{
+  const col=km.columns[i];
+  const c=buildCtx({length:s.L,span:s.W,eave:s.H,slope:f.slope,steel:f.steel,frame_step:f.step,snow:f.snow,wind:f.wind,gates:s.gates,doors:s.doors,windows:Math.round((s.win||0)/3.6),plinth:f.plinth>0,plinth_h:f.plinth},
+   {...r,kmd:{...km,columns:[col]}});
+  c.date=new Date().toLocaleDateString('ru-RU',{month:'2-digit',year:'2-digit'});
+  c.colMark=i?'К2':'К1';c.doc='РСК-КМ-'+s.L+'x'+s.W;c.wallT=+s.wallThk||120;c.roofT=+s.roofThk||150;
+  return c;
+ };
+ const c=ctx(0),mid=ctx(1);
+ return [
+  ['База К1 и стойки',RSKKM.sheetBases(c)],
+  ['База К2 и стойки',RSKKM.sheetBases(mid)],
+  ['Карниз К1',RSKKnee.eave(c)],
+  ['Средняя опора К2',middleHead(mid)],
+  ['Прогоны и панели',RSKPanels.nodes(c)],
+  ['Фахверк',RSKKMN.post(c)],
+  ['Обрамление проёмов',RSKKMN.openings(c)],
+  ['Вертикальные связи',RSKKMN.bracing(c)],
+  ['Горизонтальные связи',RSKKMN.bracingH(c)]
+ ].map(([title,body],i)=>RSKKM.frame({...c,total:16},8+i,title,body.replace(/Ж.б. фундамент Ф1 \(КЖ, лист 2\)/g,'Фундамент (условно)').replace(/ \(КЖ-2\)/g,'').replace(/\(рядовая\)/g,i===1?'(средний ряд)':'(крайний ряд)')));
+}
+
+root.RSKKMGen={twoBay:twoBay,twoBayNodes:twoBayNodes,ok:ok,build:build,okKZH:okKZH,buildKZH:buildKZH,okAR:ok,buildAR:buildAR,okKMD:ok,buildKMD:buildKMD};
 })(typeof window!=='undefined'?window:this);
