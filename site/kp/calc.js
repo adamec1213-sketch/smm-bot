@@ -215,8 +215,9 @@ $('c_name').addEventListener('input', e => e.target.classList.remove('bad'));
 
 // ---------- КП ----------
 function renderDoc(r, c, no, days){
+  if (window.rskSteelQuote) r = window.rskSteelQuote(r);
   const d = new Date(), until = new Date(d.getTime() + days*864e5), ds = x => x.toLocaleDateString('ru-RU');
-  const rows = r.items.map((i,k) => '<tr><td>'+(k+1)+'. '+esc(i[0])+'</td><td class="n hide-m">'+fmt(i[1], i[1]%1?1:0)+' '+esc(i[2])+'</td><td class="n hide-m">'+rub(i[3])+'</td><td class="n">'+rub(i[4])+'</td></tr>').join('');
+  const rows = r.items.map((i,k) => '<tr><td>'+(k+1)+'. '+esc(i[0])+'</td><td class="n hide-m">'+(i[2]==='т'?Number(i[1]).toLocaleString('ru-RU',{maximumFractionDigits:6}):fmt(i[1],1))+' '+esc(i[2])+'</td><td class="n hide-m">'+(i[2]==='т'?fmt(i[3],2)+' ₽':rub(i[3]))+'</td><td class="n">'+rub(i[4])+'</td></tr>').join('');
   return '<div class="top"><div class="co"><img src="../assets/img/logo.jpg" alt=""><div><b>'+esc(COMPANY.name)+'</b><div>'+esc(COMPANY.phone)+' · '+esc(COMPANY.email)+'</div></div></div>'
    + '<div class="num"><b>КП № '+esc(no)+'</b>от '+ds(d)+'<br>действует до '+ds(until)+'</div></div>'
    + '<h3>Коммерческое предложение</h3><div class="small" style="color:#8a7240;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Предварительный расчёт</div>'

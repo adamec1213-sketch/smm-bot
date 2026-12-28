@@ -245,7 +245,19 @@ function grouped(items) {
 }
 
 // ---------- слайды ----------
+// Единицы только для клиентского КП. Суммы и исходные строки не меняем.
+window.rskSteelQuote = function(r) {
+  return {...r, items:r.items.map(row => {
+    if (!/^кг[.]?$/i.test(String(row[2]).trim()) || !/металлоконструкц|стальн.*каркас/i.test(row[0])) return row;
+    const out = row.slice();
+    out[1] = row[1] / 1000;
+    out[2] = 'т';
+    out[3] = row[3] * 1000;
+    return out;
+  })};
+};
 function renderDeck(r, client, no, days, C) {
+  r = window.rskSteelQuote(r);
   const ang = r.kind === 'Ангар под ключ', g = ang ? geom(r) : null, f = r.facts || {}, v = r.input || {};
   const vat = (r.params.find(p => p[0] === 'НДС') || [0, ''])[1];
   const vatSum = 0 && r.vatTotal || 0;
@@ -379,7 +391,7 @@ function renderDeck(r, client, no, days, C) {
     const part = rows.slice(p * per, (p + 1) * per), last = p === pages - 1;
     S.push(head((ang ? 'Стоимость по разделам' : 'Смета') + (pages > 1 ? ' (' + (p + 1) + '/' + pages + ')' : '')) + '<table class="d-tbl wide"><thead><tr><th>№</th><th>Позиция</th><th class="n">Объём</th><th class="n">Цена' + (withVat ? ' с НДС' : '') + ', ₽</th><th class="n">Сумма' + (withVat ? ' с НДС' : '') + ', ₽</th></tr></thead><tbody>' +
       part.map(x => x.h ? '<tr class="grp"><td></td><td>' + esc(x.h.toUpperCase()) + '</td><td></td><td></td><td class="n">' + nf(Math.round(x.sum)) + '</td></tr>'
-        : '<tr><td>' + x.n + '</td><td>' + esc(x.it[0]) + '</td><td class="n">' + nf(x.it[1], x.it[1] % 1 ? 1 : 0) + ' ' + esc(x.it[2]) + '</td><td class="n">' + nf(x.it[3], 2) + '</td><td class="n">' + nf(Math.round(x.it[4])) + '</td></tr>').join('') +
+        : '<tr><td>' + x.n + '</td><td>' + esc(x.it[0]) + '</td><td class="n">' + (x.it[2] === 'т' ? Number(x.it[1]).toLocaleString('ru-RU',{maximumFractionDigits:6}) : nf(x.it[1],1)) + ' ' + esc(x.it[2]) + '</td><td class="n">' + nf(x.it[3], 2) + '</td><td class="n">' + nf(Math.round(x.it[4])) + '</td></tr>').join('') +
       '</tbody>' + (last ? '<tfoot>' + (withVat && vatSum ? '<tr class="vat"><td></td><td>В том числе НДС ' + esc(vat) + '</td><td></td><td></td><td class="n">' + nf(Math.round(vatSum)) + '</td></tr>' : '') + '<tr><td></td><td>Итого ' + esc(vl) + '</td><td></td><td class="n">' + (ang ? nf(Math.round(r.total / g.L / g.W)) + ' за м²' : '') + '</td><td class="n">' + nf(Math.round(r.total)) + '</td></tr></tfoot>' : '') +
       '</table>' + (last && r.notes.filter(x => !/НДС/.test(x)).length ? '<p class="d-note">' + r.notes.filter(x => !/НДС/.test(x)).map(esc).join(' ') + '</p>' : '') +
       (last && !ang ? '<div class="d-two sm"><div><h3>Входит в стоимость</h3><ul>' + inc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
