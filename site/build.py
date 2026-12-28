@@ -6,8 +6,9 @@
 Тексты страниц — в site/pages.py, общий стиль — site/site.css,
 калькулятор — site/kp/ (config.js: ссылка на таблицу и контакты).
 """
+import base64
 import hashlib
-import json, os, shutil, html
+import json, os, re, shutil, html
 from pages import PAGES, CONTACTS, BASE
 import articles
 
@@ -81,7 +82,7 @@ def page(p):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!--CSP-->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <title>{html.escape(p['title'])}</title>
@@ -163,6 +164,21 @@ CONTACT_SCROLL = '''<script>
 </script>'''
 
 
+CSP_TEMPLATE = ("default-src 'self'; script-src 'self' {hashes}; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; "
+                "object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
+
+
+def csp_meta(html_text):
+    """CSP с хешами всех встроенных <script>: посторонний inline-скрипт браузер не выполнит."""
+    hashes = []
+    for m in re.finditer(r'<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)</script>', html_text, re.I):
+        h = base64.b64encode(hashlib.sha256(m.group(1).encode('utf-8')).digest()).decode('ascii')
+        hashes.append("'sha256-" + h + "'")
+    content = html.escape(CSP_TEMPLATE.format(hashes=' '.join(dict.fromkeys(hashes))), quote=False)
+    return '<meta http-equiv="Content-Security-Policy" content="' + content + '">'
+
+
 def main():
     os.makedirs(os.path.join(OUT, 'assets'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'site.css'), os.path.join(OUT, 'assets', 'site.css'))
@@ -172,14 +188,16 @@ def main():
         d = os.path.join(OUT, p['path'])
         os.makedirs(d, exist_ok=True)
         name = p.get('file', 'index.html')
-        with open(os.path.join(d, name), 'w', encoding='utf-8') as f:
-            f.write(page(p))
+        page_html = page(p)
+        page_html = page_html.replace('<!--CSP-->', csp_meta(page_html))
+        with open(os.path.join(d, name), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(page_html)
         if not p.get('noindex'):
             urls.append(BASE + p['path'])
-    with open(os.path.join(OUT, 'sitemap.xml'), 'w') as f:
+    with open(os.path.join(OUT, 'sitemap.xml'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                 + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
-    with open(os.path.join(OUT, 'robots.txt'), 'w') as f:
+    with open(os.path.join(OUT, 'robots.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
     open(os.path.join(OUT, '.nojekyll'), 'w').close()
     print('Собрано страниц:', len(PAGES))

@@ -513,6 +513,15 @@ function doPost(e) {
     cache.put(phKey, '1', 15);
     cache.put(minKey, String(perMin + 1), 120);
   } catch (err) { /* без кэша работаем как раньше */ }
+  // общий дневной лимит заявок (защита от массового скрейпинга цен и перерасхода квот)
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const day = Utilities.formatDate(new Date(), 'Europe/Moscow', 'yyyyMMdd');
+    let lc = {};
+    try { lc = JSON.parse(props.getProperty('LEADS_COUNTER') || '{}') || {}; } catch (err) { lc = {}; }
+    if ((Number(lc[day]) || 0) >= 300) return json_({ ok: false, error: 'busy' });
+    props.setProperty('LEADS_COUNTER', JSON.stringify({ [day]: (Number(lc[day]) || 0) + 1 }));
+  } catch (err) { /* без счётчика работаем как раньше */ }
 
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(45000)) return json_({ ok: false, error: 'busy' });
