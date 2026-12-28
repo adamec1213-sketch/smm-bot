@@ -485,27 +485,47 @@ function kpNumber_() {
 /** Проверка, что скрипт опубликован (откройте ссылку …/exec в браузере). */
 function doGet() { return json_({ ok: true, service: 'kp' }); }
 
-/** Приём заявки с сайта: расчёт по калькулятору + запись в «Заявки». */
+/** Приём заявки с сайта: расчёт по калькулятору + запись в «Заявки».
+ *  Защита от спама и перегрузки: лимит размера запроса и полей, honeypot, не чаще 1 заявки
+ *  с одного телефона за 15 с, не больше 20 заявок в минуту и не больше 80 писем в сутки. */
+const MAX_BODY = 20000;
+function clean_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max); }
 function doPost(e) {
   let d;
-  try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad json' }); }
+  const raw = e && e.postData && e.postData.contents ? String(e.postData.contents) : '';
+  if (raw.length > MAX_BODY) return json_({ ok: false, error: 'bad data' });
+  try { d = JSON.parse(raw); } catch (err) { return json_({ ok: false, error: 'bad json' }); }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return json_({ ok: false, error: 'bad data' });
   if (d.hp) return json_({ ok: false, error: 'bad data' });                       // бот
   const phone = String(d.phone || '').replace(/[^\d+]/g, '');
-  const name = String(d.name || '').trim();
+  const name = clean_(d.name, 60);
   if (!/^\+7\d{10}$/.test(phone) || name.length < 2) return json_({ ok: false, error: 'bad data' });
+  const kind = d.kind === 'panel' ? 'panel' : d.kind === 'mk' ? 'mk' : 'angar';
+  const city = clean_(d.city, 120), src = clean_(d.src, 60), extra = clean_(d.extra, 600);
+
+  // антиспам-лимиты (CacheService живёт между запусками; при сбое кэша заявка не теряется)
+  try {
+    const cache = CacheService.getScriptCache();
+    const phKey = 'ph_' + phone, minKey = 'mn_' + Utilities.formatDate(new Date(), 'Etc/UTC', 'yyyyMMddHHmm');
+    if (cache.get(phKey)) return json_({ ok: false, error: 'busy' });
+    const perMin = Number(cache.get(minKey) || 0);
+    if (perMin >= 20) return json_({ ok: false, error: 'busy' });
+    cache.put(phKey, '1', 15);
+    cache.put(minKey, String(perMin + 1), 120);
+  } catch (err) { /* без кэша работаем как раньше */ }
 
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(45000)) return json_({ ok: false, error: 'busy' });
   let r, no;
   try {
-    const p = d.params || {};
-    r = d.kind === 'panel' ? calcPanel_(p) : d.kind === 'mk' ? calcMk_(p) : calcAngar_(p);
+    const p = (d.params && typeof d.params === 'object' && !Array.isArray(d.params)) ? d.params : {};
+    r = kind === 'panel' ? calcPanel_(p) : kind === 'mk' ? calcMk_(p) : calcAngar_(p);
     no = kpNumber_();
     SpreadsheetApp.getActive().getSheetByName(LEADS).appendRow([
-      new Date(), no, safe_(name, 60), "'" + phone, safe_(d.city, 80), r.kind, safe_(r.title, 120),
+      new Date(), no, safe_(name, 60), "'" + phone, safe_(city, 80), r.kind, safe_(r.title, 120),
       safe_(r.params.map(x => x[0] + ': ' + x[1]).join('; '), 500), Math.round(r.total),
       r.area ? Math.round(r.total / r.area) : '', safe_(kpText_(r), 4000) + (r.missing.length ? '\n⚠ Нет цены в «Справочнике»: ' + r.missing.join(', ') : ''),
-      safe_(d.src, 40), 'Новая', safe_(d.extra, 600)   // «Комментарий»: пристрой, антресоль, кран, ворота и размеры вне таблицы (на цену не влияют)
+      safe_(src, 40), 'Новая', safe_(extra, 600)   // «Комментарий»: пристрой, антресоль, кран, ворота и размеры вне таблицы (на цену не влияют)
     ]);
   } catch (err) {
     return json_({ ok: false, error: 'calc', message: String(err && err.message || err).slice(0, 200) });
@@ -513,11 +533,19 @@ function doPost(e) {
 
   if (NOTIFY_EMAIL) {
     try {
-      const extra = String(d.extra || '').slice(0, 600), off = /ВНЕ ТАБЛИЦЫ/.test(extra + ' ' + (d.src || ''));
-      MailApp.sendEmail(NOTIFY_EMAIL, 'Заявка с сайта' + (off ? ' (РАЗМЕРЫ ВНЕ ТАБЛИЦЫ, цену уточнить)' : '') + ': ' + name + ', ' + phone + ' — ' + rub_(r.total),
-        'Имя: ' + name + '\nТелефон: ' + phone + '\nГород: ' + (d.city || '—') + '\nИсточник: ' + (d.src || '—') +
-        (extra ? '\nДополнительно (на цену не влияет): ' + extra : '') +
-        '\nКП № ' + no + '\n\n' + kpText_(r) + '\n\nТаблица: ' + SpreadsheetApp.getActive().getUrl());
+      // не больше 80 писем в сутки (лимит MailApp у бесплатного Gmail — 100/сутки); заявки пишутся всегда
+      const props = PropertiesService.getScriptProperties();
+      const day = Utilities.formatDate(new Date(), 'Europe/Moscow', 'yyyyMMdd');
+      let mc = {};
+      try { mc = JSON.parse(props.getProperty('MAIL_COUNTER') || '{}') || {}; } catch (err) { mc = {}; }
+      if ((Number(mc[day]) || 0) < 80) {
+        const off = /ВНЕ ТАБЛИЦЫ/.test(extra + ' ' + src);
+        MailApp.sendEmail(NOTIFY_EMAIL, 'Заявка с сайта' + (off ? ' (РАЗМЕРЫ ВНЕ ТАБЛИЦЫ, цену уточнить)' : '') + ': ' + name + ', ' + phone + ' — ' + rub_(r.total),
+          'Имя: ' + name + '\nТелефон: ' + phone + '\nГород: ' + (city || '—') + '\nИсточник: ' + (src || '—') +
+          (extra ? '\nДополнительно (на цену не влияет): ' + extra : '') +
+          '\nКП № ' + no + '\n\n' + kpText_(r) + '\n\nТаблица: ' + SpreadsheetApp.getActive().getUrl());
+        props.setProperty('MAIL_COUNTER', JSON.stringify({ [day]: (Number(mc[day]) || 0) + 1 }));
+      }
     } catch (err) { /* лимит писем — заявка всё равно в таблице */ }
   }
   r.notes = r.notes.filter(String);
