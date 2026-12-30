@@ -86,6 +86,7 @@ def page(p):
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="yandex-verification" content="5835f17ebf0c6c78" />
+<meta name="google-site-verification" content="LFKk-XZfXt2E4vBklQZz-0AKe9KmIVnMTkuJuFFqIeg" />
 <title>{html.escape(p['title'])}</title>
 <meta name="description" content="{html.escape(p['desc'])}">
 <link rel="canonical" href="{canon}">
