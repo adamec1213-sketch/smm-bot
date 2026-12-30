@@ -273,6 +273,7 @@ $('go').addEventListener('click', async () => {
     document.title = (off ? 'Заявка ' : 'КП ') + j.kp + ' — ' + COMPANY.name;
     $('form').classList.add('hidden'); $('result').classList.remove('hidden');
     window.scrollTo({top:0, behavior:'smooth'});
+    try { if (window.ym) window.ym(116422206, 'reachGoal', 'lead'); } catch (e2) {}
   } catch (err) {
     fail(err.message === 'busy' ? 'Сейчас много расчётов, попробуйте через минуту.' : 'Не получилось посчитать автоматически.');
   } finally { busy = false; $('go').disabled = false; $('load').classList.add('hidden'); }
