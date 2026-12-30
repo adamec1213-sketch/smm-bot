@@ -125,7 +125,7 @@ def page(p):
   <div class="cols">
     <div><a class="brand" href="{up or './'}" aria-label="РСК Групп — на главную"><img class="lockup" src="{up}assets/img/logo-rsk.png" alt="РСК Групп" width="128" height="52"></a>
       <p style="margin-top:16px">Склады, цеха, ангары и коммерческие здания в Москве, Санкт-Петербурге и областях. Строим с 2011 года.</p></div>
-    <div><h4>Услуги</h4><a href="{up}angary/">Ангары под ключ</a><a href="{up}sendvich-paneli/">Сэндвич-панели</a><a href="{up}metallokonstrukcii/">Металлоконструкции</a><a href="{up}kp/">Калькулятор стоимости</a></div>
+    <div><h4>Услуги</h4><a href="{up}angary/">Ангары под ключ</a><a href="{up}spb/">Ангары в Санкт-Петербурге</a><a href="{up}msk/">Ангары в Москве</a><a href="{up}sendvich-paneli/">Сэндвич-панели</a><a href="{up}metallokonstrukcii/">Металлоконструкции</a><a href="{up}kp/">Калькулятор стоимости</a></div>
     <div><h4>Компания</h4><a href="{up}#obekty">Объекты</a><a href="{up}#etapy">Этапы работ</a><a href="{up}#voprosy">Вопросы</a><a href="{up}stati/">Статьи</a><a href="{up}politika/">Политика конфиденциальности</a></div>
     <div><h4>Контакты</h4><a href="tel:{C['phone_raw']}">{C['phone']}</a><a href="mailto:{C['email']}">{C['email']}</a><a href="{C['telegram']}" target="_blank" rel="noopener">Telegram</a><a href="{C['instagram']}" target="_blank" rel="noopener">Instagram @prorab.artem</a></div>
   </div>
