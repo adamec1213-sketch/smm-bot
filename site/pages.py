@@ -3,7 +3,7 @@
 import os
 
 # Адрес сайта. Когда подключите свой домен — замените и пересоберите.
-BASE = 'https://adamec1213-sketch.github.io/smm-bot/'
+BASE = 'https://rsk-grup.ru/'
 
 CONTACTS = {
     'phone': '+7 981 908-22-97', 'phone_raw': '+79819082297',

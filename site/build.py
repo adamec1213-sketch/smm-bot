@@ -200,6 +200,8 @@ def main():
     with open(os.path.join(OUT, 'robots.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
     open(os.path.join(OUT, '.nojekyll'), 'w').close()
+    with open(os.path.join(OUT, 'CNAME'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('rsk-grup.ru\n')
     print('Собрано страниц:', len(PAGES))
 
 
