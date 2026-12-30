@@ -9,7 +9,7 @@
 import base64
 import hashlib
 import json, os, re, shutil, html
-from pages import PAGES, CONTACTS, BASE
+from pages import PAGES, CONTACTS, BASE, ADDRESS_MSK, ADDRESS_SPB
 import articles
 
 PAGES = PAGES[:-1] + articles.pages() + PAGES[-1:]   # статьи перед 404
@@ -127,9 +127,9 @@ def page(p):
       <p style="margin-top:16px">Склады, цеха, ангары и коммерческие здания в Москве, Санкт-Петербурге и областях. Строим с 2011 года.</p></div>
     <div><h4>Услуги</h4><a href="{up}angary/">Ангары под ключ</a><a href="{up}spb/">Ангары в Санкт-Петербурге</a><a href="{up}msk/">Ангары в Москве</a><a href="{up}sendvich-paneli/">Сэндвич-панели</a><a href="{up}metallokonstrukcii/">Металлоконструкции</a><a href="{up}kp/">Калькулятор стоимости</a></div>
     <div><h4>Компания</h4><a href="{up}#obekty">Объекты</a><a href="{up}#etapy">Этапы работ</a><a href="{up}#voprosy">Вопросы</a><a href="{up}stati/">Статьи</a><a href="{up}politika/">Политика конфиденциальности</a></div>
-    <div><h4>Контакты</h4><a href="tel:{C['phone_raw']}">{C['phone']}</a><a href="mailto:{C['email']}">{C['email']}</a><a href="{C['telegram']}" target="_blank" rel="noopener">Telegram</a><a href="{C['instagram']}" target="_blank" rel="noopener">Instagram @prorab.artem</a></div>
+    <div><h4>Контакты</h4><a href="tel:{C['phone_raw']}">{C['phone']}</a><a href="mailto:{C['email']}">{C['email']}</a><a href="{C['telegram']}" target="_blank" rel="noopener">Telegram</a><a href="{C['instagram']}" target="_blank" rel="noopener">Instagram @prorab.artem</a><a href="{up}msk/">Офис в Москве: пл. Спартаковская, 14, стр. 3, пом. 9/2</a><a href="{up}spb/">Офис в СПб: Кондратьевский пр., 2, корп. 4, оф. 631/1</a></div>
   </div>
-  <div class="bottom"><span>© 2011–2026 РСК Групп</span><span>Информация на сайте не является публичной офертой</span></div>
+  <div class="bottom"><span>© 2011–2026 РСК Групп · ИП Кравченко П.В., ИНН 272409430430, ОГРНИП 323270000035375</span><span>Информация на сайте не является публичной офертой</span></div>
 </div></footer>
 {fab}
 {contact_script}{p.get('foot','')}{'' if p['path'] == 'kp/' else REVEAL}

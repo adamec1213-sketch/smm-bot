@@ -16,6 +16,8 @@ CONTACTS = {
 }
 C = CONTACTS
 HERE = os.path.dirname(os.path.abspath(__file__))
+ADDRESS_MSK = '105082, г. Москва, пл. Спартаковская, д. 14, стр. 3, помещ. 9/2'
+ADDRESS_SPB = 'г. Санкт-Петербург, Кондратьевский пр., д. 2, корп. 4, лит. А, офис 631/1'
 
 
 def img(up, name, alt, cls='', eager=False, sizes='100vw'):
@@ -127,6 +129,7 @@ def final_cta(up, I, kp_q=''):
         <p>Звоните или пишите</p>
         <a class="big" href="tel:{C['phone_raw']}">{C['phone']}</a>
         <p><a href="mailto:{C['email']}" style="text-decoration:none">{C['email']}</a></p>
+        <p style="font-size:14px;margin:8px 0 0">Офис в Москве: {ADDRESS_MSK}<br>Офис в Санкт-Петербурге: {ADDRESS_SPB}</p>
         <div class="links">
           <a class="chip" href="{C['telegram']}" target="_blank" rel="noopener">{I['tg']}Telegram</a>
           <a class="chip" href="{C['instagram']}" target="_blank" rel="noopener">{I['ig']}Instagram</a>
@@ -474,6 +477,7 @@ def politika(up, I):
   <div class="crumbs"><a href="{up}">Главная</a> / Политика конфиденциальности</div>
   <h1 style="font-size:clamp(28px,4vw,40px);font-weight:800">Политика обработки персональных данных</h1>
   <p>Политика описывает, как РСК Групп обрабатывает персональные данные посетителей сайта в соответствии с Федеральным законом № 152-ФЗ «О персональных данных».</p>
+  <p><b>Оператор:</b> ИП Кравченко Пётр Викторович, ИНН 272409430430, ОГРНИП 323270000035375. Адрес: {ADDRESS_MSK}. Офис в Санкт-Петербурге: {ADDRESS_SPB}. Телефон: <a href="tel:{C['phone_raw']}">{C['phone']}</a>, e-mail: <a href="mailto:{C['email']}">{C['email']}</a>.</p>
   <h2>Какие данные мы получаем</h2>
   <p>Имя, номер телефона и город объекта, которые вы указываете в калькуляторе стоимости, а также параметры расчёта.</p>
   <h2>Зачем</h2>
@@ -528,6 +532,8 @@ CITIES = {
         other_link='Ангары под ключ в Москве',
         area=[{"@type": "City", "name": "Санкт-Петербург"}, {"@type": "AdministrativeArea", "name": "Ленинградская область"}],
         service_name='Строительство ангаров под ключ в Санкт-Петербурге',
+        address='г. Санкт-Петербург, Кондратьевский пр., д. 2, корп. 4, лит. А, офис 631/1',
+        street='Кондратьевский пр., д. 2, корп. 4, лит. А, офис 631/1', postal='', geo=('59.9589', '30.3723'),
     ),
     'msk': dict(
         path='msk/', city='Москва', city_in='Москве', region='Московская область',
@@ -553,6 +559,8 @@ CITIES = {
         other_link='Ангары под ключ в Санкт-Петербурге',
         area=[{"@type": "City", "name": "Москва"}, {"@type": "AdministrativeArea", "name": "Московская область"}],
         service_name='Строительство ангаров под ключ в Москве',
+        address='105082, г. Москва, пл. Спартаковская, д. 14, стр. 3, помещ. 9/2',
+        street='пл. Спартаковская, д. 14, стр. 3, помещ. 9/2', postal='105082', geo=('55.777010', '37.679680'),
     ),
 }
 
@@ -564,12 +572,21 @@ def city_ld(key):
     bc_node = {"@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Главная", "item": BASE},
         {"@type": "ListItem", "position": 2, "name": c['crumb'], "item": BASE + c['path']}]}
+    org = {
+        "@type": "GeneralContractor", "@id": BASE + "#org", "name": "РСК Групп",
+        "legalName": "ИП Кравченко Пётр Викторович", "taxID": "272409430430",
+        "telephone": C['phone_raw'], "email": C['email'], "url": BASE,
+        "address": {"@type": "PostalAddress", "addressCountry": "RU", "addressLocality": c['city'],
+                    "streetAddress": c['street'], **({'postalCode': c['postal']} if c['postal'] else {})},
+        "geo": {"@type": "GeoCoordinates", "latitude": c['geo'][0], "longitude": c['geo'][1]},
+        "areaServed": c['area'],
+    }
     service = {
         "@type": "Service", "name": c['service_name'], "serviceType": "Строительство ангаров и складов под ключ",
-        "provider": {"@type": "GeneralContractor", "name": "РСК Групп", "telephone": C['phone_raw'], "url": BASE},
+        "provider": {"@id": BASE + "#org"},
         "areaServed": c['area'], "url": BASE + c['path'],
     }
-    return {"@context": "https://schema.org", "@graph": [service, bc_node, fl]}
+    return {"@context": "https://schema.org", "@graph": [org, service, bc_node, fl]}
 
 
 def city_page(up, I, key):
@@ -625,6 +642,7 @@ def city_page(up, I, key):
     <span class="kicker">География</span>
     <h2>{c['local_title']}</h2>
     {c['local_html']}
+    <p><b>Адрес офиса:</b> {c['address']}</p>
     <p><a class="chip" href="{up}{c['other_key']}/">{c['other_text']} {I['arrow']}</a></p>
   </div>
   {img(up, 'inkub-3' if key == 'spb' else 'bc-montazh', 'Монтаж металлокаркаса здания', sizes='(max-width:900px) 100vw, 50vw')}
