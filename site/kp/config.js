@@ -5,8 +5,8 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyIZBVrCcimNVAj5cKX6
 
 const COMPANY = {
   name: 'РСК Групп',
-  phone: '+7 981 908-22-97',
-  phoneHref: 'tel:+79819082297',
+  phone: '+7 991 281-80-00',
+  phoneHref: 'tel:+79912818000',
   email: 'rsk-47@bk.ru',
   telegram: 'https://t.me/rsk_grupp'
 };

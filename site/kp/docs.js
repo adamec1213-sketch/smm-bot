@@ -35,7 +35,7 @@
     o += T(sx + 3, sy + 6, ctx.obj, { sz: 3.6, b: 1 }) + T(sx + 3, sy + 11, ctx.size, { sz: 2.9 });
     o += T(sx + 3, sy + 22, title, { sz: 4.2, b: 1 }) + T(sx + 3, sy + 34, ctx.doc, { sz: 3 });
     o += T(sx + 123, sy + 20, 'Лист ' + no + ' из ' + ctx.total, { sz: 3.4, b: 1 }) + T(sx + 123, sy + 27 + 5, ctx.date, { sz: 2.9 });
-    o += T(sx + 123, sy + 8, 'РСК Групп', { sz: 4, b: 1, fill: GOLD }) + T(sx + 123, sy + 12.2, '+7 981 908-22-97, rsk-47@bk.ru', { sz: 2.4 });
+    o += T(sx + 123, sy + 8, 'РСК Групп', { sz: 4, b: 1, fill: GOLD }) + T(sx + 123, sy + 12.2, '+7 991 281-80-00, rsk-47@bk.ru', { sz: 2.4 });
     o += T(sx + 3, sy + 38.5, DISC(), { sz: 2.3, fill: BORD });
     return o + '</svg>';
   }

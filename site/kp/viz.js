@@ -473,7 +473,7 @@ function init3d(){
       const doc = '<!doctype html><meta charset="utf-8"><title>Отчёт по ангару — РСК Групп</title><style>body{font:13px/1.45 Montserrat,Arial,sans-serif;color:#211F24;margin:24px}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;color:#A0742C;margin:18px 0 6px}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #e5ddd0;padding:5px 6px}td:first-child{width:46%;color:#555}.w{border:1px solid #802028;color:#802028;padding:8px 10px;border-radius:6px;margin:14px 0}img{max-width:100%;border-radius:8px;border:1px solid #e5ddd0}.f{margin-top:18px;font-size:12px;color:#555}</style>'
         + '<h1>Предварительный расчёт ангара</h1><div>РСК Групп · ' + esc(new Date().toLocaleDateString('ru-RU')) + '</div>' + (img ? '<h2>Модель</h2><img src="' + img + '">' : '')
         + '<h2>Параметры</h2><table>' + par + '</table><h2>Объёмы</h2><table>' + specH + '</table><h2>Стоимость</h2>' + price
-        + '<div class="w">' + esc(r.warning || 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.') + '</div><div class="f">Контакты: +7 981 908-22-97, rsk-47@bk.ru</div>';
+        + '<div class="w">' + esc(r.warning || 'Предварительный расчёт. Строить по нему нельзя без проверки конструктором.') + '</div><div class="f">Контакты: +7 991 281-80-00, rsk-47@bk.ru</div>';
       let fr = document.getElementById('v3rep'); if (fr) fr.remove();
       fr = document.createElement('iframe'); fr.id = 'v3rep'; fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
       fr.srcdoc = doc; fr.onload = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { setNote('Не удалось открыть печать.'); } };

@@ -6,11 +6,11 @@ import os
 BASE = 'https://rsk-grup.ru/'
 
 CONTACTS = {
-    'phone': '+7 981 908-22-97', 'phone_raw': '+79819082297',
+    'phone': '+7 991 281-80-00', 'phone_raw': '+79912818000',
     'email': 'rsk-47@bk.ru',
     'telegram': 'https://t.me/rsk_grupp',
     'telegram_contact': 'https://t.me/RSKPokolenie',
-    'whatsapp': 'https://wa.me/79819082297',
+    'whatsapp': 'https://wa.me/79912818000',
     'max': 'https://max.ru/u/f9LHodD0cOKAunbtdEYdVOVNcX3E-zrA6P3oYthltQwjhAkLtyFim7TjQn8',
     'instagram': 'https://instagram.com/prorab.artem',
 }
