@@ -169,7 +169,7 @@ CONTACT_SCROLL = '''<script>
 
 CSP_TEMPLATE = ("default-src 'self'; script-src 'self' https://mc.yandex.ru https://mc.yandex.com {hashes}; "
                 "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com; font-src 'self'; "
-                "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://mc.yandex.ru https://mc.yandex.com; "
+                "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru wss://mc.yandex.com; "
                 "frame-src 'self' https://mc.yandex.ru https://mc.yandex.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
 
 METRIKA = '''<!-- Yandex.Metrika counter -->
