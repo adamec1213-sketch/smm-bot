@@ -85,6 +85,7 @@ def page(p):
 <!--CSP-->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="yandex-verification" content="5835f17ebf0c6c78" />
 <title>{html.escape(p['title'])}</title>
 <meta name="description" content="{html.escape(p['desc'])}">
 <link rel="canonical" href="{canon}">
@@ -102,6 +103,7 @@ def page(p):
 {f'<script type="application/ld+json">{ld}</script>' if ld else ''}
 </head>
 <body class="{'' if p.get('no_fab') else 'has-fab'}">
+{METRIKA}
 <header class="site-head noprint"><div class="in">
   <a class="brand" href="{up or './'}" aria-label="РСК Групп — на главную"><img class="lockup" src="{up}assets/img/logo-rsk.png" alt="РСК Групп" width="118" height="48"></a>
   <nav class="nav" aria-label="Основное меню">{nav}</nav>
@@ -164,9 +166,24 @@ CONTACT_SCROLL = '''<script>
 </script>'''
 
 
-CSP_TEMPLATE = ("default-src 'self'; script-src 'self' {hashes}; style-src 'self' 'unsafe-inline'; "
-                "img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; "
-                "object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
+CSP_TEMPLATE = ("default-src 'self'; script-src 'self' https://mc.yandex.ru https://mc.yandex.com {hashes}; "
+                "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com; font-src 'self'; "
+                "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://mc.yandex.ru https://mc.yandex.com; "
+                "frame-src 'self' https://mc.yandex.ru https://mc.yandex.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
+
+METRIKA = '''<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=116422206', 'ym');
+
+    ym(116422206, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/116422206" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->'''
 
 
 def csp_meta(html_text):
