@@ -2,10 +2,11 @@
 // Только показ: цен здесь нет. Вход — состояние из viz.js (readState).
 import {
   Group, Mesh, InstancedMesh, Object3D, Shape, Path, ExtrudeGeometry, BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, TorusGeometry,
-  Matrix4, Quaternion, Euler, Vector3, CanvasTexture, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, AdditiveBlending, SRGBColorSpace
+  Matrix4, Quaternion, Euler, Vector3, Vector4, BufferGeometry, Float32BufferAttribute, CanvasTexture, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, AdditiveBlending, SRGBColorSpace
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { matFor, texInfo, texture, worldUV, isLow } from './tex.js';
+import { setG, growMesh, makeUniforms } from './grow.js';
 
 const SIGN = {};
 let POOL = null;
@@ -55,15 +56,15 @@ function buildCrane(s, c, st) {
   const hxo = bridge ? 0.78 : 0;
 
   // подкрановые пути
-  const rl = xb - xa + 1.2, rcx = (xa + xb) / 2;
+  const rl = xb - xa + 1.2, rcx = (xa + xb) / 2, rg = new Group(); g.add(rg); g.userData.rails = rg;
   [-1, 1].forEach(d => {
     const z = d * zr;
     if (bridge) {
-      bx(g, M.stl, rl, 0.35, 0.3, rcx, runY, z); bx(g, M.stlL, rl, 0.05, 0.07, rcx, runY + 0.2, z);
-      fx.filter(x => x >= xa - 0.6 && x <= xb + 0.6).forEach(x => { bx(g, M.stl, 0.4, 0.55, 0.4, x, runY - 0.4, d * (W / 2 - t - 0.35)); bx(g, M.stl, 0.55, 0.06, 0.5, x, runY - 0.17, d * (W / 2 - t - 0.35)); });
+      bx(rg, M.stl, rl, 0.35, 0.3, rcx, runY, z); bx(rg, M.stlL, rl, 0.05, 0.07, rcx, runY + 0.2, z);
+      fx.filter(x => x >= xa - 0.6 && x <= xb + 0.6).forEach(x => { bx(rg, M.stl, 0.4, 0.55, 0.4, x, runY - 0.4, d * (W / 2 - t - 0.35)); bx(rg, M.stl, 0.55, 0.06, 0.5, x, runY - 0.17, d * (W / 2 - t - 0.35)); });
     } else {
-      ib(g, M.stl, rl, 0.24, 0.15, rcx, runY, z, 'x');
-      fx.filter(x => x >= xa - 0.6 && x <= xb + 0.6).forEach(x => { const top = prof(z) - 0.08; bx(g, M.stl, 0.04, Math.max(0.2, top - runY - 0.12), 0.04, x, (runY + 0.12 + top) / 2, z); bx(g, M.stl, 0.2, 0.03, 0.22, x, runY + 0.135, z); });
+      ib(rg, M.stl, rl, 0.24, 0.15, rcx, runY, z, 'x');
+      fx.filter(x => x >= xa - 0.6 && x <= xb + 0.6).forEach(x => { const top = prof(z) - 0.08; bx(rg, M.stl, 0.04, Math.max(0.2, top - runY - 0.12), 0.04, x, (runY + 0.12 + top) / 2, z); bx(rg, M.stl, 0.2, 0.03, 0.22, x, runY + 0.135, z); });
     }
   });
   const br = new Group(), tr = new Group(); g.add(br);
@@ -129,14 +130,16 @@ function buildCrane(s, c, st) {
   cr(M.pal, 1.2, 0.14, 0.9, 0, 0.07, 0); cr(M.crg, 1.1, 0.8, 0.8, 0, 0.54, 0); cr(M.wht, 0.04, 0.8, 0.82, 0.3, 0.54, 0); cr(M.wht, 0.04, 0.8, 0.82, -0.3, 0.54, 0);
   cr(M.stlL, 0.06, 0.05, 0.06, 0.3, 0.97, 0.15); cr(M.stlL, 0.06, 0.05, 0.06, -0.3, 0.97, -0.15);
   tr.userData.hk = hk; br.add(tr); g.add(crate);
-  const yFree = yR - 0.65, yLoad = yR - 2.02;
+  const yFree = yR - 0.65, yLoad = yR - 2.02; let rf = 1, lastCs = null;
   const api = {
     xa, xb, zmax, hxo, yR, bridge, zr, canLoad: yLoad >= 0.5, lenFree: Math.max(0.5, yFree), lenLoad: Math.max(0.3, yLoad),
     wx: f => lerp(xa, xb, clamp(f, 0, 1)) + hxo, wz: f => clamp(f, -1, 1) * zmax,
-    update(cs) {
+    // выкат при появлении: f — доля пути от торца до рабочего места
+    roll(f, t) { const was1 = rf; rf = f; crate.scale.setScalar(Math.max(0.001, clamp((t - 0.55) / 0.3, 0, 1))); if (lastCs && was1 !== f) api.update(lastCs); },
+    update(cs) { lastCs = cs;
       cs.fx = clamp(cs.fx, 0, 1); cs.fz = clamp(cs.fz, -1, 1);
       const maxLen = cs.load ? api.lenLoad : api.lenFree; cs.len = clamp(cs.len, 0.25, maxLen);
-      br.position.x = lerp(xa, xb, cs.fx); tr.position.z = cs.fz * zmax;
+      br.position.x = lerp(xa, xb, cs.fx * rf); tr.position.z = cs.fz * zmax * rf;
       rope.scale.y = cs.len; rope.position.y = yR - cs.len / 2; hk.position.y = yR - cs.len - 0.13;
       const tip = hk.position.y - 0.38;
       sl.visible = !!cs.load;
@@ -154,7 +157,20 @@ export function buildModel(s, st) {
   const L = s.L, W = s.W, H = s.H, LOW = isLow();
   const t = Math.max(0.05, (+s.wallThk || 100) / 1000), rt = Math.max(0.05, (+s.roofThk || 150) / 1000), mt = 0.014;
   const buckets = {};
-  const add = (cat, mat, g) => { const k = cat + '|' + mat; (buckets[k] || (buckets[k] = [])).push(g); };
+  const add = (cat, mat, g) => { if (!g.attributes.aG) anchor(cat, g); const k = cat + '|' + mat; (buckets[k] || (buckets[k] = [])).push(g); };
+  // к чему привязана деталь, пока меняются размеры: длинные тянутся, короткие только переезжают
+  let OP = null;   // текущий проём: рамы и стёкла двигаются вместе с его вырезом
+  const dR = z => st.riseFrom ? st.riseFrom(clamp(z / W, -0.5, 0.5)) - rise(clamp(z, -W / 2, W / 2)) : 0;
+  function anchor(cat, g) {
+    if (OP) { const q = OP; return setG(g, (x, y, z, r) => { r[0] = q.px; r[2] = q.pz; r[4] = q.gi; }); }
+    if (cat === 'ext') return setG(g, () => {});
+    g.computeBoundingBox(); const b = g.boundingBox, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, hx = L / 2, hz = W / 2;
+    if (cat === 'sample') return setG(g, (x, y, z, r) => { r[0] = hx; r[2] = clamp(cz, -hz, hz); });
+    const pure = cat === 'props' || cat === 'floor', lx = pure || b.max.x - b.min.x > 0.25 * L, lz = pure || b.max.z - b.min.z > 0.25 * W, px = clamp(cx, -hx, hx), pz = clamp(cz, -hz, hz);
+    const top = cat === 'roof' || cat === 'lights' || (cat !== 'floor' && cat !== 'found' && cat !== 'props' && b.max.y > 0.7 * H && b.min.y > 0.4 * H), span = !top && (cat === 'walls' || cat === 'truss') && b.max.y > 0.7 * H;
+    return setG(g, (x, y, z, r) => { r[0] = lx ? x : px; r[2] = lz ? z : pz; const zz = lz ? z : cz;
+      if (top) { r[1] = 1; r[3] = dR(zz); } else if (span) { r[1] = clamp(y / prof(zz), 0, 1); r[3] = r[1] * dR(zz); } else if (cat === 'props') r[1] = y / H; });
+  }
   const box = (cat, mat, cx, cy, cz, sx, sy, sz, rx, ry, rz) => add(cat, mat, place(new BoxGeometry(Math.max(sx, .001), Math.max(sy, .001), Math.max(sz, .001)), cx, cy, cz, rx, ry, rz));
   const cyl = (cat, mat, cx, cy, cz, r, h, rx, ry, rz, rt2) => add(cat, mat, place(new CylinderGeometry(rt2 == null ? r : rt2, r, h, 14), cx, cy, cz, rx, ry, rz));
   const extras = new Group();   // не сливается в одну сетку: ворота, двери, фермы-инстансы, кран
@@ -261,9 +277,13 @@ export function buildModel(s, st) {
       if (wi === 'S' && hitExt(a, b)) continue;
       if (wi === liftWi && s.lift && !liftBad && b > liftX - liftS / 2 - 0.3 && a < liftX + liftS / 2 + 0.3) continue;
       if (list.some(o => (o.y0 === 0 || o.it) && !(b < o.a - 0.2 || a > o.b + 0.2))) continue;
-      list.push({ a, b, y0: wz0, y1: wz0 + wh, kind: 'win' }); } list.sort((p, q) => p.a - q.a); };
+      list.push({ a, b, y0: wz0, y1: wz0 + wh, kind: 'win' }); } list.sort((p, q) => p.a - q.a);
+      for (let i = list.length - 1; i > 0; i--) { const p = list[i - 1], q = list[i]; if (p.kind === 'win' && q.kind === 'win' && !p.it && !q.it && q.a < p.b + 0.12) { p.b = Math.max(p.b, q.b); list.splice(i, 1); } } };
     place1('S', nf); place1('N', nb);
   }
+
+  const ghosts = st.plan ? st.plan({ ops, L, W, H, ext, ex0, ex1, gateType: s.gateType || 'sectional' }) : [], exA = s.extSide ? L / 2 : -L / 2;
+  const opOf = (wi, o) => { const w = WT[wi], u = (o.a + o.b) / 2; return w.ax === 'x' ? { gi: o.gi || 0, px: o.kind === 'pass' ? exA : u, pz: w.fix } : { gi: o.gi || 0, px: w.fix, pz: u }; };
 
   // --- стена из слоёв (металл / утеплитель / металл) с проёмами ---
   const coreKeys = s.core === 'КОМБИ' ? ['coreM', 'coreP'] : [s.core === 'пенопласт' ? 'coreP' : 'coreM'];
@@ -274,7 +294,21 @@ export function buildModel(s, st) {
     holes.forEach(h => { const q = new Path(); h.forEach((v, i) => i ? q.lineTo(v[0], v[1]) : q.moveTo(v[0], v[1])); q.closePath(); sh.holes.push(q); });
     return new ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 1 });
   };
-  function wall(cat, axis, fix, out, u0, u1, topAt, wops, step) {
+  // стена по участкам, в каждом свой проём: закрываясь, он не задевает соседние
+  function columns(list, u0, u1, n, topAt, th) {
+    const grp = []; list.slice().sort((p, q) => p.a - q.a).forEach(o => { const l = grp[grp.length - 1]; if (l && o.a < l.b + 0.02) { l.o.push(o); l.b = Math.max(l.b, o.b); } else grp.push({ o: [o], a: o.a, b: o.b }); });
+    const cut = [u0]; for (let i = 1; i < grp.length; i++) cut.push((grp[i - 1].b + grp[i].a) / 2); cut.push(u1);
+    const pos = [], nor = [], uv = [], inner = cut.slice(1, -1);
+    for (let i = 0; i < cut.length - 1; i++) { const a = cut[i], b = cut[i + 1], os = grp[i] ? grp[i].o : [], p = [[a, 0]];
+      os.filter(o => o.y0 === 0).forEach(o => p.push([o.a, 0], [o.a, o.y1], [o.b, o.y1], [o.b, 0]));
+      p.push([b, 0], [b, topAt(b)]); for (let k = n; k >= 0; k--) { const u = u0 + (u1 - u0) * k / n; if (u > a + 1e-4 && u < b - 1e-4) p.push([u, topAt(u)]); } p.push([a, topAt(a)]);
+      const g = skin(p, os.filter(o => o.y0 > 0).map(o => [[o.a, o.y0], [o.a, o.y1], [o.b, o.y1], [o.b, o.y0]]), th), P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv;
+      for (let v = 0; v < P.count; v += 3) { if (inner.some(c => [0, 1, 2].every(d => Math.abs(P.getX(v + d) - c) < 1e-4))) continue;   // стыки участков внутри стены не нужны
+        for (let d = v; d < v + 3; d++) { pos.push(P.getX(d), P.getY(d), P.getZ(d)); nor.push(N.getX(d), N.getY(d), N.getZ(d)); uv.push(T.getX(d), T.getY(d)); } } g.dispose(); }
+    const r = new BufferGeometry(); r.setAttribute('position', new Float32BufferAttribute(pos, 3)); r.setAttribute('normal', new Float32BufferAttribute(nor, 3)); r.setAttribute('uv', new Float32BufferAttribute(uv, 2)); return r;
+  }
+  function wall(cat, axis, fix, out, u0, u1, topAt, wops, step, wi) {
+    if (wi) wops = wops.concat(ghosts.filter(o => o.wall === wi));
     const gnd = wops.filter(o => o.y0 === 0).sort((p, q) => p.a - q.a), win = wops.filter(o => o.y0 > 0);
     const pts = [[u0, 0]];
     gnd.forEach(o => pts.push([o.a, 0], [o.a, o.y1], [o.b, o.y1], [o.b, 0]));
@@ -285,26 +319,31 @@ export function buildModel(s, st) {
     coreKeys.forEach(k => stack.push([k, ct / coreKeys.length])); stack.push(['inner', mt]);
     let off = 0;
     stack.forEach(([mat, th]) => {
-      const g = skin(pts, holes, th);
+      const g = wi ? columns(wops, u0, u1, n, topAt, th) : skin(pts, holes, th);
       if (axis === 'x') place(g, 0, 0, out > 0 ? fix - off - th : fix + off, 0, 0, 0);
       else place(g, out > 0 ? fix - off : fix + off + th, 0, 0, 0, -Math.PI / 2, 0);
-      off += th; add(cat, mat, g);
+      off += th;
+      if (wi) { const pin = wops.map(o => [o, opOf(wi, o)]), X = axis === 'x';
+        setG(g, (x, y, z, r) => { const u = X ? x : z, e = pin.find(([o]) => (Math.abs(u - o.a) < 1e-3 || Math.abs(u - o.b) < 1e-3) && (Math.abs(y - o.y0) < 1e-3 || Math.abs(y - o.y1) < 1e-3));
+          if (e) { r[0] = e[1].px; r[2] = e[1].pz; r[4] = e[1].gi; return; }
+          r[0] = X ? u : fix; r[2] = X ? fix : u; if (y > 0.05) { r[1] = 1; r[3] = dR(X ? fix : u); } }); }
+      add(cat, mat, g);
     });
   }
-  wall('walls', 'x', W / 2, 1, -L / 2, L / 2, () => prof(W / 2), ops.S, 1e9);
-  wall('walls', 'x', -W / 2, -1, -L / 2, L / 2, () => prof(-W / 2), ops.N, 1e9);
+  wall('walls', 'x', W / 2, 1, -L / 2, L / 2, () => prof(W / 2), ops.S, 1e9, 'S');
+  wall('walls', 'x', -W / 2, -1, -L / 2, L / 2, () => prof(-W / 2), ops.N, 1e9, 'N');
   const nR = 48, stepE = W / (2 * nR);
-  wall('walls', 'z', L / 2, 1, -W / 2, W / 2, u => prof(u), ops.E, stepE);
-  wall('walls', 'z', -L / 2, -1, -W / 2, W / 2, u => prof(u), ops.W, stepE);
+  wall('walls', 'z', L / 2, 1, -W / 2, W / 2, u => prof(u), ops.E, stepE, 'E');
+  wall('walls', 'z', -L / 2, -1, -W / 2, W / 2, u => prof(u), ops.W, stepE, 'W');
 
   // --- окна, двери и ворота (рамка стены: в ней +x наружу, z вдоль стены) ---
-  const leaves = [], frames = {};
-  const frameOf = (wi, cat) => { const key = wi + '|' + cat; if (!frames[key]) { const f = new Group(); f.rotation.y = WT[wi].th; f.userData.cat = cat; f.userData.mats = []; extras.add(f); frames[key] = f; } return frames[key]; };
+  const leaves = [], frames = {}, itGroups = {}, extG = new Group(); extG.userData.cat = 'ext';
+  const frameOf = (wi, cat, it) => { const key = wi + '|' + cat + '|' + (it ? it.id : ''); if (!frames[key]) { const f = new Group(); f.rotation.y = WT[wi].th; f.userData.cat = cat; f.userData.mats = []; if (it) { f.userData.u0 = it.c; f.userData.fix = WT[wi].fix; itGroups[it.id] = f; } (cat === 'ext' ? extG : extras).add(f); frames[key] = f; } return frames[key]; };
   const axw = wi => Math.abs(WT[wi].fix) - t / 2;   // центр толщины стены (расстояние от оси здания)
   const fbox = (par, mat, sx, sy, sz, x, y, z, rx, ry, rz) => { const q = new Mesh(new BoxGeometry(sx, sy, sz), mat); q.position.set(x, y, z); if (rx || ry || rz) q.rotation.set(rx || 0, ry || 0, rz || 0); q.castShadow = true; par.add(q); return q; };
 
-  function mkDoor(cat, wi, c, w, y0, y1, xl) {
-    const f = frameOf(wi, cat), sg = WT[wi].sg, h = y1 - y0;
+  function mkDoor(cat, wi, c, w, y0, y1, xl, it) {
+    const f = frameOf(wi, cat, it), sg = WT[wi].sg, h = y1 - y0;
     const dm = matFor('door', s), hm = matFor('steelL', s), gm = matFor('glass', s), tm = matFor('trim', s); f.userData.mats.push(dm, hm, tm);
     const lf = new Group();
     fbox(lf, dm, 0.05, h - 0.04, w - 0.1, 0, h / 2, -(w - 0.1) / 2);
@@ -325,7 +364,7 @@ export function buildModel(s, st) {
     return lf;
   }
   // окна и проёмы-рамы
-  const wallObjs = wi => ops[wi].forEach(o => {
+  const wallObjs = wi => ops[wi].concat(ghosts.filter(o => o.wall === wi && (o.kind === 'win' || o.kind === 'vit'))).forEach(o => { OP = opOf(wi, o);
     const sd = WT[wi].out, zc = sd * axw(wi), cx = (o.a + o.b) / 2, w = o.b - o.a, h = o.y1 - o.y0, cy = (o.y0 + o.y1) / 2;
     if (o.kind === 'win' || o.kind === 'vit') {
       box('windows', 'glass', cx, cy, zc, w - .12, h - .12, 0.02);
@@ -333,9 +372,9 @@ export function buildModel(s, st) {
       box('windows', 'frame', o.a + .03, cy, zc, .07, h, t * .9); box('windows', 'frame', o.b - .03, cy, zc, .07, h, t * .9);
       const nm = Math.max(1, Math.round(w / 1.3)); for (let k = 1; k < nm; k++) box('windows', 'frame', o.a + w * k / nm, cy, zc, .045, h, .04);
       box('windows', 'trim', cx, o.y0 - .03, zc + sd * (t / 2 + 0.05), w + 0.2, .05, .16);   // отлив
-    } else if (o.kind === 'door') mkDoor('doors', wi, o.it.c, o.it.w, 0, o.it.h, axw(wi));
+    } else if (o.kind === 'door') mkDoor('doors', wi, o.it.c, o.it.w, 0, o.it.h, axw(wi), o.it);
     else if (o.kind === 'gate') {
-      const it = o.it, type = s.gateType || 'sectional', f = frameOf(wi, 'gates'), sg = WT[wi].sg, xl = axw(wi), lz = sg * it.c, G = it.w, GH = it.h;
+      const it = o.it, type = s.gateType || 'sectional', f = frameOf(wi, 'gates', it), sg = WT[wi].sg, xl = axw(wi), lz = sg * it.c, G = it.w, GH = it.h;
       const gm = matFor('gate', s), sm = matFor('slat', s), tm = matFor('trim', s), yl = matFor('yellow', s), glm = matFor('glass', s); f.userData.mats.push(gm, sm, tm, yl);
       const g = new Group(); g.userData.cat = 'gatePart';
       const slabs = (par, w, h, y0, z0) => { const n = Math.max(3, Math.round(h / 0.5));
@@ -382,9 +421,9 @@ export function buildModel(s, st) {
       fbox(f, matFor('concrete', s), 4.4, 0.2, G + 1.6, xl + t / 2 + 2.3, -0.088, lz);
     }
   });
-  WALLS_ORDER.forEach(wallObjs);
+  WALLS_ORDER.forEach(wallObjs); OP = null;
   // проход в пристройку — просто проём с рамой
-  if (ext) { const wI = ops.S.find(o => o.kind === 'pass'); if (wI) { const z = axw('S'), cx = (wI.a + wI.b) / 2; box('doors', 'trim', wI.a + .04, wI.y1 / 2, z, .08, wI.y1, t * .9); box('doors', 'trim', wI.b - .04, wI.y1 / 2, z, .08, wI.y1, t * .9); box('doors', 'trim', cx, wI.y1 + .04, z, wI.b - wI.a, .08, t * .9); } }
+  if (ext) { const wI = ops.S.find(o => o.kind === 'pass'); if (wI) { OP = { gi: 0, px: exA, pz: W / 2 }; const z = axw('S'), cx = (wI.a + wI.b) / 2; box('doors', 'trim', wI.a + .04, wI.y1 / 2, z, .08, wI.y1, t * .9); box('doors', 'trim', wI.b - .04, wI.y1 / 2, z, .08, wI.y1, t * .9); box('doors', 'trim', cx, wI.y1 + .04, z, wI.b - wI.a, .08, t * .9); OP = null; } }
 
   // --- кровля ---
   const ct = rt - 2 * mt, ox = L + 0.6;
@@ -449,9 +488,10 @@ export function buildModel(s, st) {
       if (k % 2 === 0) pbox(0, my, mzz, 0.1, 0.38, 0.03, -ang); }   // рёбра жёсткости
   }
   const frameGeo = mergeGeometries(parts);
+  setG(frameGeo, (x, y, z, r) => { const side = Math.abs(z) > zi - 0.5; r[2] = side ? Math.sign(z) * W / 2 : z; if (y > 0.5 * H) { r[1] = 1; r[3] = dR(z); } });
   fx.forEach(x => [-1, 1].forEach(sd => { if (!s.piles) box('found', 'concrete', x, 0.17, sd * zi, 0.6, 0.34, 0.6); box('truss', 'steelL', x, 0.36, sd * zi, 0.46, 0.04, 0.4); }));   // подколонники и опорные плиты
   const frameMat = matFor('steel', s);
-  const inst = new InstancedMesh(frameGeo, frameMat, fx.length); inst.castShadow = true; inst.receiveShadow = true;
+  const U = makeUniforms(), spare = 64, inst = growMesh(new InstancedMesh(frameGeo, frameMat, fx.length + spare), U); inst.count = fx.length; inst.castShadow = true; inst.receiveShadow = true;
   const o3 = new Object3D(); fx.forEach((x, i) => { o3.position.set(x, 0, 0); o3.updateMatrix(); inst.setMatrixAt(i, o3.matrix); });
   inst.userData.cat = 'truss'; extras.add(inst);
   for (let k = 1; k < NK; k++) { const z = ks[k]; box('truss', 'purlin', 0, prof(z) - 0.05, z, L - 2 * t - 0.2, 0.2, 0.12); }   // прогоны
@@ -468,7 +508,7 @@ export function buildModel(s, st) {
     lxs.forEach(x => { zs.forEach(z => { if (lxs.length * zs.length <= 400) pools.push([x, z]); const y = Math.max(2.6, Math.min(prof(z) - 0.1 - hang, prof(z) - 0.3));
       cyl('lights', 'dark', x, y, z, 0.3, 0.22, 0, 0, 0, 0.2); cyl('lights', 'lamp', x, y - 0.13, z, 0.26, 0.04); cyl('lights', 'dark', x, (y + prof(z) - 0.1) / 2 + 0.05, z, 0.012, Math.max(0.1, prof(z) - 0.1 - y)); }); });
     if (pools.length) { const R = Math.min(4.2, Math.max(2.2, hang * 2 + 2)); const gs = pools.map(([x, z]) => place(new PlaneGeometry(R * 2, R * 2), x, 0.035, z, -Math.PI / 2, 0, 0));
-      const pm = new Mesh(mergeGeometries(gs), new MeshBasicMaterial({ map: poolTex(), transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.55, toneMapped: false })); pm.userData.cat = 'lights'; pm.renderOrder = 2; extras.add(pm); } }
+      const pg = mergeGeometries(gs); setG(pg, (x, y, z, r) => { r[0] = x; r[2] = z; }); const pm = new Mesh(pg, new MeshBasicMaterial({ map: poolTex(), transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.55, toneMapped: false })); pm.userData.cat = 'lights'; pm.renderOrder = 2; growMesh(pm, U); extras.add(pm); } }
 
   // --- антресоль, балкон, перегородки, лифт (только вид) ---
   if (s.mez) {
@@ -641,9 +681,9 @@ export function buildModel(s, st) {
 
   // человек в каске и жилете для масштаба 1,8 м (стоит у ворот)
   { const px0 = L / 2 + 3.4, pz0 = Math.min(W / 2 - 1, 3);
-    cyl('props', 'cloth', px0, .43, pz0 - .09, .075, .86); cyl('props', 'cloth', px0, .43, pz0 + .09, .075, .86);
-    cyl('props', 'vest', px0, 1.2, pz0, .2, .62, 0, 0, 0, .17); cyl('props', 'cloth', px0, 1.2, pz0 - .27, .06, .56, 0, 0, 0.12); cyl('props', 'cloth', px0, 1.2, pz0 + .27, .06, .56, 0, 0, -0.12);
-    add('props', 'skin', place(new SphereGeometry(.115, 12, 10), px0, 1.64, pz0)); add('props', 'yellow', place(new SphereGeometry(.13, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), px0, 1.68, pz0)); }
+    cyl('sample', 'cloth', px0, .43, pz0 - .09, .075, .86); cyl('sample', 'cloth', px0, .43, pz0 + .09, .075, .86);
+    cyl('sample', 'vest', px0, 1.2, pz0, .2, .62, 0, 0, 0, .17); cyl('sample', 'cloth', px0, 1.2, pz0 - .27, .06, .56, 0, 0, 0.12); cyl('sample', 'cloth', px0, 1.2, pz0 + .27, .06, .56, 0, 0, -0.12);
+    add('sample', 'skin', place(new SphereGeometry(.115, 12, 10), px0, 1.64, pz0)); add('sample', 'yellow', place(new SphereGeometry(.13, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), px0, 1.68, pz0)); }
 
   // образцы панелей: стена и кровля (слои: металл, утеплитель, металл)
   const sx = L / 2 + 1.5, sz = W / 2 + 2.2 + (ext ? eD + legL : 0);
@@ -657,16 +697,17 @@ export function buildModel(s, st) {
   sample(sx + 2.5, sz, t); sample(sx + 4.0, sz, rt);
 
   // ---- сборка ----
-  const group = new Group();
+  const group = new Group(), cats = {}; group.add(extG);
   Object.keys(buckets).forEach(k => {
     const [cat, mat] = k.split('|'); let list = buckets[k];
     if (list.some(g => g.index) && list.some(g => !g.index)) list = list.map(g => g.index ? g.toNonIndexed() : g);
     const geo = mergeGeometries(list);
     buckets[k].forEach(g => g.dispose());
-    const m = matFor(mat, s), ti = texInfo(cat, mat);
+    const m = matFor(mat, s), ti = texInfo(cat, mat), swapUV = st.panelH && (cat === 'walls' || cat === 'ext') && (mat === 'metal' || mat === 'inner');
     if (ti) { worldUV(geo, ti.sx, ti.sy, ti.mode, st.panelH && (cat === 'walls' || cat === 'ext') && (mat === 'metal' || mat === 'inner')); m.map = texture(ti.t); if (ti.bump && !LOW) { m.bumpMap = texture(ti.t); m.bumpScale = ti.bump; } }
-    const mesh = new Mesh(geo, m); mesh.castShadow = mat !== 'glass' && mat !== 'lamp'; mesh.receiveShadow = mat !== 'lamp'; mesh.userData.cat = cat;
-    group.add(mesh);
+    const mesh = new Mesh(geo, m); mesh.castShadow = mat !== 'glass' && mat !== 'lamp'; mesh.receiveShadow = mat !== 'lamp'; mesh.userData.cat = cat; mesh.userData.mat = mat;
+    growMesh(mesh, U, ti && cat !== 'ext' && cat !== 'sample' ? new Vector4(ti.sx, ti.sy, ti.mode === 'roof' ? 1 : 0, swapUV ? 1 : 0) : null);
+    (cats[cat] || (cats[cat] = [])).push(mesh); (cat === 'ext' ? extG : group).add(mesh);
   });
   // вывеска «РСК ГРУПП» на длинных стенах: свой рисунок, без внешних файлов
   { const sw = Math.min(6, Math.max(2.4, L * 0.22)), sh = sw * 0.17, cvs = document.createElement('canvas'); cvs.width = 1024; cvs.height = Math.round(1024 * 0.17);
@@ -677,10 +718,10 @@ export function buildModel(s, st) {
       { const x0 = -L / 2 + 1.2, x1 = x0 + sw, ya = y - sh / 2 - 0.15, yb2 = y + sh / 2 + 0.15;
         if (ops[wi].some(o => o.b > x0 && o.a < x1 && (o.y1 == null ? 99 : o.y1) > ya && (o.y0 || 0) < yb2)) return;
         if (wi === 'S' && ext && ex1 > x0 && ex0 < x1) return; } const w = WT[wi], pl = new Mesh(new PlaneGeometry(sw, sh), new MeshStandardMaterial({ map: tx, roughness: 0.55, metalness: 0.1 }));
-      pl.position.set(-L / 2 + sw / 2 + 1.2, y, w.out * (W / 2 + 0.045)); if (wi === 'N') pl.rotation.y = Math.PI; pl.userData.cat = 'walls'; pl.castShadow = false; extras.add(pl); }); }
+      pl.position.set(-L / 2 + sw / 2 + 1.2, y, w.out * (W / 2 + 0.045)); if (wi === 'N') pl.rotation.y = Math.PI; pl.updateMatrix(); pl.geometry.applyMatrix4(pl.matrix); pl.position.set(0, 0, 0); pl.rotation.set(0, 0, 0); setG(pl.geometry, (x, yy, z, r) => { r[0] = -L / 2; r[1] = 1; r[2] = w.fix; r[3] = dR(w.fix); }); growMesh(pl, U); pl.userData.cat = 'walls'; pl.castShadow = false; extras.add(pl); }); }
   group.add(extras);
   const outItems = items.map(it => ({ id: it.id, kind: it.kind, wall: it.wall, c: it.c, w: it.w, h: it.h, y0: it.y0 || 0 }));
-  return { notes, prof, zi, group, leaves, crane: craneObj, aisleZ, items: outItems, probe, WT, t, ext, ex0, ex1, eD, fx, ops, L, W, H,
+  return { U, cats, inst, spare, itGroups, extG: ext ? extG : null, exA, eH, legL, rise, notes, prof, zi, group, leaves, crane: craneObj, aisleZ, items: outItems, probe, WT, t, ext, ex0, ex1, eD, fx, ops, L, W, H,
     foot: { x0: -L / 2 - 1, x1: L / 2 + 5.6, z0: -W / 2 - 1, z1: W / 2 + 1 + (ext ? eD + legL : 0) } };
 }
 const WALLS_ORDER = ['S', 'N', 'E', 'W'];

@@ -6,6 +6,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { texture, matFor, isLow } from './tex.js';
+import { setG, growMesh, makeUniforms } from './grow.js';
 
 export const HORIZON = 0xdde6ea;
 const rng = seed => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
@@ -41,6 +42,14 @@ function plane(w, h, mat, tile, y, cx, cz) {
   const m = new Mesh(g, mat); m.rotation.x = -Math.PI / 2; m.position.set(cx, y, cz); m.receiveShadow = true; return m;
 }
 function polyMat(m, f) { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; }
+
+// всё, что за контуром здания, при изменении размеров отъезжает вместе с ближайшей стеной
+export function anchorWorld(g, s) {
+  const U = makeUniforms(), hx = s.L / 2, hz = s.W / 2, c = (v, h) => Math.min(h, Math.max(-h, v));
+  g.updateMatrixWorld(true);
+  g.traverse(o => { if (!o.isMesh) return; o.geometry.applyMatrix4(o.matrixWorld); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); setG(o.geometry, (x, y, z, r) => { r[0] = c(x, hx); r[2] = c(z, hz); }); growMesh(o, U); });
+  return U;
+}
 
 // двор: асфальт перед воротами, дорога с разметкой, щебень вокруг здания
 export function yard(s, fp) {
@@ -98,13 +107,13 @@ export function fence(s, fp) {
 
 // деревья и холмы на горизонте
 export function surroundings(s, fp) {
-  const g = new Group(), low = isLow(), r = rng(7), R0 = Math.max(s.L, s.W) * 0.55 + 38;
+  // деревья стоят на постоянном расстоянии от стен: при новых размерах роща не перетасовывается
+  const g = new Group(), low = isLow(), r = rng(7), R0 = 30, ed = fp.ext ? fp.eD : 0;
   const parts = [], N = low ? 16 : 44;
-  const xMin = -s.L / 2 - 20, xMax = s.L / 2 + 34, zMin = -(s.W / 2 + 19), zMax = s.W / 2 + 19 + (fp.ext ? fp.eD : 0);
   for (let i = 0, tries = 0; i < N && tries < 500; tries++) {
-    const a = r() * Math.PI * 2, rr = R0 + r() * (R0 * 1.1 + 40), x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr;
-    if (x > xMin && x < xMax && z > zMin && z < zMax) continue;
-    if (x > 0 && Math.abs(z) < 11) continue;
+    const a = r() * Math.PI * 2, rr = R0 + r() * 85, ox = Math.cos(a) * rr * 1.2, oz = Math.sin(a) * rr, x = ox + Math.sign(ox) * s.L / 2, z = oz + Math.sign(oz) * s.W / 2 + (oz > 0 ? ed : 0);
+    if (ox > -20 && ox < 34 && Math.abs(oz) < 19) continue;
+    if (ox > 0 && Math.abs(oz) < 11) continue;
     i++;
     const conifer = r() < 0.45, h = (conifer ? 9 : 7) + r() * 7, trunk = hexc(0x5a4330);
     parts.push(paint(put(new CylinderGeometry(0.22, 0.34, h * 0.4, 7), x, h * 0.2, z), vary(trunk, r, 0.15)));

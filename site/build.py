@@ -9,7 +9,7 @@
 import base64
 import hashlib
 import json, os, re, shutil, html
-from pages import PAGES, CONTACTS, BASE, ADDRESS_MSK, ADDRESS_SPB
+from pages import SOCIAL, META_NOTE, PAGES, CONTACTS, BASE, ADDRESS_MSK, ADDRESS_SPB
 import articles
 
 PAGES = PAGES[:-1] + articles.pages() + PAGES[-1:]   # статьи перед 404
@@ -68,7 +68,7 @@ def page(p):
         "url": BASE, "logo": BASE + "assets/img/logo-rsk-circle.jpg", "image": BASE + "assets/img/hero.jpg",
         "telephone": C['phone_raw'], "email": C['email'], "foundingDate": "2011",
         "areaServed": ["Москва", "Московская область", "Санкт-Петербург", "Ленинградская область"],
-        "sameAs": [C['instagram'], C['telegram']]}, ensure_ascii=False)
+        "sameAs": [C['instagram'], C['telegram']] if p['path'] == 'kp/' else [u for _, _, u in SOCIAL if u]}, ensure_ascii=False)
     fab = '' if p.get('no_fab') else f'''<div class="fab"><a class="cta" href="{up}kp/{p.get('kp_q','')}">{ICON['calc']}Рассчитать стоимость</a><a class="cta tel" href="tel:{C['phone_raw']}" aria-label="Позвонить">{ICON['phone']}</a></div>'''
     body = p['body'](up, ICON)
     messenger_links = ''.join(
@@ -76,6 +76,20 @@ def page(p):
         for key, label in (('telegram_contact', 'Telegram'), ('whatsapp', 'WhatsApp'), ('max', 'MAX'))
         if C.get(key)
     )
+    # на страницах с блоком контактов вторая полоса «Связаться» не нужна
+    strip = '' if 'id="kontakty"' in body else f'''<section class="in noprint" id="svyaz" aria-labelledby="contact-title">
+  <div class="contact-strip">
+    <h2 id="contact-title">Связаться</h2>
+    <div class="contact-links">{messenger_links}</div>
+  </div>
+</section>
+'''
+    # подвал калькулятора не меняем: там прежние две ссылки
+    if p['path'] == 'kp/':
+        foot_soc = f'''<a href="{C['telegram']}" target="_blank" rel="noopener">Telegram</a><a href="{C['instagram']}" target="_blank" rel="noopener">Instagram @prorab.artem</a>'''
+    else:
+        foot_soc = ''.join(f'<a href="{u}" target="_blank" rel="noopener">{n}{"" if n == "Telegram" else "*"}: {who.replace("Канал", "канал")}</a>'
+                           for n, who, u in SOCIAL if u) + f'<small class="soc-note">{META_NOTE}</small>'
     contact_script = CONTACT_SCROLL + '\n' if p['path'] == 'kp/' else ''
     return f'''<!doctype html>
 <html lang="ru">
@@ -96,9 +110,9 @@ def page(p):
 <meta property="og:image" content="{BASE}assets/img/{p.get('og','hero')}.jpg">
 <meta property="og:url" content="{canon}">
 <meta property="og:locale" content="ru_RU">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#F6F3EE">
 <link rel="icon" href="{up}assets/img/favicon-rsk.png">
-<link rel="preload" href="{up}assets/fonts/Montserrat-800.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="{up}assets/fonts/Montserrat-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{up}assets/site.css?v={CSS_VERSION}">
 {p.get('head','')}<script type="application/ld+json">{org}</script>
 {f'<script type="application/ld+json">{ld}</script>' if ld else ''}
@@ -114,20 +128,14 @@ def page(p):
 </div></header>
 <main>
 {body}
-<section class="in noprint" id="svyaz" aria-labelledby="contact-title">
-  <div class="contact-strip">
-    <h2 id="contact-title">Связаться</h2>
-    <div class="contact-links">{messenger_links}</div>
-  </div>
-</section>
-</main>
+{strip}</main>
 <footer class="site-foot noprint"><div class="in">
   <div class="cols">
     <div><a class="brand" href="{up or './'}" aria-label="РСК Групп — на главную"><img class="lockup" src="{up}assets/img/logo-rsk.png" alt="РСК Групп" width="128" height="52"></a>
       <p style="margin-top:16px">Склады, цеха, ангары и коммерческие здания в Москве, Санкт-Петербурге и областях. Строим с 2011 года.</p></div>
     <div><h4>Услуги</h4><a href="{up}angary/">Ангары под ключ</a><a href="{up}spb/">Ангары в Санкт-Петербурге</a><a href="{up}msk/">Ангары в Москве</a><a href="{up}sendvich-paneli/">Сэндвич-панели</a><a href="{up}metallokonstrukcii/">Металлоконструкции</a><a href="{up}kp/">Калькулятор стоимости</a></div>
     <div><h4>Компания</h4><a href="{up}#obekty">Объекты</a><a href="{up}#etapy">Этапы работ</a><a href="{up}#voprosy">Вопросы</a><a href="{up}stati/">Статьи</a><a href="{up}politika/">Политика конфиденциальности</a></div>
-    <div><h4>Контакты</h4><a href="tel:{C['phone_raw']}">{C['phone']}</a><a href="mailto:{C['email']}">{C['email']}</a><a href="{C['telegram']}" target="_blank" rel="noopener">Telegram</a><a href="{C['instagram']}" target="_blank" rel="noopener">Instagram @prorab.artem</a><a href="{up}msk/">Офис в Москве: пл. Спартаковская, 14, стр. 3, пом. 9/2</a><a href="{up}spb/">Офис в СПб: Кондратьевский пр., 2, корп. 4, оф. 631/1</a></div>
+    <div><h4>Контакты</h4><a href="tel:{C['phone_raw']}">{C['phone']}</a><a href="mailto:{C['email']}">{C['email']}</a>{foot_soc}<a href="{up}msk/">Офис в Москве: пл. Спартаковская, 14, стр. 3, пом. 9/2</a><a href="{up}spb/">Офис в СПб: Кондратьевский пр., 2, корп. 4, оф. 631/1</a></div>
   </div>
   <div class="bottom"><span>© 2011–2026 РСК Групп · ИП Кравченко П.В., ИНН 272409430430, ОГРНИП 323270000035375</span><span>Информация на сайте не является публичной офертой</span></div>
 </div></footer>
@@ -142,9 +150,9 @@ REVEAL = '''<script>
 (() => {
   // Появление блоков при прокрутке. Без JS или при «уменьшить движение» всё видно сразу.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  const els = document.querySelectorAll('main .tile, main .stat, main .obj, main .steps li, main .faq, main .dir, main .type, main .kp-mock, main .head-row, main .checks > *');
+  const els = document.querySelectorAll('main .tile, main .obj, main .ocard, main .dir, main .kp-mock');
   document.documentElement.classList.add('rv-on');
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const t = e.target; t.classList.add('rv-in'); io.unobserve(t); setTimeout(() => { t.classList.remove('rv', 'rv-in'); t.style.removeProperty('--rv-d'); }, 1000); } }), {rootMargin: '0px 0px -8% 0px', threshold: 0.08});
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const t = e.target; t.classList.add('rv-in'); io.unobserve(t); setTimeout(() => { t.classList.remove('rv', 'rv-in'); t.style.removeProperty('--rv-d'); }, 1000); } }), {rootMargin: '0px 0px 12% 0px', threshold: 0});
   els.forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--rv-d', (i % 4) * 70 + 'ms'); io.observe(el); });
 })();
 </script>'''

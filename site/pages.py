@@ -15,15 +15,36 @@ CONTACTS = {
     'instagram': 'https://instagram.com/prorab.artem',
 }
 C = CONTACTS
+
+# Соцсети: (площадка, подпись, адрес). Пустой адрес на сайт не выводится.
+SOCIAL = [('Telegram', 'Канал РСК Групп', C['telegram']),
+          ('Telegram', 'Артём', ''),
+          ('Telegram', 'Пётр', ''),
+          ('Instagram', 'Артём', C['instagram']),
+          ('Instagram', 'Пётр', 'https://instagram.com/petr.stroim'),
+          ('Facebook', 'Артём', ''),
+          ('Facebook', 'Пётр', '')]
+META_NOTE = '* Принадлежит компании Meta, которая признана в России экстремистской организацией и запрещена.'
+
+
+def social():
+    """«Мы в соцсетях»: по столбцу на площадку, ссылки по людям."""
+    cols = ''
+    for net, title in (('Telegram', 'Telegram'), ('Instagram', 'Instagram*'), ('Facebook', 'Facebook*')):
+        links = ''.join(f'<a href="{u}" target="_blank" rel="noopener"><b>{who}</b><span>@{u.rstrip("/").rsplit("/", 1)[-1]}</span></a>'
+                        for n, who, u in SOCIAL if n == net and u)
+        if links:
+            cols += f'<div class="soc-col"><h4>Мы в {title}</h4>{links}</div>'
+    return f'<div class="cbox soc" id="socseti"><h3>Как идёт стройка: смотрите в соцсетях</h3><div class="soc-row">{cols}</div><p class="soc-note">{META_NOTE}</p></div>'
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDRESS_MSK = '105082, г. Москва, пл. Спартаковская, д. 14, стр. 3, помещ. 9/2'
 ADDRESS_SPB = 'г. Санкт-Петербург, Кондратьевский пр., д. 2, корп. 4, лит. А, офис 631/1'
 
 
 def img(up, name, alt, cls='', eager=False, sizes='100vw'):
-    return (f'<img class="{cls}" src="{up}assets/img/{name}.jpg" '
-            f'srcset="{up}assets/img/{name}-s.jpg 800w, {up}assets/img/{name}.jpg 1600w" sizes="{sizes}" '
-            f'alt="{alt}"{"" if eager else " loading=\"lazy\""} decoding="async">')
+    return (f'<img class="{cls}" src="{up}assets/img/{name}.webp" '
+            f'srcset="{up}assets/img/{name}-s.webp 800w, {up}assets/img/{name}-m.webp 1200w, {up}assets/img/{name}.webp 1600w" sizes="{sizes}" '
+            f'alt="{alt}"{" fetchpriority=\"high\"" if eager else " loading=\"lazy\""} decoding="async">')
 
 
 # ---------------------------------------------------------------- общие блоки
@@ -48,14 +69,37 @@ QC = [('Нулевой цикл', ['Геодезическая разбивка'
       ('Фасад, кровля и безопасность', ['Кровельный пирог и водоотвод', 'Фасадные системы: крепление, стыки', 'Противопожарные конструкции']),
       ('Финиш и подготовка к эксплуатации', ['Внутренние сети: ВК, ЭС, вентиляция', 'Исполнительная документация', 'Комплексное опробование систем'])]
 
+# Ангары на странице «Ангары под ключ». Каждый объект — только здесь, снимки по порядку стройки.
+HANGARS = [
+    dict(status='Стены и кровля закрыты', done=True, tag='', name='Красно-белый ангар',
+         photos=[('angar-kr-2', 'Красно-белый ангар в Разметелево, вид вдоль фасада', ''), ('angar-kr-3', 'Ангар в Разметелево с другой стороны', ''), ('angar-kr-4', 'Кровля ангара, вид с дрона', '')],
+         rows=[('Место', 'Разметелево, Ленинградская область'), ('Кровля', 'двускатная')]),
+    dict(status='Каркас собран', tag='', name='Ангар на бетонной плите', cover='raz-3',
+         photos=[('raz-1', 'Автокран ставит рамы ангара в Разметелево', 'Рамы'), ('raz-2', 'Монтаж прогонов с подъёмника', 'Прогоны'), ('raz-3', 'Собранный каркас ангара на бетонной плите', 'Каркас собран')],
+         rows=[('Место', 'Разметелево, Ленинградская область'), ('Фундамент', 'бетонная плита'), ('Каркас', 'колонны и фермы')]),
+]
+STEPS = [('etap-fundament', 'Фундамент', 'Бетонные опоры под колонны'), ('angar-msk', 'Металлокаркас', 'Колонны, фермы и прогоны'), ('garazh', 'Сэндвич-панели', 'Стены и кровля закрывают каркас')]
+
+# Отдельные работы: фото, вид работ, название, город
+WORKS = {
+    'pvh': ('Сдана', 'Мягкая кровля, ПВХ-мембрана', ''),
+    'ventfasad': ('Сдан', 'Монтаж вентилируемого фасада', 'Москва'),
+    'krovlya-spb': ('Сдана', 'Реставрация кровли', 'Санкт-Петербург'),
+    'zavod': ('Реставрация', 'Реставрация завода', 'Москва · до начала работ'),
+    'tula': ('Сдан', 'Спорткомплекс', 'Тула'),
+    'raz-3': ('Каркас собран', 'Ангар на бетонной плите', 'Разметелево, Ленинградская область'),
+    'angar-msk-2': ('Металлокаркас', 'Ангар', 'Москва'),
+}
+
+# status: «Сдан» или «Строится». Меняйте вместе со сроками.
 OBJECTS = [
-    dict(tag='Москва', name='Бизнес-центр', photos=[('bc-fasad', 'Фасад бизнес-центра из сэндвич-панелей'), ('bc-montazh', 'Монтаж металлокаркаса с автокраном'), ('bc-zal', 'Зал на этапе отделки')],
+    dict(status='Сдан', tag='Москва', name='Бизнес-центр', cover='bc-gotov', photos=[('bc-montazh', 'Монтаж металлокаркаса с автокраном', 'Каркас'), ('bc-paneli', 'Стены бизнес-центра закрывают сэндвич-панелями', 'Панели'), ('bc-gotov', 'Готовый фасад бизнес-центра', 'Фасад')],
          rows=[('Адрес', 'ул. Новопетровская, д. 1, стр. 1'), ('Площадь', '1 720 м²'), ('Сроки', 'февраль 2025 — апрель 2026')]),
-    dict(tag='Санкт-Петербург', name='Бизнес-инкубатор, 3 корпуса', photos=[('inkub-1', 'Металлокаркасы корпусов бизнес-инкубатора, вид с дрона'), ('inkub-2', 'Стройплощадка бизнес-инкубатора'), ('inkub-4', 'Каркас корпуса на свайном поле')],
-         rows=[('Адрес', 'ул. Евграфова, д. 27'), ('Объём', '3 корпуса'), ('Сроки', 'декабрь 2024 — декабрь 2026')]),
-    dict(tag='Санкт-Петербург', name='Строительство храма', photos=[('hram-1', 'Строительство храма, вид с дрона'), ('hram-2', 'Башенный кран на строительстве храма'), ('hram-3', 'Храм и башенный кран')],
+    dict(status='Строится', tag='Всеволожск', name='Бизнес-инкубатор, 3 корпуса', cover='inkub-1', photos=[('inkub-fund', 'Фундаменты под колонны бизнес-инкубатора', 'Фундамент'), ('inkub-kolonny', 'Колонны корпуса на фундаментах', 'Колонны'), ('inkub-karkas', 'Каркас корпуса, вид с дрона', 'Каркас')],
+         rows=[('Адрес', 'ул. Евграфова, д. 27'), ('Объём', '3 корпуса'), ('Сроки', 'декабрь 2024 — февраль 2027')]),
+    dict(status='Сдан', tag='Санкт-Петербург', name='Храм', photos=[('hram-1', 'Строительство храма, вид с дрона'), ('hram-2', 'Башенный кран на строительстве храма'), ('hram-3', 'Храм и башенный кран')],
          rows=[('Техника', 'башенный кран TGM RGT 13-40'), ('Период работ', '2022–2026')]),
-    dict(tag='Тендер', name='Физкультурно-оздоровительный комплекс', photos=[('fok', 'Проект ФОКа на экранах')], one=True,
+    dict(status='Сдан', tag='', name='Физкультурно-оздоровительный комплекс', photos=[('fok', 'Проект ФОКа на экранах')], one=True,
          rows=[('Программа', '«Спорт — в каждый город»'), ('Площадь', '970 м²'), ('Сроки', 'сентябрь 2025 — декабрь 2026')]),
 ]
 
@@ -94,7 +138,7 @@ FAQ = {
  'spb_region': ('Вы работаете в Санкт-Петербурге и Ленинградской области?',
    '<p>Да. Строим ангары, склады, цеха и автосервисы в Санкт-Петербурге и Ленинградской области. Инженер выезжает на участок, оцениваем подъезды, грунты и подключение к сетям; металлокаркас и сэндвич-панели доставляем на объект и монтируем своей бригадой.</p>'),
  'spb_objects': ('Какие объекты вы построили в Санкт-Петербурге?',
-   '<p>В Санкт-Петербурге мы строили бизнес-инкубатор на ул. Евграфова, д. 27 (3 корпуса, декабрь 2024 — декабрь 2026) и храм; также участвуем в реализации ФОКа по программе «Спорт — в каждый город». Всего с 2011 года — более 200 завершённых объектов.</p>'),
+   '<p>Во Всеволожске строим бизнес-инкубатор на ул. Евграфова, д. 27 (3 корпуса, декабрь 2024 — февраль 2027). В Санкт-Петербурге построили храм, а по программе «Спорт — в каждый город» сдали ФОК. Всего с 2011 года — более 200 завершённых объектов.</p>'),
  'spb_winter': ('Можно ли строить ангар в Петербурге зимой?',
    '<p>Да. Металлокаркас и сэндвич-панели монтируем круглый год. Земляные и бетонные работы зимой планируем с учётом погоды и температуры: применяем подходящие растворы и укрытие, а монтаж каркаса и ограждающих конструкций от сезона почти не зависит.</p>'),
  'msk_region': ('Вы работаете в Москве и Московской области?',
@@ -128,13 +172,13 @@ def final_cta(up, I, kp_q=''):
       <div class="cbox">
         <p>Звоните или пишите</p>
         <a class="big" href="tel:{C['phone_raw']}">{C['phone']}</a>
-        <p><a href="mailto:{C['email']}" style="text-decoration:none">{C['email']}</a></p>
-        <p style="font-size:14px;margin:8px 0 0">Офис в Москве: {ADDRESS_MSK}<br>Офис в Санкт-Петербурге: {ADDRESS_SPB}</p>
-        <div class="links">
-          <a class="chip" href="{C['telegram']}" target="_blank" rel="noopener">{I['tg']}Telegram</a>
-          <a class="chip" href="{C['instagram']}" target="_blank" rel="noopener">{I['ig']}Instagram</a>
-          <a class="chip" href="mailto:{C['email']}">{I['mail']}Почта</a>
+        <div class="msgr">
+          <a class="cta line" href="{C['telegram_contact']}" target="_blank" rel="noopener">Telegram</a>
+          <a class="cta line" href="{C['whatsapp']}" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="cta line" href="{C['max']}" target="_blank" rel="noopener">MAX</a>
         </div>
+        <p><a class="mail" href="mailto:{C['email']}">{C['email']}</a></p>
+        <p class="offices">Офис в Москве: {ADDRESS_MSK}<br>Офис в Санкт-Петербурге: {ADDRESS_SPB}</p>
       </div>
       <div class="cbox" style="background:linear-gradient(135deg,#F8EFDD,#FFFFFF 70%);border-color:#E9D6B0">
         <p>Хотите сначала понять бюджет?</p>
@@ -143,22 +187,59 @@ def final_cta(up, I, kp_q=''):
         <a class="cta" href="{up}kp/{kp_q}">{I['calc']}Рассчитать стоимость</a>
       </div>
     </div>
+    {social()}
   </div>
 </section>'''
 
 
-def objects(up, I, only=None):
+def hangars(up, I):
+    """Как растёт ангар (на каждом шаге другой объект) и сами ангары."""
+    st = ''.join(f'<li class="ocard">{img(up, n, h + ": " + d.lower(), sizes="(max-width:640px) 100vw, 33vw")}<div class="tx"><h3>{h}</h3><p>{d}</p></div></li>' for n, h, d in STEPS)
+    return f'''
+<section class="s"><div class="in">
+  <div class="head-row"><div><h2>Бетон, металл, <em>сэндвич-панели</em></h2></div></div>
+  <ol class="ocards three plain">{st}</ol>
+</div></section>
+<section class="s alt"><div class="in">
+  <div class="head-row"><div><h2>Ангары <em>на наших объектах</em></h2></div></div>
+  {objects(up, I, src=HANGARS)}
+</div></section>'''
+
+
+def work_card(up, n):
+    k, h, c = WORKS[n]
+    return (f'<article class="ocard">{img(up, n, h + (", " + c if c else ""), sizes="(max-width:640px) 80vw, 33vw")}'
+            f'<div class="tx"><span class="tag{" done" if k.startswith("Сдан") else ""}">{k}</span><h3>{h}</h3>{"<p>" + c + "</p>" if c else ""}</div></article>')
+
+
+def works(up, names):
+    return f'<div class="ocards works n{len(names)}">' + ''.join(work_card(up, n) for n in names) + '</div>'
+
+
+def object_cards(up):
+    """Короткие карточки для главной: одно фото, статус, главное о здании."""
     out = []
-    for o in OBJECTS if only is None else [OBJECTS[i] for i in only]:
-        ph = ''.join(img(up, n, a, sizes='(max-width:860px) 100vw, 50vw') for n, a in o['photos'])
-        dl = ''.join(f'<dt>{k}</dt><dd>{v}</dd>' for k, v in o['rows'])
+    for o in OBJECTS:
+        n = o.get('cover') or o['photos'][0][0]; a = o['name']
+        meta = ' · '.join([o['tag']] * bool(o['tag']) + [v for k, v in o['rows'] if k in ('Площадь', 'Объём', 'Сроки', 'Период работ')])
+        out.append(f'<article class="ocard">{img(up, n, a, sizes="(max-width:640px) 100vw, 50vw")}'
+                   f'<div class="tx"><span class="tag{" done" if o["status"] == "Сдан" else ""}">{o["status"]}</span><h3>{o["name"]}</h3><p>{meta}</p></div></article>')
+    out[-1:-1] = [work_card(up, 'tula'), work_card(up, 'raz-3')]
+    return '<div class="ocards three">' + ''.join(out) + '</div>'
+
+
+def objects(up, I, only=None, src=None):
+    out = []
+    for o in src or (OBJECTS if only is None else [OBJECTS[i] for i in only]):
+        ph = ''.join(f'<figure>{img(up, x[0], x[1], sizes="(max-width:860px) 100vw, 50vw")}' + (f'<figcaption>{x[2]}</figcaption>' if len(x) > 2 and x[2] else '') + '</figure>' for x in o['photos'])
+        dl = ''.join(f'<dt>{k}</dt><dd>{v}</dd>' for k, v in ([('Город', o['tag'])] if o['tag'] else []) + o['rows'])
         out.append(f'<article class="obj"><div class="ph{" one" if o.get("one") else ""}">{ph}</div>'
-                   f'<div class="tx"><span class="tag">{o["tag"]}</span><h3>{o["name"]}</h3><dl>{dl}</dl></div></article>')
+                   f'<div class="tx"><span class="tag{" done" if o["status"] == "Сдан" or o.get("done") else ""}">{o["status"]}</span><h3>{o["name"]}</h3><dl>{dl}</dl></div></article>')
     return '<div class="objs">' + ''.join(out) + '</div>'
 
 
 def stages(I):
-    return '<ol class="steps">' + ''.join(f'<li><div><b>{t}</b><span>{d}</span></div></li>' for t, d in STAGES) + '</ol>'
+    return '<ol class="stages" tabindex="0" aria-label="9 этапов работ">' + ''.join(f'<li><b>{t}</b><span>{d}</span></li>' for t, d in STAGES) + '</ol>'
 
 
 def promo(up, I, kp_q=''):
@@ -217,18 +298,11 @@ def home(up, I):
 <section class="s"><div class="in">
   <div class="head-row"><div><span class="kicker">Чем занимаемся</span><h2>Строим, поставляем, <em>изготавливаем</em></h2></div></div>
   <div class="dirs">
-    <a class="dir" href="{up}angary/">{img(up, 'inkub-4', '', sizes='(max-width:900px) 100vw, 33vw')}<div class="t"><h3>Ангары и здания под ключ</h3><p>Проект, фундамент, металлокаркас, сэндвич-панели, ворота и монтаж в одной смете.</p><span class="go">Подробнее {I['arrow']}</span></div></a>
-    <a class="dir" href="{up}sendvich-paneli/">{img(up, 'bc-fasad', '', sizes='(max-width:900px) 100vw, 33vw')}<div class="t"><h3>Сэндвич-панели</h3><p>Стеновые и кровельные панели с минватой. Привезём на объект и смонтируем.</p><span class="go">Подробнее {I['arrow']}</span></div></a>
-    <a class="dir" href="{up}metallokonstrukcii/">{img(up, 'bc-montazh', '', sizes='(max-width:900px) 100vw, 33vw')}<div class="t"><h3>Металлоконструкции</h3><p>Каркасы, фермы, колонны, лестницы и навесы. По вашим чертежам или с разработкой КМД.</p><span class="go">Подробнее {I['arrow']}</span></div></a>
+    <a class="dir" href="{up}angary/">{img(up, 'angar-kr-1', '', sizes='(max-width:900px) 100vw, 33vw')}<div class="t"><h3>Ангары и здания под ключ</h3><p>Проект, фундамент, металлокаркас, сэндвич-панели, ворота и монтаж в одной смете.</p><span class="go">Подробнее {I['arrow']}</span></div></a>
+    <a class="dir" href="{up}sendvich-paneli/">{img(up, 'angar-ch-1', '', sizes='(max-width:900px) 100vw, 33vw')}<div class="t"><h3>Сэндвич-панели</h3><p>Стеновые и кровельные панели с минватой. Привезём на объект и смонтируем.</p><span class="go">Подробнее {I['arrow']}</span></div></a>
+    <a class="dir" href="{up}metallokonstrukcii/">{img(up, 'krysha-msk', '', sizes='(max-width:900px) 100vw, 33vw')}<div class="t"><h3>Металлоконструкции</h3><p>Каркасы, фермы, колонны, лестницы и навесы. По вашим чертежам или с разработкой КМД.</p><span class="go">Подробнее {I['arrow']}</span></div></a>
   </div>
-</div></section>
-
-<section class="s tight"><div class="in">
-  <div class="head-row"><div><span class="kicker">География</span><h2>Строим в <em>Москве и Санкт-Петербурге</em></h2></div></div>
-  <div class="grid2">
-    <div class="tile"><h3><a href="{up}spb/">Ангары в Санкт-Петербурге и ЛО</a></h3><p>Проектирование, металлокаркас, сэндвич-панели и монтаж в Санкт-Петербурге и Ленинградской области. Объекты: бизнес-инкубатор на ул. Евграфова, 27, храм.</p><a class="chip" href="{up}spb/">Подробнее {I['arrow']}</a></div>
-    <div class="tile"><h3><a href="{up}msk/">Ангары в Москве и Московской области</a></h3><p>Строительство ангаров, складов и производственных зданий в Москве и МО. Объект: бизнес-центр на ул. Новопетровская, 1, стр. 1.</p><a class="chip" href="{up}msk/">Подробнее {I['arrow']}</a></div>
-  </div>
+  <div class="links cities"><a class="chip" href="{up}spb/">Ангары в Санкт-Петербурге и области {I['arrow']}</a><a class="chip" href="{up}msk/">Ангары в Москве и области {I['arrow']}</a></div>
 </div></section>
 
 <section class="s alt tight"><div class="in">
@@ -250,17 +324,17 @@ def home(up, I):
 {promo(up, I)}
 
 <section class="s" id="etapy"><div class="in">
-  <div class="head-row"><div><span class="kicker">Полный цикл генподряда</span><h2>9 этапов <em>от ТЗ до гарантии</em></h2></div></div>
-  <div class="grid2" style="gap:48px;align-items:start">
-    {stages(I)}
-    <div><h3 style="font-size:20px;margin-bottom:16px">Контроль качества на каждом этапе</h3><div class="qc">{qc}</div></div>
-  </div>
+  <div class="head-row"><div><h2>9 этапов <em>от ТЗ до гарантии</em></h2></div></div>
+  {stages(I)}
+  <div class="faq wide"><details><summary>Что проверяем на каждом этапе</summary><div class="a qc">{qc}</div></details></div>
 </div></section>
 
 <section class="s alt" id="obekty"><div class="in">
-  <div class="head-row"><div><span class="kicker">Действующие объекты</span><h2>Что мы строим <em>сейчас</em></h2></div>
-  <a class="chip" href="{C['instagram']}" target="_blank" rel="noopener">{I['ig']}Стройка в Instagram</a></div>
-  {objects(up, I)}
+  <div class="head-row"><div><h2>Наши объекты</h2></div>
+  <a class="chip" href="#socseti">Мы в соцсетях</a></div>
+  {object_cards(up)}
+  <h3 class="sub-h">Кровли, фасады, реставрация</h3>
+  {works(up, ['pvh', 'ventfasad', 'krovlya-spb', 'zavod'])}
 </div></section>
 
 <section class="s" id="voprosy"><div class="in">
@@ -282,8 +356,8 @@ def angary(up, I):
             ('Логистика', 'Доставка металла и панелей, разгрузка автокраном.')]
     table = ''.join(f'<tr><td>{a}</td><td>{b}</td></tr>' for a, b in rows)
     return f'''
-<section class="page-hero">
-  {img(up, 'inkub-1', '', 'bg', eager=True)}
+<section class="page-hero photo">
+  {img(up, 'angar-kr-1', '', 'bg', eager=True)}
   <div class="in">
     <div class="crumbs"><a href="{up}">Главная</a> / Ангары под ключ</div>
     <h1>Строительство ангаров <em>под ключ</em></h1>
@@ -323,21 +397,17 @@ def angary(up, I):
       <li><div>Учёт в ЕГРН<span>Ангар можно продать, заложить и внести в уставный капитал</span></div></li>
     </ul>
   </div>
-  {img(up, 'inkub-3', 'Монтаж металлокаркасов на свайном поле', sizes='(max-width:900px) 100vw, 50vw')}
+  {img(up, 'plita-karkas', 'Каркас ангара на бетонной плите, вид с дрона', sizes='(max-width:900px) 100vw, 50vw')}
 </div></section>
 
 {promo(up, I)}
 
 <section class="s alt"><div class="in">
   <div class="head-row"><div><span class="kicker">Как работаем</span><h2>9 этапов <em>генподряда</em></h2></div></div>
-  <div style="max-width:820px">{stages(I)}</div>
+  {stages(I)}
 </div></section>
 
-<section class="s"><div class="in">
-  <div class="head-row"><div><span class="kicker">Объекты</span><h2>Каркасные здания <em>в работе</em></h2></div></div>
-  {objects(up, I, [1, 0])}
-</div></section>
-
+{hangars(up, I)}
 <section class="s"><div class="in">
   <div class="head-row"><div><span class="kicker">География</span><h2>Строительство ангаров <em>в вашем городе</em></h2></div></div>
   <div class="grid2">
@@ -356,8 +426,8 @@ def angary(up, I):
 # ---------------------------------------------------------------- сэндвич-панели
 def paneli(up, I):
     return f'''
-<section class="page-hero">
-  {img(up, 'bc-fasad', '', 'bg', eager=True)}
+<section class="page-hero photo">
+  {img(up, 'angar-ch-1', '', 'bg', eager=True)}
   <div class="in">
     <div class="crumbs"><a href="{up}">Главная</a> / Сэндвич-панели</div>
     <h1>Сэндвич-панели <em>с минватой</em></h1>
@@ -389,7 +459,7 @@ def paneli(up, I):
       <li><div>Готовая поверхность<span>Не нужна отделка фасада и потолка</span></div></li>
     </ul>
   </div>
-  {img(up, 'bc-karkas', 'Монтаж стеновых сэндвич-панелей на каркас', sizes='(max-width:900px) 100vw, 50vw')}
+  {img(up, 'panel-srez', 'Сэндвич-панели с минватой в разрезе', sizes='(max-width:900px) 100vw, 50vw')}
 </div></section>
 
 <section class="s"><div class="in">
@@ -420,8 +490,8 @@ def mk(up, I):
              ('gear', 'Нестандартные конструкции', 'Изделия по индивидуальным чертежам.')]
     tiles = ''.join(f'<div class="tile"><div class="ic">{I[i]}</div><h3>{t}</h3><p>{d}</p></div>' for i, t, d in kinds)
     return f'''
-<section class="page-hero">
-  {img(up, 'bc-montazh', '', 'bg', eager=True)}
+<section class="page-hero photo">
+  {img(up, 'krysha-msk', '', 'bg', eager=True)}
   <div class="in">
     <div class="crumbs"><a href="{up}">Главная</a> / Металлоконструкции</div>
     <h1>Металлоконструкции: <em>изготовление и монтаж</em></h1>
@@ -450,14 +520,14 @@ def mk(up, I):
       <li><div>Монтаж<span>Своя бригада, автокран и подъёмник</span></div></li>
     </ul>
   </div>
-  {img(up, 'inkub-2', 'Монтаж металлокаркасов, вид с дрона', sizes='(max-width:900px) 100vw, 50vw')}
+  {img(up, 'tula', 'Монтаж каркаса спорткомплекса в Туле автокраном', sizes='(max-width:900px) 100vw, 50vw')}
 </div></section>
 
 {promo(up, I, '?t=mk')}
 
 <section class="s"><div class="in">
   <div class="head-row"><div><span class="kicker">Объекты</span><h2>Наш металл <em>на объектах</em></h2></div></div>
-  {objects(up, I, [0, 1])}
+  {objects(up, I, [1])}
 </div></section>
 {final_cta(up, I, '?t=mk')}'''
 
@@ -514,7 +584,7 @@ CITIES = {
         h1='Строительство ангаров <em>под ключ в Санкт-Петербурге</em>',
         title='Строительство ангаров под ключ в Санкт-Петербурге — РСК Групп',
         desc='Строим ангары и склады под ключ в Санкт-Петербурге и Ленинградской области: металлокаркас, сэндвич-панели, фундамент, пол и ворота. Расчёт за 2 минуты.',
-        hero_img='inkub-1', hero_alt='Металлокаркасы бизнес-инкубатора в Санкт-Петербурге',
+        hero_img='razmetelevo', hero_alt='Ангары в Разметелево, Ленинградская область, вид с дрона',
         lead='Проектируем, изготавливаем и монтируем ангары, склады и производственные здания в Санкт-Петербурге и Ленинградской области. Металлокаркас, сэндвич-панели, фундамент, пол, ворота и монтаж — в одной смете.',
         lede='Санкт-Петербург и Ленинградская область: строим ангары и склады с 2011 года, более 200 завершённых объектов. Выезд инженера на участок, расчёт по вашим размерам за 2 минуты и фиксированная смета с объёмами по каждой позиции.',
         tiles=[
@@ -522,10 +592,11 @@ CITIES = {
             ('Цеха и производственные здания', 'Каркасные производственные цеха в СПб и Ленинградской области: металлокаркас, сэндвич-панели, усиленный пол и кран-балки под задачу.'),
             ('Автосервисы и СТО', 'Тёплые автосервисы из металлокаркаса с сэндвич-панелями, воротами и полом под нагрузку. Строим в городе и области.'),
         ],
-        objects_title='Что мы построили <em>в Санкт-Петербурге</em>',
+        objects_title='Наши объекты <em>в Санкт-Петербурге и области</em>',
+        works=['krovlya-spb', 'raz-3'],
         objects=[1, 2],
         local_title='Работаем <em>в СПб и Ленинградской области</em>',
-        local_html='<p>В Санкт-Петербурге построили бизнес-инкубатор на ул. Евграфова, д. 27 (3 корпуса) и храм, участвуем в проекте ФОКа по программе «Спорт — в каждый город». Для ангаров и складов в СПб и Ленинградской области делаем проект, фундамент, металлокаркас, сэндвич-панели и монтаж одной командой.</p>'
+        local_html='<p>Во Всеволожске строим бизнес-инкубатор на ул. Евграфова, д. 27 (3 корпуса, сдача в феврале 2027). В Санкт-Петербурге построили храм, а по программе «Спорт — в каждый город» сдали ФОК. Для ангаров и складов в СПб и Ленинградской области делаем проект, фундамент, металлокаркас, сэндвич-панели и монтаж одной командой.</p>'
                   '<p>На участок выезжает инженер: проверяем подъезды для длинномера и автокрана, геологию, возможность подключения к сетям. Металлоконструкции изготавливаем и окрашиваем, панели и фасонные элементы доставляем на объект, монтаж ведёт своя бригада.</p>',
         faq_keys=['spb_region', 'spb_objects', 'spb_winter', 'kapital', 'fund', 'kp'],
         other_key='msk', other_text='Строим также в Москве и Московской области',
@@ -549,7 +620,8 @@ CITIES = {
             ('Цеха и производственные здания', 'Каркасные производственные цеха в Москве и Московской области: металлокаркас, сэндвич-панели, усиленный пол и кран-балки под задачу.'),
             ('Автосервисы и СТО', 'Тёплые автосервисы из металлокаркаса с сэндвич-панелями, воротами и полом под нагрузку. Строим в Москве и области.'),
         ],
-        objects_title='Что мы построили <em>в Москве</em>',
+        objects_title='Наши объекты <em>в Москве</em>',
+        works=['ventfasad', 'zavod', 'angar-msk-2'],
         objects=[0],
         local_title='Работаем <em>в Москве и Московской области</em>',
         local_html='<p>В Москве построили бизнес-центр из сэндвич-панелей на ул. Новопетровская, д. 1, стр. 1 площадью 1 720 м² (февраль 2025 — апрель 2026). Для ангаров, складов и цехов в Москве и Московской области делаем проект, фундамент, металлокаркас, сэндвич-панели и монтаж одной командой.</p>'
@@ -608,9 +680,10 @@ def city_page(up, I, key):
 <section class="s alt"><div class="in">
   <div class="head-row"><div><span class="kicker">Объекты</span><h2>{c['objects_title']}</h2></div></div>
   {objects(up, I, c['objects'])}
+  {works(up, c['works'])}
 </div></section>'''
     return f'''
-<section class="page-hero">
+<section class="page-hero photo">
   {img(up, c['hero_img'], c['hero_alt'], 'bg', eager=True)}
   <div class="in">
     <div class="crumbs"><a href="{up}">Главная</a> / {c['crumb']}</div>
@@ -645,7 +718,7 @@ def city_page(up, I, key):
     <p><b>Адрес офиса:</b> {c['address']}</p>
     <p><a class="chip" href="{up}{c['other_key']}/">{c['other_text']} {I['arrow']}</a></p>
   </div>
-  {img(up, 'inkub-3' if key == 'spb' else 'bc-montazh', 'Монтаж металлокаркаса здания', sizes='(max-width:900px) 100vw, 50vw')}
+  {img(up, *(('razmetelevo-2', 'Каркас ангара на плите в Разметелево') if key == 'spb' else ('bc-zal', 'Зал бизнес-центра в Москве на этапе отделки')), sizes='(max-width:900px) 100vw, 50vw')}
 </div></section>
 
 <section class="s"><div class="in">
@@ -688,20 +761,20 @@ PAGES = [
     dict(path='', body=home, title='Коммерческая недвижимость под ключ в Москве и СПб — РСК Групп',
          desc='Генподряд под ключ: склады, цеха, ангары, автосервисы. Прозрачная смета, 15+ лет, 200+ объектов. Рассчитайте стоимость за 2 минуты.',
          ld=faq_ld(['kapital','razr','teplo','fund','ot','vopr','kp'])),
-    dict(path='angary/', body=angary, og='inkub-1', title='Строительство ангаров под ключ в Москве и СПб — РСК Групп',
+    dict(path='angary/', body=angary, og='angar-kr-1', title='Строительство ангаров под ключ в Москве и СПб — РСК Групп',
          desc='Тёплые ангары и склады из металлокаркаса и сэндвич-панелей. Смета с объёмами по каждой позиции, расчёт стоимости онлайн за 2 минуты.',
          ld=bc('Ангары под ключ', 'angary/')),
-    dict(path='sendvich-paneli/', body=paneli, og='bc-fasad', kp_q='?t=panel', title='Сэндвич-панели с минватой в Москве и СПб — РСК Групп',
+    dict(path='sendvich-paneli/', body=paneli, og='angar-ch-1', kp_q='?t=panel', title='Сэндвич-панели с минватой в Москве и СПб — РСК Групп',
          desc='Стеновые 100–120 мм и кровельные 120–150 мм сэндвич-панели с минватой в Москве и Санкт-Петербурге. Доставка на объект, монтаж своей бригадой. Расчёт онлайн.',
          ld=bc('Сэндвич-панели', 'sendvich-paneli/')),
-    dict(path='metallokonstrukcii/', body=mk, og='bc-montazh', kp_q='?t=mk', title='Металлоконструкции: изготовление и монтаж в Москве и СПб — РСК Групп',
+    dict(path='metallokonstrukcii/', body=mk, og='krysha-msk', kp_q='?t=mk', title='Металлоконструкции: изготовление и монтаж в Москве и СПб — РСК Групп',
          desc='Каркасы зданий, фермы, колонны, лестницы и навесы в Москве и Санкт-Петербурге. Разработка КМД, окраска, доставка и монтаж. Расчёт стоимости онлайн.',
          ld=bc('Металлоконструкции', 'metallokonstrukcii/')),
-    dict(path='spb/', body=spb, og='inkub-1', title=CITIES['spb']['title'], desc=CITIES['spb']['desc'], ld=city_ld('spb')),
+    dict(path='spb/', body=spb, og='razmetelevo', title=CITIES['spb']['title'], desc=CITIES['spb']['desc'], ld=city_ld('spb')),
     dict(path='msk/', body=msk, og='bc-fasad', title=CITIES['msk']['title'], desc=CITIES['msk']['desc'], ld=city_ld('msk')),
     dict(path='kp/', body=kp, no_fab=True, title='Калькулятор стоимости ангара — КП за 2 минуты | РСК Групп',
          desc='Рассчитайте стоимость ангара, сэндвич-панелей или металлоконструкций и сразу получите коммерческое предложение с разбивкой по позициям.',
-         head=f'<style>\n{read("calc.css")}\n{read("deck.css")}\n{read("viz.css")}</style>\n',
+         head=f'<style>\n:root{{--gold:#A0742C;--gold2:#8A6324}}\n{read("calc.css")}\n{read("deck.css")}\n{read("viz.css")}</style>\n',
          foot=f'<script>\n{read("config.js")}\n</script>\n<script>\n{read("panels.js")}</script>\n<script>\n{read("cities.js")}</script>\n<script>\n{read("climate.js")}</script>\n<script>\n{read("deck.js")}</script>\n<script>\n{read("calc.js")}</script>\n<script>\n{read("vendor/motion-values.min.js")}</script>\n<script>\n{read("vendor/hangar_calc.js")}</script>\n<script>\n{read("vendor/prices-public.js")}</script>\n<script>\n{read("kmgen.js")}</script>\n<script>\n{read("docs.js")}</script>\n<script>\n{read("viz.js")}</script>'),
     dict(path='politika/', body=politika, title='Политика обработки персональных данных — РСК Групп',
          desc='Как РСК Групп обрабатывает персональные данные посетителей сайта.'),

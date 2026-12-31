@@ -12,7 +12,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { animateValue } from 'motion-dom';
 import { easeOut } from 'motion-utils';
 import { setQuality, texture } from './tex.js';
-import { makeSky, yard, fence, surroundings, HORIZON } from './world.js';
+import { makeSky, yard, fence, surroundings, anchorWorld, HORIZON } from './world.js';
+import { makeMotion } from './grow.js';
 import { buildModel, wallTable, itemBox } from './model.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -26,6 +27,7 @@ const runLin = (ms, onUpdate, onComplete) => runE(ms, t => t, onUpdate, onComple
 const ease2 = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 const WALLS = ['S', 'N', 'E', 'W'];
 
+// части модели верхнего уровня
 const topItems = m => { const a = []; m.group.children.forEach(c => { if (c.userData && c.userData.cat) a.push(c); else c.children.forEach(d => { if (d.userData && d.userData.cat) a.push(d); }); }); return a; };
 
 export function create(box) {
@@ -37,7 +39,7 @@ export function create(box) {
   try { renderer = new WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', reversedDepthBuffer: clip, logarithmicDepthBuffer: !clip }); } catch (e) { return null; }
   setQuality(Math.min(8, renderer.capabilities.getMaxAnisotropy()), LOWQ);
   renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   cv.tabIndex = 0; cv.style.outline = 'none';
   box.appendChild(cv);
   const scene = new Scene();
@@ -55,7 +57,7 @@ export function create(box) {
     studioOn = studio;
     groundMat.color.copy(studio ? studioCol : grassCol); groundMat.map = studio ? asphaltTex : grass; groundMat.needsUpdate = true;
     scene.background = studio ? studioBg : sky.background; if (studio) scene.fog.color.copy(studioBg); scene.fog.density = studio ? 0.0035 : Math.min(0.0016, 0.6 / controls.maxDistance);
-    hemi.intensity = studio ? 0.6 : 0.45; scene.environmentIntensity = studio ? 0.3 : 0.7; sun.intensity = studio ? 3.4 : 3.1; sun.shadow.radius = studio ? 4 : 2; fill.intensity = studio ? 1.1 : 0; hemi.color.set(studio ? 0xfff4e6 : 0xcfe0ff); hemi.groundColor.set(studio ? 0x77746f : 0x6b5a3c); if (env) env.g.visible = !studio;
+    hemi.intensity = studio ? 0.6 : 0.45; scene.environmentIntensity = studio ? 0.3 : 0.7; sun.intensity = studio ? 3.4 : 3.1; sun.shadow.radius = studio ? 4 : 2; fill.intensity = studio ? 1.1 : 0; hemi.color.set(studio ? 0xfff4e6 : 0xcfe0ff); hemi.groundColor.set(studio ? 0x77746f : 0x6b5a3c); 
     if (model && cur) set(cur, { quiet: true }); ask();
   }
   let cutOn = false, cutTimer = 0;
@@ -80,12 +82,35 @@ export function create(box) {
   let shownNote = false;
   let model = null, cur = null, dirty = true, opaque = true, gatesOpen = false, anim = null, env = null, raf = 0;
   let onCrane = null, onInfo = null, onEditState = null;
+  const mo = makeMotion(); let intro = 1, follow = null, curKey = '', boundD = 0;
   const st = { gatesOpen: false, layout: [], parked: [], uid: 0, cs: { fx: 0.35, fz: 0, len: 3, load: false, cfx: null, cfz: null } };
   // непрерывные действия: ходьба по клавишам и ручное управление краном
   const keys = new Set(), hold = { x: 0, z: 0, l: 0 }, vel = { x: 0, z: 0, l: 0 };
   let last = 0, busy = false, editOn = false, sel = null, drag = null, hoverId = null;
   const moving = () => keys.size || hold.x || hold.z || hold.l || Math.abs(vel.x) + Math.abs(vel.z) + Math.abs(vel.l) > 0.001;
-  const ask = () => { dirty = true; if (!raf) raf = requestAnimationFrame(loop); };
+  let shade = true, odd = 0, sync = null; const gl = renderer.getContext();
+  const askCam = () => { dirty = true; if (!raf) raf = requestAnimationFrame(loop); };
+  const ask = () => { shade = true; askCam(); };
+  // видеокарта ещё рисует прошлый кадр? тогда не копим очередь: картинка не отстаёт от движения
+  const gpuBusy = () => { if (!sync) return false; const q = gl.clientWaitSync(sync, 0, 0); if (q === gl.TIMEOUT_EXPIRED) return true; gl.deleteSync(sync); sync = null; return false; };
+  // ангар, двор и камера плавно догоняют новые размеры
+  function live(dt) {
+    if (follow) { const f = follow, w = 5.2, sp = (o, k, to) => { const d = o[k] - to, e = Math.exp(-w * dt), t = (f.v[k] + w * d) * dt; o[k] = to + (d + t) * e; f.v[k] = (f.v[k] - w * t) * e; };
+      const dir = camera.position.clone().sub(controls.target), c = { d: dir.length(), x: controls.target.x, y: controls.target.y, z: controls.target.z }; dir.normalize();
+      sp(c, 'd', f.dist); sp(c, 'x', f.target.x); sp(c, 'y', f.target.y); sp(c, 'z', f.target.z); controls.target.set(c.x, c.y, c.z); camera.position.copy(dir.multiplyScalar(c.d).add(controls.target)); dirty = true;
+      if (Math.abs(c.d - f.dist) < 0.02 && controls.target.distanceTo(f.target) < 0.01) follow = null; }
+    if (mo.step(dt)) { dirty = shade = true; world(); }
+  }
+  function world() {   // двор и котлован по показанным размерам
+    const a = mo.shown(); if (!a || !cur) return; const sx = a.L / cur.L, sz = a.W / cur.W;
+    if (env && env.U) env.U.gS.value.set(a.L / env.L - 1, 0, a.W / env.W - 1);
+    if (ground) ground.scale.set(cutOn ? sx : 1, cutOn ? sz : 1, 1); if (pit) pit.scale.set(sx, 1, sz);
+    if (draft) draft.visible = !mo.active;
+  }
+  const alive = () => !!follow || mo.active;
+  // слабое устройство: пока здание движется, рисуем чуть менее чётко, на остановке чёткость возвращается
+  let slow = 0, soft = false;
+  function pace(ms) { if (!alive()) { if (soft) { soft = false; slow = 0; size0(); } return; } if (soft || ms > 200) return; slow = ms > 27 ? slow + 1 : Math.max(0, slow - 1); if (slow > 4) { soft = true; size0(); } }
   function tick(dt) {
     const api = model && model.crane && model.crane.userData.api, cs = st.cs;
     if (api && !busy) {
@@ -107,17 +132,18 @@ export function create(box) {
     }
   }
   function loop(now) {
-    raf = 0; const dt = Math.min(0.1, last ? (now - last) / 1000 : 0.016); last = now || 0;
-    tick(dt);
+    raf = 0; if ((alive() || moving()) && last && now - last < 250 && gpuBusy()) { raf = requestAnimationFrame(loop); return; }
+    const dt = Math.min(0.1, last ? (now - last) / 1000 : 0.016); last = now || 0;
+    pace(dt * 1000); live(Math.min(dt, 0.05)); tick(dt);
     const moved = controls.update();
-    if (dirty || moved || moving()) { dirty = false; const d = camera.position.distanceTo(controls.target); if (studio) scene.fog.density = Math.min(0.0035, 0.2 / Math.max(20, d)); const nn = Math.min(4, Math.max(0.05, d * 0.012)); if (Math.abs(nn - camera.near) > camera.near * 0.05) { camera.near = nn; camera.updateProjectionMatrix(); } renderer.render(scene, camera); }
-    if (moved || moving()) raf = requestAnimationFrame(loop); else last = 0;
+    if (dirty || moved || moving() || alive()) { dirty = false; const d = camera.position.distanceTo(controls.target); if (studio) scene.fog.density = Math.min(0.0035, 0.2 / Math.max(20, d)); const nn = Math.min(4, Math.max(0.05, d * 0.012)); if (Math.abs(nn - camera.near) > camera.near * 0.05) { camera.near = nn; camera.updateProjectionMatrix(); } if (shade || moving()) { if (!mo.active || (odd ^= 1)) renderer.shadowMap.needsUpdate = true; shade = false; } renderer.render(scene, camera); if (alive() || moving()) { if (!sync) sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); } while (trash.length) dispose(trash.pop()); }
+    if (moved || moving() || alive()) raf = requestAnimationFrame(loop); else last = 0;
   }
-  controls.addEventListener('change', ask);
+  controls.addEventListener('change', askCam);
 
-  let size = function () { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOWQ ? 1.5 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); ask(); };
-  let touched = false; controls.addEventListener('start', () => { touched = true; });
-  const refit = () => { if (!cur || touched || inside()) return; if (anim) anim.stop(); const f = fit(cur), dir = camera.position.clone().sub(controls.target).normalize(); camera.position.copy(dir.multiplyScalar(f.dist).add(f.target)); controls.target.copy(f.target); controls.update(); };
+  let size = function () { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; { const pr = Math.min(window.devicePixelRatio || 1, LOWQ ? 1.5 : 2); renderer.setPixelRatio(soft ? Math.max(0.8, pr * 0.62) : pr); } renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); ask(); };
+  let touched = false; controls.addEventListener('start', () => { touched = true; follow = null; });
+  const refit = () => { if (!cur || touched || inside()) return; if (anim) anim.stop(); follow = null; const f = fit(cur), dir = camera.position.clone().sub(controls.target).normalize(); camera.position.copy(dir.multiplyScalar(f.dist).add(f.target)); controls.target.copy(f.target); controls.update(); };
   const size0 = size; size = () => { size0(); refit(); };
   if (window.ResizeObserver) new ResizeObserver(size).observe(box); else addEventListener('resize', size);
 
@@ -127,24 +153,25 @@ export function create(box) {
     return { dist: studio ? dS : (d * 1.25 + 12) * Math.max(1, 1.5 / asp), target: new Vector3(cx * 0.5, s.H * 0.3, cz) }; };
   function tweenCam(toPos, toTarget, ms) {
     const p0 = camera.position.clone(), t0 = controls.target.clone();
-    if (anim) anim.stop();
-    anim = run(ms || 900, v => { camera.position.lerpVectors(p0, toPos, v); controls.target.lerpVectors(t0, toTarget, v); controls.update(); ask(); });
+    if (anim) anim.stop(); follow = null;
+    anim = run(ms || 900, v => { camera.position.lerpVectors(p0, toPos, v); controls.target.lerpVectors(t0, toTarget, v); controls.update(); askCam(); });
   }
   function setBounds(s) {
-    const f = model.foot, fk = [s.L, s.W, s.ext ? model.eD : 0, cutOn].concat([f.x0, f.x1, f.z0, f.z1]).join();
+    const f = model.foot, fk = cutOn ? [s.L, s.W, s.ext ? model.eD : 0].concat([f.x0, f.x1, f.z0, f.z1]).join() : 'flat';
     if (fk !== groundKey) { groundKey = fk; rebuildGround(f); }
     const fx0 = model.foot ? model.foot.x1 - model.foot.x0 : s.L, fz0 = model.foot ? model.foot.z1 - model.foot.z0 : s.W; controls.maxDistance = Math.max(s.L, fx0, s.W * 1.3, fz0 * 1.3, s.H * 2) * 3.5 + 30; scene.fog.density = studio ? 0.0035 : Math.min(0.0016, 0.6 / controls.maxDistance);
-    const d = Math.max(s.L, s.W, fx0 - 6, fz0) * 0.8 + 10, fcz = model.foot ? (model.foot.z0 + model.foot.z1) / 2 : 0;
+    // тень охватывает здание с запасом: при небольших изменениях её область не меняется и тень не дрожит
+    const dn = Math.max(s.L, s.W, fx0 - 6, fz0) * 0.8 + 10; if (dn > boundD || dn < boundD * 0.72) boundD = Math.max(dn, mo.active ? boundD : 0); const d = boundD, fcz = model.foot ? (model.foot.z0 + model.foot.z1) / 2 : 0;
     const sd = studio ? studioDir : sunDir; sun.position.set(sd.x * d * 1.6, sd.y * d * 1.6, sd.z * d * 1.6 + fcz); sun.target.position.set(0, 0, fcz);
     const c = sun.shadow.camera; c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.near = 1; c.far = d * 5; c.updateProjectionMatrix();
     const ek = [s.L, s.W, model.ext ? [model.eD, model.ex0, model.ex1].join() : 0].join();
-    if (!env || env.k !== ek) {
-      if (env) { scene.remove(env.g); env.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    if (!studio && (!env || env.k !== ek)) {   // в студии двора не видно — и не строим его
+      if (env) { scene.remove(env.g); env.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); env.U.dispose(); }
       const fp = { ext: model.ext, eD: model.eD, ex0: model.ex0, ex1: model.ex1 }, g = new Group();
       const y = yard(s, fp); g.add(y, fence(s, fp), surroundings(s, fp));
-      env = { k: ek, g, yard: y }; scene.add(g);
+      env = { k: ek, g, yard: y, L: s.L, W: s.W, U: anchorWorld(g, s) }; scene.add(g);
     }
-    env.yard.visible = !cutOn; env.g.visible = !studio;
+    if (env) { env.yard.visible = !cutOn; env.g.visible = !studio; } world();
   }
   function setCut(on, auto) {
     cutOn = on; groundKey = ''; if (model && cur) { setBounds(cur); }
@@ -159,10 +186,10 @@ export function create(box) {
     if (a.doors !== b.doors) o.push('doors');
     if (a.floorName !== b.floorName || a.slabT !== b.slabT) o.push('floor');
     if (a.fundName !== b.fundName || a.pilesN !== b.pilesN) o.push('found');
-    if (a.truss !== b.truss || a.frame !== b.frame || a.roofK !== b.roofK || a.tn !== b.tn || a.nsp !== b.nsp) o.push('truss', 'roof');
-    if (a.ext !== b.ext || a.extL !== b.extL || a.extD !== b.extD || a.extH !== b.extH || a.extSide !== b.extSide) o.push('ext');
+    if (a.truss !== b.truss || a.nsp !== b.nsp) o.push('truss', 'roof', 'frames'); else if (a.frame !== b.frame) o.push('truss'); else if (a.roofK !== b.roofK || a.tn !== b.tn) o.push('roof');
+    if (a.ext !== b.ext || a.extL !== b.extL || a.extD !== b.extD || a.extH !== b.extH || a.extSide !== b.extSide || a.extShape !== b.extShape || a.extLeg !== b.extLeg || a.extFl !== b.extFl) o.push('ext'); if (a.ext !== b.ext || a.extSide !== b.extSide || a.extShape !== b.extShape) o.push('extNew');
     if (a.crane !== b.crane || a.craneT !== b.craneT) o.push('crane');
-    if (a.use !== b.use || ['mez', 'mezL', 'mezW', 'mezH', 'bal', 'balWall', 'balL', 'balP', 'balH', 'balU', 'parts', 'partH', 'lightStep', 'lightHang', 'lift', 'liftWall', 'liftU', 'liftS', 'lights'].some(k => a[k] !== b[k])) o.push('props', 'lights');
+    if (a.use !== b.use || ['mez', 'mezL', 'mezW', 'mezH', 'bal', 'balWall', 'balL', 'balP', 'balH', 'balU', 'parts', 'partH', 'lift', 'liftWall', 'liftU', 'liftS'].some(k => a[k] !== b[k])) o.push('props'); if (['lightStep', 'lightHang', 'lights'].some(k => a[k] !== b[k])) o.push('lights');
     if (a.vits !== b.vits || a.win1 !== b.win1 || a.win1W !== b.win1W) o.push('windows');
     return o;
   }
@@ -177,64 +204,48 @@ export function create(box) {
   function applyOpaque() {
     if (!model) return;
     if (draft) { scene.remove(draft); draft.traverse(o => { if (o.userData && o.userData.dispose) o.userData.dispose(); if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && !o.isSprite && o.material.dispose) o.material.dispose(); }); }
-    draft = makeDraft(model, cur); draft.userData.axes.visible = draftOn.axes; draft.userData.marks.visible = draftOn.marks; draft.userData.nodes.visible = draftOn.nodes; scene.add(draft);
+    draft = null; if (draftOn.axes || draftOn.marks || draftOn.nodes) { draft = makeDraft(model, cur); draft.userData.axes.visible = draftOn.axes; draft.userData.marks.visible = draftOn.marks; draft.userData.nodes.visible = draftOn.nodes; draft.visible = !mo.active; scene.add(draft); }
     model.group.traverse(o => { if (o.userData && ['walls', 'roof', 'ext', 'windows', 'doors', 'gates', 'gatePart'].includes(o.userData.cat)) o.visible = !draftOn.frame; });
     model.group.traverse(o => { if (o.isMesh && ['walls', 'roof', 'ext'].includes(o.userData.cat)) { const m = o.material; m.transparent = !opaque; m.opacity = opaque ? 1 : 0.13; m.depthWrite = opaque; o.castShadow = opaque; } });
     ask();
   }
-  const dispose = m => m.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); });
-  const ez = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-
-  // новые детали опускаются сверху, заменённые уходят вверх
-  function swap(was, now, cats, s) {
-    const DROP = Math.max(14, s.H * 2.6), items = topItems(now).filter(o => cats.includes(o.userData.cat));
-    items.forEach(o => { o.userData.y0 = o.position.y; o.position.y += DROP; });
-    const outs = topItems(was);
-    outs.forEach(o => { if (cats.includes(o.userData.cat)) o.userData.y0 = o.position.y; else o.visible = false; });
-    const flying = outs.filter(o => cats.includes(o.userData.cat));
-    const order = ['floor', 'found', 'walls', 'truss', 'roof', 'ext', 'gates', 'doors', 'windows', 'lights', 'crane', 'props'];
-    const D = 1100;
-    runLin(D + 500, v => {
-      const ms = v * (D + 500);
-      flying.forEach(o => { o.position.y = o.userData.y0 + DROP * ez(ms / 650); });
-      items.forEach(o => { const dl = 250 + order.indexOf(o.userData.cat) * 40; o.position.y = o.userData.y0 + DROP * (1 - ez((ms - dl) / D)); });
-      ask();
-    }, () => { items.forEach(o => { o.position.y = o.userData.y0; }); scene.remove(was.group); dispose(was); ask(); });
-  }
+  // прежнюю модель освобождаем после первого кадра новой: иначе видеокарта заново собирает все материалы, и движение дёргается
+  const trash = [];
+  const dispose = m => { m.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); m.U.dispose(); };
 
   function set(s, opt) {
     if (!s.rgb) return;
     opt = opt || {};
-    const prev = cur; cur = s; st.gatesOpen = gatesOpen;
-    const was = model;
+    const key = JSON.stringify(s); if (!opt.quiet && cur && model && key === curKey) return;   // ничего не поменялось
+    const prev = cur, was = model, snap = REDUCE || !!opt.quiet || !prev; cur = s; curKey = key; st.gatesOpen = gatesOpen;
+    const cols = snap ? null : mo.colors(), bf = mo.before(s, snap);
+    st.riseFrom = bf.rise; st.plan = mo.plan;
     model = buildModel(s, st);
-    scene.add(model.group); applyOpaque(); setBounds(s); if (studio && !studioOn) { applyStudio(); studioOn = true; } if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
+    const ch = prev ? changed(prev, s) : [], cc = prev && colorChanged(prev, s);
+    mo.after(model, s, bf, ch, cc ? cols : null);
+    scene.add(model.group); if (was) { scene.remove(was.group); trash.push(was); }
+    applyOpaque(); setBounds(s); if (studio && !studioOn) { applyStudio(); studioOn = true; } if (onInfo && ((model.notes && model.notes.length) || shownNote)) { shownNote = !!(model.notes && model.notes.length); onInfo(shownNote ? model.notes.join(' ') : ''); }
     if (onCrane) { const a = model.crane && model.crane.userData.api; onCrane(!!a, !!(a && a.canLoad)); }
-    if (opt.quiet) { if (was) { scene.remove(was.group); dispose(was); } refreshEdit(); ask(); return; }
+    model.group.scale.y = intro;
+    if (opt.quiet) { refreshEdit(); ask(); return; }
     if (!prev) {   // первый показ: здание вырастает, камера подъезжает
       const f = fit(s), dir = new Vector3(0.95, 0.55, 1).normalize();
       camera.position.copy(dir.clone().multiplyScalar(f.dist * 1.5)); controls.target.copy(f.target);
       tweenCam(dir.clone().multiplyScalar(f.dist).add(f.target), f.target, 1400);
-      model.group.scale.set(1, 0.02, 1); run(1100, v => { model.group.scale.y = lerp(0.02, 1, v); ask(); }, () => { model.group.scale.y = 1; });
+      intro = 0.02; model.group.scale.y = intro; run(1100, v => { intro = lerp(0.02, 1, v); model.group.scale.y = intro; ask(); }, () => { intro = 1; model.group.scale.y = 1; });
     } else {
-      const g = model.group, sx = prev.L / s.L, sy = prev.H / s.H, sz = prev.W / s.W;
-      const dimCh = Math.abs(sx - 1) + Math.abs(sy - 1) + Math.abs(sz - 1) > 0.002;
-      const ch = changed(prev, s), cc = colorChanged(prev, s);
-      if (dimCh) { g.scale.set(sx, sy, sz); run(650, v => { g.scale.set(lerp(sx, 1, v), lerp(sy, 1, v), lerp(sz, 1, v)); ask(); }, () => g.scale.set(1, 1, 1)); }
+      const dm = Math.abs(prev.L - s.L) + Math.abs(prev.W - s.W) + Math.abs(prev.H - s.H);
       if (ch.includes('found') || ch.includes('floor')) { setCut(true, true); if (onInfo) onInfo('cut:on'); }
-      if (was) {
-        if (ch.length && !dimCh && !REDUCE) swap(was, model, ch, s);
-        else { scene.remove(was.group); dispose(was); }
-      }
-      if (ch.length || cc) pulse(ch.concat(cc ? ['walls', 'roof'] : []));
-      if (!inside() && dimCh && Math.abs(prev.L - s.L) + Math.abs(prev.W - s.W) + Math.abs(prev.H - s.H) > 0.5) {
-        const f = fit(s), dir = camera.position.clone().sub(controls.target).normalize();
-        tweenCam(dir.multiplyScalar(f.dist).add(f.target), f.target, 900);
+      const pc = ch.filter(k => k !== 'frames' && k !== 'extNew'); if (pc.length) pulse(pc);
+      if (!inside() && dm > 0.5) {   // камера отъезжает вместе с ростом здания; направление взгляда не трогаем
+        const f = fit(s); if (REDUCE) { const dir = camera.position.clone().sub(controls.target).normalize(); camera.position.copy(dir.multiplyScalar(f.dist).add(f.target)); controls.target.copy(f.target); controls.update(); }
+        else { if (anim) anim.stop(); follow = { dist: f.dist, target: f.target, v: follow ? follow.v : { d: 0, x: 0, y: 0, z: 0 } }; }
       }
     }
     refreshEdit();
     ask();
   }
+  mo.onDone(() => { if (cur) setBounds(cur); });
 
   // ---------- камера ----------
   function frameView(dirv, up0) {
@@ -421,7 +432,7 @@ export function create(box) {
   cv.addEventListener('webglcontextrestored', () => { const k = makeSky(renderer, sunDir); scene.background = k.background; scene.environment = k.env; ask(); });
   cv.addEventListener('blur', () => { keys.clear(); hold.x = hold.z = hold.l = 0; });
 
-  function snapshot() { try { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; } }
+  function snapshot() { try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; } }
   return { geometry() { if (!model) return null; const wins = []; ['S', 'N', 'E', 'W'].forEach(wi => (model.ops[wi] || []).forEach(o => { if (o.kind === 'win' && !o.it) wins.push({ id: 'w' + wi + wins.length, kind: 'win1', wall: wi, c: (o.a + o.b) / 2, w: o.b - o.a, h: o.y1 - o.y0, y0: o.y0 }); })); return { wins: wins, items: model.items, fx: model.fx, L: model.L, W: model.W, H: model.H }; }, toggleStudio, snapshot, setPanelDir, toggleDraft, set, outside, enter, view, toggleWalls, toggleGates, demoCrane, craneHold, craneGrab, step(dt) { tick(dt); ask(); }, toggleCut() { setCut(!cutOn, false); return cutOn; }, edit, resetLayout, setCompact, resize: size, controls, canvas: cv, scene, renderer,
     onCrane(f) { onCrane = f; }, onInfo(f) { onInfo = f; }, onEdit(f) { onEditState = f; }, state: () => ({ cs: st.cs, model, cutOn, editOn }) };
 }
