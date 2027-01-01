@@ -143,12 +143,37 @@ def page(p):
 {contact_script}{p.get('foot','')}{'' if p['path'] == 'kp/' else REVEAL}
   <script>
   (()=>{{
+    if(location.hostname!=='rsk-grup.ru'&&location.hostname!=='www.rsk-grup.ru')return;
+    let v='',ref='Без источника';
     try{{
-      const k='rsk-session',v=sessionStorage.getItem(k)||crypto.randomUUID();
-      sessionStorage.setItem(k,v);
-      window.rskVisitor=v;
-      fetch('https://186-246-10-47.sslip.io/api/site/track',{{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify({{type:'visit',visitor:v,path:location.pathname}})}}).catch(()=>{{}});
+      const k='rsk-browser-v2',now=Date.now();
+      let x;
+      try{{x=JSON.parse(localStorage.getItem(k))}}catch(e){{}}
+      if(!x||!x.id||!(x.expires>now)){{
+        const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+        x={{id,expires:now+30*86400000}};
+        localStorage.setItem(k,JSON.stringify(x));
+      }}
+      v=x.id;
     }}catch(e){{}}
+    window.rskVisitor=v;
+    try{{
+      const q=new URLSearchParams(location.search),tag=(q.get('utm_source')||q.get('src')||'').trim().toLowerCase();
+      const host=document.referrer?new URL(document.referrer).hostname:'';
+      const source=tag||host;
+      if(/(^|[._-])(instagram|ig|vk|vkontakte|facebook|inst|insta|ok|tiktok)([._-]|$)/.test(source))ref='Соцсети';
+      else if(/(^|[._-])(telegram|t[.]me|tg)([._-]|$)/.test(source))ref='Telegram';
+      else if(/(^|[._-])(wa|whatsapp)([._-]|$)/.test(source))ref='WhatsApp';
+      else if(tag)ref='Другие метки';
+      else if(/(^|[.])(yandex|ya|google|bing|duckduckgo)[.]/.test(host))ref='Поиск';
+      else if(host)ref=host===location.hostname?'Внутри сайта':'Другие сайты';
+    }}catch(e){{}}
+    const data={{type:'visit',kind:'browser-v2',visitor:v,ref,path:location.pathname}};
+    function count(){{
+      fetch('https://186-246-10-47.sslip.io/api/site/track',{{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify(data)}}).catch(()=>{{}});
+    }}
+    if(document.prerendering)document.addEventListener('prerenderingchange',count,{{once:true}});else count();
+    window.addEventListener('pageshow',e=>{{if(e.persisted)count()}});
   }})();
   </script>
 </body>
