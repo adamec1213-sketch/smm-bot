@@ -384,7 +384,15 @@
     <input type="text" id="c_site" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label class="check"><input type="checkbox" id="c_agree"><span>Согласен на обработку персональных данных для подготовки предложения. <a href="#" id="pol_link">Подробнее</a></span></label>
     <div class="policy hidden" id="policy">Имя, телефон и город нужны только для того, чтобы подготовить предложение и связаться с вами по нему. Данные не передаются третьим лицам. Отозвать согласие можно письмом на <span class="em"></span>.</div>
-    <button class="btn" id="go">Получить КП</button>
+    <div style="background:#f6f3ee;border-left:3px solid #a0742c;padding:16px;margin:16px 0;line-height:1.55;color:#211f24">
+ <b>Сначала покажем предварительный расчёт на сайте.</b>
+ <p style="font-size:14px;margin:8px 0">Окончательная стоимость строительства определяется после разработки и согласования проекта.</p>
+ <label for="copyChannel">Куда ещё отправить PDF и написать по заявке?</label>
+ <select id="copyChannel" style="width:100%;margin-top:8px;padding:12px;font-size:16px;background:white;color:#211f24;border:1px solid #b5aa98;border-radius:8px">
+ <option value="">Только показать на сайте</option><option>Telegram</option><option>WhatsApp</option></select>
+ <small>Для мессенджера укажите привязанный к нему номер.</small>
+ </div>
+ <button class="btn" id="go">Получить предварительное КП</button>
     <div class="load hidden" id="load"><i></i>Считаем по смете, это займёт несколько секунд…</div>
     <div class="err" id="err"></div>
     <div class="fail hidden" id="fail"></div>
@@ -393,10 +401,10 @@
 
 <!-- ===== РЕЗУЛЬТАТ ===== -->
 <div id="result" class="hidden">
-  <div class="ok noprint">Готово! Предварительное коммерческое предложение ниже. Инженер позвонит вам, чтобы уточнить детали.</div>
+  <div class="ok noprint" role="status" id="handoff">Предварительный расчёт готов.</div>
   <div class="actions noprint">
-    <button class="btn" id="pdf">Скачать PDF</button>
-    <a class="btn ghost" id="tg" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Написать в Telegram</a>
+    <button class="btn" id="copyPdf" hidden>Скачать смету PDF</button><button class="btn ghost" id="pdf">Печать полной версии</button>
+    <a class="btn ghost" id="tg" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Канал в Telegram</a>
   </div>
   <p class="hint noprint" style="margin:0 0 12px">Ниже — коммерческое предложение. Кнопка «Скачать PDF» сохранит его презентацией.</p>
   <div class="deck" id="doc"></div>

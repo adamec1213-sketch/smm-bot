@@ -141,6 +141,16 @@ def page(p):
 </div></footer>
 {fab}
 {contact_script}{p.get('foot','')}{'' if p['path'] == 'kp/' else REVEAL}
+  <script>
+  (()=>{{
+    try{{
+      const k='rsk-session',v=sessionStorage.getItem(k)||crypto.randomUUID();
+      sessionStorage.setItem(k,v);
+      window.rskVisitor=v;
+      fetch('https://186-246-10-47.sslip.io/api/site/track',{{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify({{type:'visit',visitor:v,path:location.pathname}})}}).catch(()=>{{}});
+    }}catch(e){{}}
+  }})();
+  </script>
 </body>
 </html>
 '''
@@ -177,7 +187,7 @@ CONTACT_SCROLL = '''<script>
 
 CSP_TEMPLATE = ("default-src 'self'; script-src 'self' https://mc.yandex.ru https://mc.yandex.com {hashes}; "
                 "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com; font-src 'self'; "
-                "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru wss://mc.yandex.com; "
+                "connect-src 'self' https://186-246-10-47.sslip.io https://script.google.com https://script.googleusercontent.com https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru wss://mc.yandex.com; "
                 "frame-src 'self' https://mc.yandex.ru https://mc.yandex.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
 
 METRIKA = '''<!-- Yandex.Metrika counter -->

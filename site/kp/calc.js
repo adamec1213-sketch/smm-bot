@@ -235,6 +235,34 @@ function fail(msg){
 }
 
 let busy = false;
+const quoteApi='https://186-246-10-47.sslip.io/api/webquote/';
+let lastRequest='',lastToken='',downloadToken='';
+function sendQuote(path,body,signal){
+ return fetch(quoteApi+path,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:path==='shown',body:JSON.stringify(body),signal});
+}
+async function confirmShown(token,channel,off){
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const r=await sendQuote('shown',{token},AbortSignal.timeout(6000));
+   if(r.ok&&(await r.json()).ok){
+    if(lastToken===token)$('handoff').textContent=off?'Заявка на индивидуальный расчёт принята.':channel?'Расчёт готов. Запрос на PDF в '+channel+' принят. Отправляем в рабочее время после проверки номера.':'Предварительный расчёт готов. Сохраните смету или распечатайте полную версию.';
+    return;
+   }
+  }catch(e){}
+  await new Promise(r=>setTimeout(r,1200*(attempt+1)));
+ }
+ if(lastToken===token)$('handoff').textContent='Не удалось подтвердить передачу менеджеру. Сохраните расчёт и свяжитесь с нами по телефону.';
+}
+$('copyPdf').addEventListener('click',async()=>{
+ const token=downloadToken;
+ if(!token)return;
+ try{
+  const res=await sendQuote('file',{token},AbortSignal.timeout(20000));
+  if(!res.ok||!res.headers.get('content-type')?.includes('application/pdf'))throw Error();
+  const a=document.createElement('a');a.href=URL.createObjectURL(await res.blob());a.download='RSK-'+token.slice(0,6)+'.pdf';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ }catch(e){$('handoff').textContent='Файл недоступен. Сохраните полную версию через печать.'}
+});
 $('go').addEventListener('click', async () => {
   if (busy) return;
   $('fail').classList.add('hidden');
@@ -260,10 +288,21 @@ $('go').addEventListener('click', async () => {
   }
   busy = true; $('go').disabled = true; $('load').classList.remove('hidden');
   try {
-    const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 60000);
-    const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({kind: tab, params: p2, name, phone: '+'+d, city: city2, src: src2, extra: (window.RSKExtra ? window.RSKExtra() : '') + (off ? '; РАЗМЕРЫ ВНЕ ТАБЛИЦЫ: ' + p.L + '×' + p.W + '×' + p.H + ' м, цена уточняется' : ''), hp: $('c_site').value}), signal: ctrl.signal});
-    clearTimeout(t);
-    const j = await res.json();
+    const channel=$('copyChannel').value;
+    const orig={kind:tab,params:p,name,phone:'+'+d,city,src,extra:window.RSKExtra?window.RSKExtra():'',hp:$('c_site').value,channel,agreed:true,visitor:window.rskVisitor||''};
+    const key=JSON.stringify(orig);
+    let ready=false;
+    try{const check=await fetch(quoteApi+'ready',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4500)});ready=check.ok&&(await check.json()).ok;}catch(e){}
+    let j,token='';
+    if(ready){
+      if(lastRequest!==key){lastToken=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');lastRequest=key;}
+      token=lastToken;
+      const res=await sendQuote('start',{...orig,token},AbortSignal.timeout(75000));
+      j=await res.json();
+    }else{
+      const res=await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({kind:orig.kind,params:p2,name,phone:orig.phone,city:city2,src:src2,extra:orig.extra+(off?'; РАЗМЕРЫ ВНЕ ТАБЛИЦЫ: '+p.L+'×'+p.W+'×'+p.H:''),hp:orig.hp}),signal:AbortSignal.timeout(60000)});
+      j=await res.json();
+    }
     if (!j.ok) throw new Error(j.error === 'busy' ? 'busy' : 'calc');
     $('doc').innerHTML = off
       ? '<div class="top"><div class="co"><div><b>'+esc(COMPANY.name)+'</b><div>'+esc(COMPANY.phone)+' · '+esc(COMPANY.email)+'</div></div></div></div><h3>Заявка принята</h3>'
@@ -272,6 +311,10 @@ $('go').addEventListener('click', async () => {
       : renderDeck(j.result, {name, city}, j.kp, j.days || 10, COMPANY);
     document.title = (off ? 'Заявка ' : 'КП ') + j.kp + ' — ' + COMPANY.name;
     $('form').classList.add('hidden'); $('result').classList.remove('hidden');
+    downloadToken=j.hasPdf?token:'';
+    $('copyPdf').hidden=!downloadToken;$('copyPdf').style.display=downloadToken?'':'none';
+    $('handoff').textContent=token?'Передаём заявку менеджеру…':(off?'Нужен индивидуальный расчёт.':'Предварительный расчёт готов.')+' Отправка в мессенджеры сейчас недоступна.';
+    if(token)requestAnimationFrame(()=>requestAnimationFrame(()=>confirmShown(token,channel,off)));
     window.scrollTo({top:0, behavior:'smooth'});
     try { if (window.ym) window.ym(116422206, 'reachGoal', 'lead'); } catch (e2) {}
   } catch (err) {
