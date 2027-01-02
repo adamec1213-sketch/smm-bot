@@ -25,8 +25,8 @@ function flangeView(X,Y,k,len,bp,rows,gauge,hole,prof,tfTop,tfBot,webOff,lab){va
  rows.forEach(function(v){[-1,1].forEach(function(e){s+=C(X+e*gauge*k/2,ry(v),hole*k/2,{w:0.35})+L(X+e*gauge*k/2-2,ry(v),X+e*gauge*k/2+2,ry(v),{w:0.12})+L(X+e*gauge*k/2,ry(v)-2,X+e*gauge*k/2,ry(v)+2,{w:0.12})})});
  s+=L(X,y0-3,X,y0+len*k+3,{w:0.18,d:AX});
  var xr=X+bp*k/2+8;for(var i=0;i<rows.length-1;i++){var a=ry(rows[i]),b=ry(rows[i+1]);s+=L(xr,a,xr,b,{w:0.18})+tk(xr,a)+tk(xr,b)+T(xr-0.9+((b-a)<4.2&&i%2?4.2:0),(a+b)/2,String(Math.round(rows[i+1]-rows[i])),{a:'middle',sz:2.4,rot:-90})}
- s+=L(xr,y0,xr,ry(rows[0]),{w:0.18})+tk(xr,y0)+tk(xr,ry(rows[0]))+T(xr-0.9,(y0+ry(rows[0]))/2,String(Math.round(rows[0])),{a:'middle',sz:2.4,rot:-90});
- var yl=ry(rows[rows.length-1]);s+=L(xr,yl,xr,y0+len*k,{w:0.18})+tk(xr,yl)+tk(xr,y0+len*k)+T(xr-0.9,(yl+y0+len*k)/2,String(Math.round(len-rows[rows.length-1])),{a:'middle',sz:2.4,rot:-90});
+ s+=L(xr,y0,xr,ry(rows[0]),{w:0.18})+tk(xr,y0)+tk(xr,ry(rows[0]))+T(xr-0.9+(rows[0]*k<4.2?4.2:0),(y0+ry(rows[0]))/2,String(Math.round(rows[0])),{a:'middle',sz:2.4,rot:-90});
+ var yl=ry(rows[rows.length-1]);s+=L(xr,yl,xr,y0+len*k,{w:0.18})+tk(xr,yl)+tk(xr,y0+len*k)+T(xr-0.9+((len-rows[rows.length-1])*k<4.2?4.2:0),(yl+y0+len*k)/2,String(Math.round(len-rows[rows.length-1])),{a:'middle',sz:2.4,rot:-90});
  var xl=X-bp*k/2-8;s+=L(xl,y0,xl,y0+len*k,{w:0.18})+tk(xl,y0)+tk(xl,y0+len*k)+T(xl-0.9,Y,String(Math.round(len)),{a:'middle',sz:2.4,rot:-90});
  var yb=y0+len*k+8;s+=L(X-bp*k/2,yb,X+bp*k/2,yb,{w:0.18})+tk(X-bp*k/2,yb)+tk(X+bp*k/2,yb)+T(X,yb-0.8,String(bp),{a:'middle',sz:2.5});
  yb+=7;s+=L(X-gauge*k/2,yb,X+gauge*k/2,yb,{w:0.18})+tk(X-gauge*k/2,yb)+tk(X+gauge*k/2,yb)+T(X,yb-0.8,String(gauge),{a:'middle',sz:2.5});
@@ -54,21 +54,23 @@ function eave(ctx){var col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.c
  var brkC=function(y){var a=P([cx0,y]),b=P([cx1,y]);return '<rect x="'+f(a[0]-1)+'" y="'+f(a[1]-1.2)+'" width="'+f(b[0]-a[0]+2)+'" height="2.4" fill="#fff" stroke="none"/>'+brk(a[0]-2,a[1]-1.4,b[0]-a[0]+4)+brk(a[0]-2,a[1]+1.4,b[0]-a[0]+4)};
  s+=brkC(-Lc+0);
  /* ригель */
+ var m0=[Math.abs(Math.cos(Math.atan2(Ilo[1]-Oup[1],Ilo[0]-Oup[0])+Math.PI/2)),0];m0=(function(){var dx=Ilo[0]-Oup[0],dy=Ilo[1]-Oup[1],l=Math.hypot(dx,dy),q=[dy/l,-dx/l];return q[0]<0?[-q[0],-q[1]]:q})();
  var topP=function(t){return [Oup[0]+u[0]*t,Oup[1]+u[1]*t]},botP=function(t){return [Ilo[0]+u[0]*t,Ilo[1]+u[1]*t]};
- s+=PG([Oup,topP(Lr),botP(Lr),Ilo].map(P));
- var a1=P(topP(Lr)),a2=P(botP(Lr));s+='<line x1="'+f(a1[0])+'" y1="'+f(a1[1])+'" x2="'+f(a2[0])+'" y2="'+f(a2[1])+'" stroke="#000" stroke-width="0.3" stroke-dasharray="4 0.8 0.8 0.8"/>';
+ var sh=ctx.tpE+2,t0=sh*(m0[0]*u[0]+m0[1]*u[1]),Tend=(Ilo[0]*u[0]+Ilo[1]*u[1])+t0+900+330,tEndTop=[u[0]*Tend+n[0]*hr/2,u[1]*Tend+n[1]*hr/2],tEndBot=[u[0]*Tend-n[0]*hr/2,u[1]*Tend-n[1]*hr/2];
+ s+=PG([Oup,tEndTop,tEndBot,Ilo].map(P));
+ var a1=P(tEndTop),a2=P(tEndBot);s+='<line x1="'+f(a1[0])+'" y1="'+f(a1[1])+'" x2="'+f(a2[0])+'" y2="'+f(a2[1])+'" stroke="#000" stroke-width="0.3" stroke-dasharray="4 0.8 0.8 0.8"/>';
  /* торцевые пластины (две) по линии Oup–Ilo */
  var d=[Ilo[0]-Oup[0],Ilo[1]-Oup[1]],dl=Math.hypot(d[0],d[1]),dd=[d[0]/dl,d[1]/dl],m=[dd[1],-dd[0]];if(m[0]<0)m=[-m[0],-m[1]];
  var ext=130,A=[Oup[0]-dd[0]*ext,Oup[1]-dd[1]*ext],B=[Ilo[0]+dd[0]*ext,Ilo[1]+dd[1]*ext],tp=ctx.tpE;
  var plL=[A,B,[B[0]-m[0]*tp,B[1]-m[1]*tp],[A[0]-m[0]*tp,A[1]-m[1]*tp]],plR=[A,B,[B[0]+m[0]*tp,B[1]+m[1]*tp],[A[0]+m[0]*tp,A[1]+m[1]*tp]];
  s+=PG(plL.map(P),{w:0.7})+PG(plR.map(P),{w:0.7});
  /* вута: нижняя полка, треугольный отсек под ригелем */
- var Hh=botP(900),Hh2=[Hh[0]-n[0]*130*0,Hh[1]];
- var sh=tp+2,hv=[Ilo,Hh,B].map(function(p){return [p[0]+m[0]*sh,p[1]+m[1]*sh]});s+=PG(hv.map(P),{w:0.6});
+ 
+ var S0=[Ilo[0]+m[0]*sh,Ilo[1]+m[1]*sh],tS=(S0[0]-Ilo[0])*u[0]+(S0[1]-Ilo[1])*u[1],Sv=botP(tS),Ev=botP(tS+900),Bv=[B[0]+m[0]*sh,B[1]+m[1]*sh],hv=[Sv,Ev,Bv];s+=PG(hv.map(P),{w:0.6});
  /* рёбра колонны на уровне полок ригеля (по грани полок) */
  var tfc=col.tf,tfr=raf.tf,cutY=function(x){return Oup[1]+(x-cx0)*(Ilo[1]-Oup[1])/(cx1-cx0)};
  var rib=[Ilo[1]-60,cutY(cx0+tfc+0.5*(hc-2*tfc))-22];
- rib.forEach(function(yy,ri){var xe=Math.min(cx1-tfc,cx0+(yy+5-Oup[1])*(cx1-cx0)/(Ilo[1]-Oup[1])-25),a=P([cx0+tfc,yy+5]);s+=R(a[0],a[1],(xe-cx0-tfc)*k,10*k,{w:0.5,fill:'#fff'});if(ri==1){var pq=P([cx0+tfc,yy]);s+=lead(pq[0],pq[1],pq[0]-5,pq[1]+13,'Ребро t10','поз. 5',-1)}});
+ rib.forEach(function(yy,ri){var xe=Math.min(cx1-tfc,cx0+(yy+5-Oup[1])*(cx1-cx0)/(Ilo[1]-Oup[1])-85),a=P([cx0+tfc,yy+5]);s+=R(a[0],a[1],(xe-cx0-tfc)*k,10*k,{w:0.5,fill:'#fff'});if(ri==1){var pq=P([cx0+tfc,yy]);s+=lead(pq[0],pq[1],pq[0]-5,pq[1]+13,'Ребро t10','поз. 5',-1)}});
  /* болты: ряды вдоль стыка */
  ctx.lenE=Math.round(dl+2*ext);var L0=ctx.lenE,bd=ctx.bdE,hole=bd+2,Sx=function(v){return [A[0]+dd[0]*v,A[1]+dd[1]*v]};
  var rows=rowsFor(L0,tfr,ext,hr,bd);ctx.nRowsE=rows.length;
@@ -83,20 +85,19 @@ function eave(ctx){var col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.c
  /* номер узла и линии разрезов */
  s+=nodeNo(210,17,1)+T(215,18,'— узел карниза (поз. 1–6)',{sz:2.6});
  var ycut=-Lc*0.66,c1a=P([cx0-70,ycut]),c1b=P([cx1+260,ycut]);s+=cutMark(c1a,c1b,'1',[0,-1]);
- var tt=Lr*0.92,ca=P([topP(tt)[0]+n[0]*(hr/2+70)*0.0,0]);var q0=[topP(tt)[0]+n[0]*70,topP(tt)[1]+n[1]*70],q1=[botP(tt)[0]-n[0]*70,botP(tt)[1]-n[1]*70];s+=cutMark(P(q0),P(q1),'2',[u[0],-u[1]]);
+ var tcut=Tend-165,Cc=[u[0]*tcut,u[1]*tcut],q0=[Cc[0]+n[0]*(hr/2+70),Cc[1]+n[1]*(hr/2+70)],q1=[Cc[0]-n[0]*(hr/2+70),Cc[1]-n[1]*(hr/2+70)];s+=cutMark(P(q0),P(q1),'2',[u[0],-u[1]]);
  var aS=Sx(ext*0.5),aP=P([aS[0]-m[0]*330,aS[1]-m[1]*330]),aQ=P([aS[0]-m[0]*90,aS[1]-m[1]*90]);s+=L(aP[0],aP[1],aQ[0],aQ[1],{w:0.5})+'<polygon points="'+f(aQ[0])+','+f(aQ[1])+' '+f(aQ[0]-2.4*m[0]+0.8*m[1])+','+f(aQ[1]+2.4*m[1]+0.8*m[0])+' '+f(aQ[0]-2.4*m[0]-0.8*m[1])+','+f(aQ[1]+2.4*m[1]-0.8*m[0])+'" fill="#000"/>'+T(aP[0]-4,aP[1]-1,'А',{sz:3.4});
  /* выноски */
  var pc=P([cx0+tfc/2,-Lc*0.9]);s+=lead(pc[0],pc[1],pc[0]-7,pc[1]+14,'Колонна '+col.name,'ГОСТ 35087',-1);
  var pr=P(topP(Lr*0.85));s+=lead(pr[0],pr[1],pr[0]-4,pr[1]-16,'Ригель '+raf.name,'ГОСТ 35087',1);
  var pa=P(Sx(rows[1]));var pa2=P([A[0]-m[0]*tp/2,A[1]-m[1]*tp/2]);s+=lead(pa2[0],pa2[1],pa2[0]-4,pa2[1]-14,'2 пластины t'+tp+', С345','поз. 3',1);
  var sb=Sx(rows[rows.length-2]),pb=P([sb[0]+m[0]*(tp+8),sb[1]+m[1]*(tp+8)]);s+=lead(pb[0],pb[1],pb[0]+8,pb[1]+38,'Болты М'+bd+' кл. 10.9 ('+(rows.length*2)+' шт.)','ГОСТ Р 52644, поз. 4',1);
- var ph=P([(Ilo[0]+Hh[0]+B[0])/3+m[0]*sh,(Ilo[1]+Hh[1]+B[1])/3+m[1]*sh]);s+=lead(ph[0],ph[1],ph[0]+14,ph[1]+46,'Вута t8, С255','поз. 6, катеты 900×130',1);
+ var ph=P([(Sv[0]+Ev[0]+Bv[0])/3,(Sv[1]+Ev[1]+Bv[1])/3]);s+=lead(ph[0],ph[1],ph[0]+14,ph[1]+46,'Вута t8, С255','поз. 6, катеты 900×130',1);
 
  /* размеры */
  var yb=P([0,-Lc])[1]+9;s+=L(P([cx0,-Lc])[0],yb,P([cx1,-Lc])[0],yb,{w:0.18})+tk(P([cx0,-Lc])[0],yb)+tk(P([cx1,-Lc])[0],yb)+T(P([0,-Lc])[0],yb-1,String(hc),{a:'middle',sz:2.5});
- var pv=P(Hh);s+=dimAl(P(Ilo),pv,9,'900',[ -Math.sin(al)*0-0.0, 1 ]);
- var pvv=P(Hh),pv2=P(B);
- var pu=P([cx1+Lr*0.45*c,(cx1+Lr*0.45*c)*Math.tan(al)-hr/2-80]);s+=T(pu[0],pu[1]+6,'уклон '+ctx.slope+'°',{sz:2.5});
+ s+=dimAl(P(Sv),P(Ev),9,'900',[0,1]);
+  var pu=P([cx1+Lr*0.45*c,(cx1+Lr*0.45*c)*Math.tan(al)-hr/2-80]);s+=T(pu[0],pu[1]+6,'уклон '+ctx.slope+'°',{sz:2.5});
  /* вид А: пластина по линии стыка */
  ctx.fvE=[L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext];
  var kv=Math.min(k,0.05);s+=flangeView(345,122,kv,L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext);
