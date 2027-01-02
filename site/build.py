@@ -168,6 +168,13 @@ def page(p):
       else if(/(^|[.])(yandex|ya|google|bing|duckduckgo)[.]/.test(host))ref='Поиск';
       else if(host)ref=host===location.hostname?'Внутри сайта':'Другие сайты';
     }}catch(e){{}}
+    try{{
+      const k='rsk-origin-v1',now=Date.now()
+      const prev=JSON.parse(sessionStorage.getItem(k)||'null')
+      if(prev&&now-prev.t<1800000&&['Внутри сайта','Без источника'].includes(ref))ref=prev.ref
+      sessionStorage.setItem(k,JSON.stringify({{ref,t:now}}))
+    }}catch(e){{}}
+    window.rskOrigin=ref
     const data={{type:'visit',kind:'browser-v2',visitor:v,ref,path:location.pathname}};
     function count(){{
       fetch('https://186-246-10-47.sslip.io/api/site/track',{{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify(data)}}).catch(()=>{{}});
@@ -175,6 +182,9 @@ def page(p):
     if(document.prerendering)document.addEventListener('prerenderingchange',count,{{once:true}});else count();
     window.addEventListener('pageshow',e=>{{if(e.persisted)count()}});
   }})();
+  </script>
+  <script>
+{open(os.path.join(ROOT,'journey.js'),encoding='utf-8').read()}
   </script>
 </body>
 </html>

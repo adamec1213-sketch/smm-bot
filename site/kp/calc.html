@@ -11,9 +11,14 @@
     <button type="button" class="pl bord" id="plgo">Рассчитать стоимость</button>
     <input type="file" id="v3file" accept=".json,application/json" hidden>
   </div>
-  <h1>Расчёт стоимости <b>за 2 минуты</b></h1>
+  <h1>Предварительный расчёт <b>стоимости</b></h1>
   <p class="lead">Укажите параметры и контакты: коммерческое предложение откроется сразу.</p>
 
+  <div class="rsk-guide" id="rskJourney">
+    <div><strong id="rskSummary">Параметры объекта</strong><span>Смета с разбивкой по работам и материалам</span></div>
+    <nav aria-label="Перейти к разделу расчёта"><button type="button" data-jump>1. Город</button><button type="button" data-jump>2. Параметры</button><button type="button" data-jump>3. Контакты</button></nav>
+    <p>Проверьте комплектацию перед отправкой. Сначала покажем смету здесь. При желании пришлём PDF в Telegram или WhatsApp.</p>
+  </div>
   <div class="tabs" role="tablist">
     <button class="tab on" data-t="angar">Ангар под ключ<small>склад, цех, автосервис</small></button>
     <button class="tab" data-t="panel">Сэндвич-панели<small>закупка и поставка</small></button>

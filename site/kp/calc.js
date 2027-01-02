@@ -230,6 +230,7 @@ function renderDoc(r, c, no, days){
    + '<div class="foot">Расчёт предварительный: сделан автоматически по введённым параметрам. Окончательная цена — в договоре после уточнения ТЗ и участка. Вопросы: '+esc(COMPANY.phone)+', Telegram '+esc(COMPANY.telegram.replace('https://',''))+'.</div>';
 }
 function fail(msg){
+  window.rskTrackStep?.('error');
   $('fail').innerHTML = esc(msg) + ' Позвоните нам: <a href="'+COMPANY.phoneHref+'">'+esc(COMPANY.phone)+'</a> или напишите в <a href="'+COMPANY.telegram+'" target="_blank" rel="noopener">Telegram</a>.';
   $('fail').classList.remove('hidden');
 }
@@ -251,6 +252,7 @@ async function confirmShown(token,channel,off){
   }catch(e){}
   await new Promise(r=>setTimeout(r,1200*(attempt+1)));
  }
+ if(lastToken===token)window.rskTrackStep?.('handoff_error');
  if(lastToken===token)$('handoff').textContent='Не удалось подтвердить передачу менеджеру. Сохраните расчёт и свяжитесь с нами по телефону.';
 }
 $('copyPdf').addEventListener('click',async()=>{
@@ -260,7 +262,7 @@ $('copyPdf').addEventListener('click',async()=>{
   const res=await sendQuote('file',{token},AbortSignal.timeout(20000));
   if(!res.ok||!res.headers.get('content-type')?.includes('application/pdf'))throw Error();
   const a=document.createElement('a');a.href=URL.createObjectURL(await res.blob());a.download='RSK-'+token.slice(0,6)+'.pdf';
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  a.click();window.rskTrackStep?.('download');setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  }catch(e){$('handoff').textContent='Файл недоступен. Сохраните полную версию через печать.'}
 });
 $('go').addEventListener('click', async () => {
@@ -274,7 +276,8 @@ $('go').addEventListener('click', async () => {
   if (!e && name.length < 2) e = 'Укажите имя.';
   if (!e && d.length !== 11) e = 'Проверьте номер телефона: нужно 10 цифр после +7.';
   if (!e && !$('c_agree').checked) e = 'Нужно согласие на обработку данных.';
-  $('err').textContent = e; if (e) return;
+  $('err').textContent = e; if (e){window.rskTrackStep?.('invalid');return;}
+  window.rskTrackStep?.('valid');
   if (!SCRIPT_URL) { fail('Калькулятор ещё не подключён к смете.'); return; }
 
   // Размеры вне таблицы цен (ширина 12–36 м, высота 4–14 м): скрипт Таблицы их не принимает, поэтому
@@ -289,7 +292,7 @@ $('go').addEventListener('click', async () => {
   busy = true; $('go').disabled = true; $('load').classList.remove('hidden');
   try {
     const channel=$('copyChannel').value;
-    const orig={kind:tab,params:p,name,phone:'+'+d,city,src,extra:window.RSKExtra?window.RSKExtra():'',hp:$('c_site').value,channel,agreed:true,visitor:window.rskVisitor||''};
+    const orig={kind:tab,params:p,name,phone:'+'+d,city,src,extra:window.RSKExtra?window.RSKExtra():'',hp:$('c_site').value,channel,agreed:true,visitor:window.rskVisitor||'',flow:window.rskFlow||'',originGroup:window.rskOrigin||''};
     const key=JSON.stringify(orig);
     let ready=false;
     try{const check=await fetch(quoteApi+'ready',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4500)});ready=check.ok&&(await check.json()).ok;}catch(e){}
@@ -314,6 +317,8 @@ $('go').addEventListener('click', async () => {
     downloadToken=j.hasPdf?token:'';
     $('copyPdf').hidden=!downloadToken;$('copyPdf').style.display=downloadToken?'':'none';
     $('handoff').textContent=token?'Передаём заявку менеджеру…':(off?'Нужен индивидуальный расчёт.':'Предварительный расчёт готов.')+' Отправка в мессенджеры сейчас недоступна.';
+    window.rskTrackStep?.(off?'individual':'result');
+    if(!token)window.rskTrackStep?.('fallback');
     if(token)requestAnimationFrame(()=>requestAnimationFrame(()=>confirmShown(token,channel,off)));
     window.scrollTo({top:0, behavior:'smooth'});
     try { if (window.ym) window.ym(116422206, 'reachGoal', 'lead'); } catch (e2) {}
