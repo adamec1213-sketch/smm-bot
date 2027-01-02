@@ -6,7 +6,7 @@ function zz(x1,x2,y){return PL([[x1-2,y],[x1+(x2-x1)*0.35,y],[x1+(x2-x1)*0.45,y-
 function lev(v){return (v<0?'−':'+')+'0,'+String(Math.abs(Math.round(v))).padStart(3,'0')}
 function isecU(cx,cy,h,b,tw,tf,k){var p=[[-b/2,-h/2],[b/2,-h/2],[b/2,-h/2+tf],[tw/2,-h/2+tf],[tw/2,h/2-tf],[b/2,h/2-tf],[b/2,h/2],[-b/2,h/2],[-b/2,h/2-tf],[-tw/2,h/2-tf],[-tw/2,-h/2+tf],[-b/2,-h/2+tf]];return poly(p.map(function(q){return [cx+q[0]*k,cy+q[1]*k]}),'#fff',0.5)}
 function bases2(c){var s='',col=c.col,P=c.p1,a1=c.a1,k=0.1,B=col.b,tw=col.tw,tf=col.tf,t=P.t,grout=30,X=125,Yp=112;
- s+=T(26,15,'База колонны в связевом блоке. Вид Б, обетонка',{sz:5})+T(26,20,'Вид Б — вдоль стены, на полку колонны. Масштаб 1:10. Колонна '+col.name+', плита '+P.x+'×'+P.y+'×'+t,{sz:2.8});
+ s+=T(26,15,'База колонны в связевом блоке. Вид Б, обетонка',{sz:5})+T(26,20,'Вид Б — на полку колонны (перпендикулярно стене). Масштаб 1:10. Колонна '+col.name+', плита '+P.x+'×'+P.y+'×'+t,{sz:2.8});
  var fa=(c.fndA||1200)*k,fy=Yp+(t+grout)*k,fh=620*k,px=P.x*k,enc=(B+200)*k;
  /* фундамент */
  s+=R(X-fa/2,fy,fa,fh,{w:0.5})+hatch(X-fa/2,fy,fa,fh,5)+zz(X-fa/2,X+fa/2,fy+fh);
