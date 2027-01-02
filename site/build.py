@@ -265,6 +265,11 @@ def main():
             f.write(page_html)
         if not p.get('noindex'):
             urls.append(BASE + p['path'])
+    for slug in ('instagram-privacy', 'instagram-data-deletion'):
+        src = os.path.join(ROOT, slug, 'index.html')
+        dst = os.path.join(OUT, slug, 'index.html')
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
     with open(os.path.join(OUT, 'sitemap.xml'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                 + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
