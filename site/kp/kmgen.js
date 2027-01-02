@@ -141,7 +141,7 @@ function flangeView(X,Y,k,len,bp,rows,gauge,hole,prof,tfTop,tfBot,webOff,lab){va
  yb+=7;s+=L(X-gauge*k/2,yb,X+gauge*k/2,yb,{w:0.18})+tk(X-gauge*k/2,yb)+tk(X+gauge*k/2,yb)+T(X,yb-0.8,String(gauge),{a:'middle',sz:2.5});
  s+=lead(X+gauge*k/2,ry(rows[0]),X+bp*k/2+20,y0-12,'Отв. ⌀'+hole,'',1);
  return s}
-function rowsFor(len,tfr,ext,hr,bd){var e0=Math.ceil(2.2*(bd||24)/5)*5,r=[e0,ext+tfr+65],a=ext+tfr+65,b=len-ext-tfr-65;var n=Math.max(1,Math.ceil((b-a)/150));r=[e0,Math.round(a)];for(var i=1;i<n;i++)r.push(Math.round(a+(b-a)*i/n));r.push(Math.round(b),Math.round(len)-e0);return r}
+function rowsFor(len,tfr,ext,hr,bd){var e0=Math.ceil(2.2*(bd||24)/5)*5,r=[e0,ext+tfr+110],a=ext+tfr+110,b=len-ext-tfr-65;var n=Math.max(1,Math.ceil((b-a)/150));r=[e0,Math.round(a)];for(var i=1;i<n;i++)r.push(Math.round(a+(b-a)*i/n));r.push(Math.round(b),Math.round(len)-e0);return r}
 /* ============ карниз ============ */
 function pickK(w){var a=[0.2,0.1,0.0667,0.05,0.04,0.02];for(var i=0;i<a.length;i++)if(a[i]<=w+1e-9)return a[i];return 0.02}
 function isec(cx,cy,h,b,tw,tf,k,up){/* двутавр в сечении; up — стенка вертикальна (ригель), иначе стенка горизонтальна (колонна) */
@@ -201,7 +201,7 @@ function eave(ctx){var col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.c
  var pr=P(topP(Lr*0.85));s+=lead(pr[0],pr[1],pr[0]-4,pr[1]-16,'Ригель '+raf.name,'ГОСТ 35087',1);
  var pa=P(Sx(rows[1]));var pa2=P([A[0]-m[0]*tp/2,A[1]-m[1]*tp/2]);s+=lead(pa2[0],pa2[1],pa2[0]-4,pa2[1]-14,'2 пластины t'+tp+', С345','поз. 3',1);
  var sb=Sx(rows[rows.length-2]),pb=P([sb[0]+m[0]*(tp+8),sb[1]+m[1]*(tp+8)]);s+=lead(pb[0],pb[1],pb[0]+8,pb[1]+38,'Болты М'+bd+' кл. 10.9 ('+(rows.length*2)+' шт.)','ГОСТ Р 52644, поз. 4',1);
- var Hh5=Math.round(Math.hypot(Sv[0]-Bv[0],Sv[1]-Bv[1])/5)*5;var ph=P([(Sv[0]+Ev[0]+Bv[0])/3,(Sv[1]+Ev[1]+Bv[1])/3]);s+=lead(ph[0],ph[1],ph[0]+14,ph[1]+30,'Вута t8, С255','поз. 6: катеты 900 (по полке) и 100 (по пластине)',1);
+ var Hh5=Math.round(Math.hypot(Sv[0]-Bv[0],Sv[1]-Bv[1])/5)*5;var ph=P([(Sv[0]+Ev[0]+Bv[0])/3,(Sv[1]+Ev[1]+Bv[1])/3]);s+=lead(ph[0],ph[1],ph[0]+14,ph[1]+30,'Вута t8, С255','поз. 6: стороны 900 (по полке) и 100 (по пластине)',1);
 
  /* размеры */
  var yb=P([0,-Lc])[1]+9;s+=L(P([cx0,-Lc])[0],yb,P([cx1,-Lc])[0],yb,{w:0.18})+tk(P([cx0,-Lc])[0],yb)+tk(P([cx1,-Lc])[0],yb)+T(P([0,-Lc])[0],yb-1,String(hc),{a:'middle',sz:2.5});
@@ -215,7 +215,7 @@ function eave(ctx){var col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.c
  s+=T(232,172,'Сечение 1–1',{sz:3.2})+isec(232+hc*ks/2,172+8+col.b*ks/2,hc,col.b,col.tw,col.tf,ks,false)+T(232,172+10+col.b*ks+4,col.name+': h='+hc+', b='+col.b+', tw='+col.tw+', tf='+col.tf,{sz:2.2});
  s+=T(290,172,'Сечение 2–2',{sz:3.2})+isec(290+raf.b*ks/2+16,172+8+hr*ks/2,hr,raf.b,raf.tw,raf.tf,ks,true)+T(290,172+10+hr*ks+4,raf.name+': h='+hr+', b='+raf.b+', tw='+raf.tw+', tf='+raf.tf,{sz:2.2});
  var tb=[['Поз.','Наименование','Кол.'],['1','Колонна '+col.name+' ГОСТ 35087-2024','1'],['2','Ригель '+raf.name+' ГОСТ 35087-2024','1'],['3','Пластина торцевая t'+tp+', сталь С345','2'],['4','Болт М'+bd+' кл. 10.9 ГОСТ Р 52644-2006, гайка ГОСТ Р 52643-2006, шайбы ГОСТ Р 52646-2006',String(rows.length*2)],['5','Ребро жёсткости колонны t10, сталь С255','4'],['6','Вута, t8, сталь С255','1']];
- s+=table(26,178,tb,175)+notes(['Сварка ручная дуговая по ГОСТ 5264-80, электроды Э50А; катеты — по расчёту.','Высокопрочные болты затягивать на усилие по проекту; контактные поверхности очистить.','Узел типовой: размеры пластин, число болтов и швы уточняет конструктор.','Швы приварки пластин: стенка — ГОСТ 5264-80-Т3-Δ6, полки — полный провар.','Верхнее ребро поз. 5 срезается по плоскости стыка (подрезка по месту); в спецификации — полная длина.'],26,226);
+ s+=table(26,178,tb,175)+notes(['Сварка ручная дуговая по ГОСТ 5264-80, электроды Э50А; катеты — по расчёту.','Высокопрочные болты затягивать на усилие по проекту; контактные поверхности очистить.','Узел типовой: размеры пластин, число болтов и швы уточняет конструктор.','Вута поз. 6 показана условно, в расчёте не учтена; необходимость, высоту и нижний пояс назначает конструктор.','Швы приварки пластин: стенка — ГОСТ 5264-80-Т3-Δ6, полки — полный провар.','Верхнее ребро поз. 5 срезается по плоскости стыка (подрезка по месту); в спецификации — полная длина.'],26,226);
  return s}
 function ridge(ctx){var raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.cos(al),sn=Math.sin(al),hr=raf.h,tfr=raf.tf,Lr0=Math.round((hr*1.3+150)/50)*50,k=pickK(Math.min(235/(2*Lr0*c+200),120/(hr/c+2*Lr0*sn+300))),X0=150,Y0=102,P=function(p){return [X0+p[0]*k,Y0-p[1]*k]},s='';
  s+='<text x="26" y="15" font-size="5">Узел конька (ригель — ригель)</text>'+T(26,20,'Фланцевое соединение на высокопрочных болтах. Масштаб 1:'+Math.round(1/k),{sz:2.8});
