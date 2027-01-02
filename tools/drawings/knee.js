@@ -24,15 +24,15 @@ function flangeView(X,Y,k,len,bp,rows,gauge,hole,prof,tfTop,tfBot,webOff,lab){va
  s+=R(X-prof.b*k/2,ry(webOff),prof.b*k,tfTop*k,{w:0.3,d:'1.6 1'});
  rows.forEach(function(v){[-1,1].forEach(function(e){s+=C(X+e*gauge*k/2,ry(v),hole*k/2,{w:0.35})+L(X+e*gauge*k/2-2,ry(v),X+e*gauge*k/2+2,ry(v),{w:0.12})+L(X+e*gauge*k/2,ry(v)-2,X+e*gauge*k/2,ry(v)+2,{w:0.12})})});
  s+=L(X,y0-3,X,y0+len*k+3,{w:0.18,d:AX});
- var xr=X+bp*k/2+8;for(var i=0;i<rows.length-1;i++){var a=ry(rows[i]),b=ry(rows[i+1]);s+=L(xr,a,xr,b,{w:0.18})+tk(xr,a)+tk(xr,b)+T(xr-0.9,(a+b)/2,String(Math.round(rows[i+1]-rows[i])),{a:'middle',sz:2.4,rot:-90})}
+ var xr=X+bp*k/2+8;for(var i=0;i<rows.length-1;i++){var a=ry(rows[i]),b=ry(rows[i+1]);s+=L(xr,a,xr,b,{w:0.18})+tk(xr,a)+tk(xr,b)+T(xr-0.9+((b-a)<4.2&&i%2?4.2:0),(a+b)/2,String(Math.round(rows[i+1]-rows[i])),{a:'middle',sz:2.4,rot:-90})}
  s+=L(xr,y0,xr,ry(rows[0]),{w:0.18})+tk(xr,y0)+tk(xr,ry(rows[0]))+T(xr-0.9,(y0+ry(rows[0]))/2,String(Math.round(rows[0])),{a:'middle',sz:2.4,rot:-90});
  var yl=ry(rows[rows.length-1]);s+=L(xr,yl,xr,y0+len*k,{w:0.18})+tk(xr,yl)+tk(xr,y0+len*k)+T(xr-0.9,(yl+y0+len*k)/2,String(Math.round(len-rows[rows.length-1])),{a:'middle',sz:2.4,rot:-90});
  var xl=X-bp*k/2-8;s+=L(xl,y0,xl,y0+len*k,{w:0.18})+tk(xl,y0)+tk(xl,y0+len*k)+T(xl-0.9,Y,String(Math.round(len)),{a:'middle',sz:2.4,rot:-90});
  var yb=y0+len*k+8;s+=L(X-bp*k/2,yb,X+bp*k/2,yb,{w:0.18})+tk(X-bp*k/2,yb)+tk(X+bp*k/2,yb)+T(X,yb-0.8,String(bp),{a:'middle',sz:2.5});
  yb+=7;s+=L(X-gauge*k/2,yb,X+gauge*k/2,yb,{w:0.18})+tk(X-gauge*k/2,yb)+tk(X+gauge*k/2,yb)+T(X,yb-0.8,String(gauge),{a:'middle',sz:2.5});
- s+=lead(X+gauge*k/2,ry(rows[0]),X+bp*k/2+20,y0-4,'Отв. ⌀'+hole,'',1);
+ s+=lead(X+gauge*k/2,ry(rows[0]),X+bp*k/2+20,y0-12,'Отв. ⌀'+hole,'',1);
  return s}
-function rowsFor(len,tfr,ext,hr,bd){var e0=Math.ceil(2.2*(bd||24)/5)*5,r=[e0,ext+tfr+50],a=ext+tfr+50,b=len-ext-tfr-50;var n=Math.max(1,Math.ceil((b-a)/150));for(var i=1;i<n;i++)r.push(Math.round(a+(b-a)*i/n));r.push(b,len-e0);return r}
+function rowsFor(len,tfr,ext,hr,bd){var e0=Math.ceil(2.2*(bd||24)/5)*5,r=[e0,ext+tfr+50],a=ext+tfr+50,b=len-ext-tfr-50;var n=Math.max(1,Math.ceil((b-a)/150));r=[e0,Math.round(a)];for(var i=1;i<n;i++)r.push(Math.round(a+(b-a)*i/n));r.push(Math.round(b),Math.round(len)-e0);return r}
 /* ============ карниз ============ */
 function pickK(w){var a=[0.2,0.1,0.0667,0.05,0.04,0.02];for(var i=0;i<a.length;i++)if(a[i]<=w+1e-9)return a[i];return 0.02}
 function isec(cx,cy,h,b,tw,tf,k,up){/* двутавр в сечении; up — стенка вертикальна (ригель), иначе стенка горизонтальна (колонна) */
@@ -64,13 +64,13 @@ function eave(ctx){var col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.c
  s+=PG(plL.map(P),{w:0.7})+PG(plR.map(P),{w:0.7});
  /* вута: нижняя полка, треугольный отсек под ригелем */
  var Hh=botP(900),Hh2=[Hh[0]-n[0]*130*0,Hh[1]];
- var hv=[Ilo,Hh,B];s+=PG(hv.map(P),{w:0.6});
+ var sh=tp+2,hv=[Ilo,Hh,B].map(function(p){return [p[0]+m[0]*sh,p[1]+m[1]*sh]});s+=PG(hv.map(P),{w:0.6});
  /* рёбра колонны на уровне полок ригеля (по грани полок) */
  var tfc=col.tf,tfr=raf.tf,cutY=function(x){return Oup[1]+(x-cx0)*(Ilo[1]-Oup[1])/(cx1-cx0)};
- var rib=[Ilo[1]-22,cutY(cx0+tfc+0.5*(hc-2*tfc))-22];
- rib.forEach(function(yy){var a=P([cx0+tfc,yy+5]);s+=R(a[0],a[1],(hc-2*tfc)*k,10*k,{w:0.5,fill:'#fff'})});
+ var rib=[Ilo[1]-60,cutY(cx0+tfc+0.5*(hc-2*tfc))-22];
+ rib.forEach(function(yy,ri){var xe=Math.min(cx1-tfc,cx0+(yy+5-Oup[1])*(cx1-cx0)/(Ilo[1]-Oup[1])-25),a=P([cx0+tfc,yy+5]);s+=R(a[0],a[1],(xe-cx0-tfc)*k,10*k,{w:0.5,fill:'#fff'});if(ri==1){var pq=P([cx0+tfc,yy]);s+=lead(pq[0],pq[1],pq[0]-5,pq[1]+13,'Ребро t10','поз. 5',-1)}});
  /* болты: ряды вдоль стыка */
- ctx.lenE=Math.round(dl+2*ext);var L0=dl+2*ext,bd=ctx.bdE,hole=bd+2,Sx=function(v){return [A[0]+dd[0]*v,A[1]+dd[1]*v]};
+ ctx.lenE=Math.round(dl+2*ext);var L0=ctx.lenE,bd=ctx.bdE,hole=bd+2,Sx=function(v){return [A[0]+dd[0]*v,A[1]+dd[1]*v]};
  var rows=rowsFor(L0,tfr,ext,hr,bd);ctx.nRowsE=rows.length;
  rows.forEach(function(v){var c0=Sx(v),w=[dd[0]*bd/2,dd[1]*bd/2],a=[c0[0]-m[0]*(tp+4+10+3),c0[1]-m[1]*(tp+4+10+3)],b=[c0[0]+m[0]*(tp+4+14+4),c0[1]+m[1]*(tp+4+14+4)];
   s+=PG([[a[0]-w[0],a[1]-w[1]],[a[0]+w[0],a[1]+w[1]],[b[0]+w[0],b[1]+w[1]],[b[0]-w[0],b[1]-w[1]]].map(P),{w:0.3});
@@ -82,15 +82,16 @@ function eave(ctx){var col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.c
  var ax0=P([-hc/2-40,(-hc/2-40)*Math.tan(al)]),ax1=P([cx0+(Lr+hc/2)*c-60,(cx0+(Lr+hc/2)*c-60)*Math.tan(al)]);s+=L(ax0[0],ax0[1],ax1[0],ax1[1],{w:0.18,d:AX});
  /* номер узла и линии разрезов */
  s+=nodeNo(210,17,1)+T(215,18,'— узел карниза (поз. 1–6)',{sz:2.6});
- var ycut=-Lc*0.66,c1a=P([cx0-70,ycut]),c1b=P([cx1+70,ycut]);s+=cutMark(c1a,c1b,'1',[0,-1]);
- var tt=Lr*0.62,ca=P([topP(tt)[0]+n[0]*(hr/2+70)*0.0,0]);var q0=[topP(tt)[0]+n[0]*70,topP(tt)[1]+n[1]*70],q1=[botP(tt)[0]-n[0]*70,botP(tt)[1]-n[1]*70];s+=cutMark(P(q0),P(q1),'2',[u[0],-u[1]]);
+ var ycut=-Lc*0.66,c1a=P([cx0-70,ycut]),c1b=P([cx1+260,ycut]);s+=cutMark(c1a,c1b,'1',[0,-1]);
+ var tt=Lr*0.92,ca=P([topP(tt)[0]+n[0]*(hr/2+70)*0.0,0]);var q0=[topP(tt)[0]+n[0]*70,topP(tt)[1]+n[1]*70],q1=[botP(tt)[0]-n[0]*70,botP(tt)[1]-n[1]*70];s+=cutMark(P(q0),P(q1),'2',[u[0],-u[1]]);
+ var aS=Sx(ext*0.5),aP=P([aS[0]-m[0]*330,aS[1]-m[1]*330]),aQ=P([aS[0]-m[0]*90,aS[1]-m[1]*90]);s+=L(aP[0],aP[1],aQ[0],aQ[1],{w:0.5})+'<polygon points="'+f(aQ[0])+','+f(aQ[1])+' '+f(aQ[0]-2.4*m[0]+0.8*m[1])+','+f(aQ[1]+2.4*m[1]+0.8*m[0])+' '+f(aQ[0]-2.4*m[0]-0.8*m[1])+','+f(aQ[1]+2.4*m[1]-0.8*m[0])+'" fill="#000"/>'+T(aP[0]-4,aP[1]-1,'А',{sz:3.4});
  /* выноски */
  var pc=P([cx0+tfc/2,-Lc*0.9]);s+=lead(pc[0],pc[1],pc[0]-7,pc[1]+14,'Колонна '+col.name,'ГОСТ 35087',-1);
  var pr=P(topP(Lr*0.85));s+=lead(pr[0],pr[1],pr[0]-4,pr[1]-16,'Ригель '+raf.name,'ГОСТ 35087',1);
  var pa=P(Sx(rows[1]));var pa2=P([A[0]-m[0]*tp/2,A[1]-m[1]*tp/2]);s+=lead(pa2[0],pa2[1],pa2[0]-4,pa2[1]-14,'2 пластины t'+tp+', С345','поз. 3',1);
  var sb=Sx(rows[rows.length-2]),pb=P([sb[0]+m[0]*(tp+8),sb[1]+m[1]*(tp+8)]);s+=lead(pb[0],pb[1],pb[0]+8,pb[1]+38,'Болты М'+bd+' кл. 10.9 ('+(rows.length*2)+' шт.)','ГОСТ Р 52644, поз. 4',1);
- var ph=P([(Ilo[0]+Hh[0]+B[0])/3,(Ilo[1]+Hh[1]+B[1])/3]);s+=lead(ph[0],ph[1],ph[0]+14,ph[1]+46,'Вута t8, С255','поз. 6, катеты 900×130',1);
- var pw=P([Oup[0]-dd[0]*40-m[0]*tp,Oup[1]-dd[1]*40-m[1]*tp]);s+=lead(pw[0],pw[1],pw[0]-4,pw[1]-36,'Шов ГОСТ 5264-80-Т3-Δ6','(полки — полный провар)',1);
+ var ph=P([(Ilo[0]+Hh[0]+B[0])/3+m[0]*sh,(Ilo[1]+Hh[1]+B[1])/3+m[1]*sh]);s+=lead(ph[0],ph[1],ph[0]+14,ph[1]+46,'Вута t8, С255','поз. 6, катеты 900×130',1);
+
  /* размеры */
  var yb=P([0,-Lc])[1]+9;s+=L(P([cx0,-Lc])[0],yb,P([cx1,-Lc])[0],yb,{w:0.18})+tk(P([cx0,-Lc])[0],yb)+tk(P([cx1,-Lc])[0],yb)+T(P([0,-Lc])[0],yb-1,String(hc),{a:'middle',sz:2.5});
  var pv=P(Hh);s+=dimAl(P(Ilo),pv,9,'900',[ -Math.sin(al)*0-0.0, 1 ]);
@@ -104,7 +105,7 @@ function eave(ctx){var col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.c
  s+=T(232,172,'Сечение 1–1',{sz:3.2})+isec(232+hc*ks/2,172+8+col.b*ks/2,hc,col.b,col.tw,col.tf,ks,false)+T(232,172+10+col.b*ks+4,col.name+': h='+hc+', b='+col.b+', tw='+col.tw+', tf='+col.tf,{sz:2.2});
  s+=T(290,172,'Сечение 2–2',{sz:3.2})+isec(290+raf.b*ks/2+16,172+8+hr*ks/2,hr,raf.b,raf.tw,raf.tf,ks,true)+T(290,172+10+hr*ks+4,raf.name+': h='+hr+', b='+raf.b+', tw='+raf.tw+', tf='+raf.tf,{sz:2.2});
  var tb=[['Поз.','Наименование','Кол.'],['1','Колонна '+col.name+' ГОСТ 35087-2024','1'],['2','Ригель '+raf.name+' ГОСТ 35087-2024','1'],['3','Пластина торцевая t'+tp+', сталь С345','2'],['4','Болт М'+bd+' кл. 10.9 ГОСТ Р 52644-2006, гайка ГОСТ Р 52643-2006, шайбы ГОСТ Р 52646-2006',String(rows.length*2)],['5','Ребро жёсткости колонны t10, сталь С255','4'],['6','Вута, t8, сталь С255','1']];
- s+=table(26,178,tb,175)+notes(['Сварка ручная дуговая по ГОСТ 5264-80, электроды Э50А; катеты — по расчёту.','Высокопрочные болты затягивать на усилие по проекту; контактные поверхности очистить.','Узел типовой: размеры пластин, число болтов и швы уточняет конструктор.'],26,226);
+ s+=table(26,178,tb,175)+notes(['Сварка ручная дуговая по ГОСТ 5264-80, электроды Э50А; катеты — по расчёту.','Высокопрочные болты затягивать на усилие по проекту; контактные поверхности очистить.','Узел типовой: размеры пластин, число болтов и швы уточняет конструктор.','Швы приварки пластин: стенка — ГОСТ 5264-80-Т3-Δ6, полки — полный провар.'],26,226);
  return s}
 function ridge(ctx){var raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.cos(al),sn=Math.sin(al),hr=raf.h,tfr=raf.tf,Lr0=Math.round((hr*1.3+150)/50)*50,k=pickK(Math.min(235/(2*Lr0*c+200),120/(hr/c+2*Lr0*sn+300))),X0=150,Y0=102,P=function(p){return [X0+p[0]*k,Y0-p[1]*k]},s='';
  s+='<text x="26" y="15" font-size="5">Узел конька (ригель — ригель)</text>'+T(26,20,'Фланцевое соединение на высокопрочных болтах. Масштаб 1:'+Math.round(1/k),{sz:2.8});
@@ -129,7 +130,7 @@ function ridge(ctx){var raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.cos(al),sn=M
  var pr=P([300*c+tp,yu-300*sn]);s+=lead(pr[0],pr[1]-1,pr[0]+40,pr[1]-50,'Ригель '+raf.name,'ГОСТ 35087',1);
  var pp=P([tp/2,A-20]);s+=lead(pp[0],pp[1],pp[0]-30,pp[1]-30,'t'+tp+', С345 (2 шт.)','',-1);
  var pb=P([tp+10,A-rows[1]]);s+=lead(pb[0],pb[1],pb[0]+20,pb[1]+60,'Болты М'+bd+' кл. 10.9','ГОСТ Р 52644 ('+(rows.length*2)+' шт.)',1);
- var pw=P([-tp,yu]);s+=lead(pw[0],pw[1],pw[0]-24,pw[1]-18,'Шов: ГОСТ 5264-80-Т3-Δ6 (стенка), полки — полный провар','',-1);
+ var aA=P([-tp-330,A-20]),aB=P([-tp-90,A-20]);s+=L(aA[0],aA[1],aB[0],aB[1],{w:0.5})+'<polygon points="'+f(aB[0])+','+f(aB[1])+' '+f(aB[0]-2.4)+','+f(aB[1]+0.8)+' '+f(aB[0]-2.4)+','+f(aB[1]-0.8)+'" fill="#000"/>'+T(aA[0]-4,aA[1]-1,'А',{sz:3.4});var pw=P([-tp,yu]);s+=lead(pw[0],pw[1],pw[0]-24,pw[1]-18,'Шов: ГОСТ 5264-80-Т3-Δ6 (стенка), полки — полный провар','',-1);
  /* размеры */
  var a=P([-tp-70,A]),b=P([-tp-70,B]);s+=L(a[0],a[1],b[0],b[1],{w:0.18})+tk(a[0],a[1])+tk(b[0],b[1])+T(a[0]-0.9,(a[1]+b[1])/2,String(Math.round(A-B)),{a:'middle',sz:2.5,rot:-90});
  s+=T(P([-700,-200])[0],P([-700,-200])[1],'уклон '+ctx.slope+'°',{sz:2.5})+T(P([500,-200])[0],P([500,-200])[1],'уклон '+ctx.slope+'°',{sz:2.5});
