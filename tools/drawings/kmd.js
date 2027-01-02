@@ -29,7 +29,7 @@ function marks(c){prep(c);var col=find(c,/^Колонна/),raf=find(c,/Полу
   ['1','Полуригель '+c.raf.name+' '+String(raf[2]).split(' ')[1],'L='+raf[3],1,per(raf,nR)],
   ['2','Фланец карниза t'+th(fe)+' С345',sz(fe).join('×'),1,per(fe,pn(fe[4]))],
   ['3','Фланец конька t'+th(fr)+' С345',sz(fr).join('×'),1,per(fr,pn(fr[4]))],
-  ['4','Вута t8, С255 (треугольник)','900×130',1,per(vt,pn(vt[4]))]]};
+  ['4','Вута t8, С255 (треугольник)','900×100',1,per(vt,pn(vt[4]))]]};
  var vsr=find(c,/^Вертикальная связь ВС1 \(сплош/),vhr=find(c,/^Вертикальная связь ВС1 \(полов/),nBr=vsr&&vhr?Math.round((2*pn(vsr[4])+pn(vhr[4]))/2):0;
  var K2=null;if(nBr>0&&nBr<nK){K.n=nK-nBr;K2={mark:'К2',name:'Колонна со связями ВС1',n:nBr,len:K.len,prof:K.prof,parts:K.parts.concat([['5','Косынка t12 С345','360×180',2,7.85e-6*360*180*12]])}}
  var R2=null,nEnd=(c.nax&&c.nax>=5)?8:0;if(nEnd&&nR>nEnd){Rm.n=nR-nEnd;R2={mark:'Р2',name:'Полуригель с косынкой',n:nEnd,len:Rm.len,prof:Rm.prof,parts:Rm.parts.concat([['5','Косынка t10 С345','580×300',2,7.85e-6*160960*10]])}}
