@@ -74,6 +74,7 @@ function eave(ctx){var col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.c
  /* болты: ряды вдоль стыка */
  ctx.lenE=Math.round(dl+2*ext);var L0=ctx.lenE,bd=ctx.bdE,hole=bd+2,Sx=function(v){return [A[0]+dd[0]*v,A[1]+dd[1]*v]};
  var rows=rowsFor(L0,tfr,ext,hr,bd);ctx.nRowsE=rows.length;
+ var phi=Math.atan2(-dd[1],dd[0])+al,wOff=Math.round(ext+tp/Math.tan(phi));
  rows.forEach(function(v){var c0=Sx(v),w=[dd[0]*bd/2,dd[1]*bd/2],a=[c0[0]-m[0]*(tp+4+10+3),c0[1]-m[1]*(tp+4+10+3)],b=[c0[0]+m[0]*(tp+4+14+4),c0[1]+m[1]*(tp+4+14+4)];
   s+=PG([[a[0]-w[0],a[1]-w[1]],[a[0]+w[0],a[1]+w[1]],[b[0]+w[0],b[1]+w[1]],[b[0]-w[0],b[1]-w[1]]].map(P),{w:0.3});
   [[-1,10],[1,14]].forEach(function(e){var sg=e[0],p0=[c0[0]+m[0]*sg*tp,c0[1]+m[1]*sg*tp],p1=[c0[0]+m[0]*sg*(tp+4),c0[1]+m[1]*sg*(tp+4)],p2=[c0[0]+m[0]*sg*(tp+4+e[1]),c0[1]+m[1]*sg*(tp+4+e[1])],ww=[dd[0]*bd*0.95,dd[1]*bd*0.95],wh=[dd[0]*bd*0.8,dd[1]*bd*0.8];
@@ -99,8 +100,8 @@ function eave(ctx){var col=ctx.col,raf=ctx.raf,al=ctx.slope*Math.PI/180,c=Math.c
  s+=dimAl(P(Sv),P(Ev),9,'900',[0,1]);
   var pu=P([u[0]*900,u[1]*900+60]);s+=T(pu[0],pu[1],'уклон '+ctx.slope+'°',{sz:2.5});
  /* вид А: пластина по линии стыка */
- ctx.fvE=[L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext];
- var kv=Math.min(k,0.05);s+=flangeView(345,122,kv,L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,ext);
+ ctx.fvE=[L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,wOff];
+ var kv=Math.min(k,0.05);s+=flangeView(345,122,kv,L0,Math.round(Math.max(col.b,raf.b)+30),rows,Math.round(raf.b*0.55/10)*10,hole,raf,tfr,0,wOff);
  /* сечения */
  var ks=Math.min(k,0.05);
  s+=T(232,172,'Сечение 1–1',{sz:3.2})+isec(232+hc*ks/2,172+8+col.b*ks/2,hc,col.b,col.tw,col.tf,ks,false)+T(232,172+10+col.b*ks+4,col.name+': h='+hc+', b='+col.b+', tw='+col.tw+', tf='+col.tf,{sz:2.2});
