@@ -21,14 +21,14 @@ must("colMark:'К1',","truss:TRF,colMark:'К1',")
 must("'t10 С345','580×300',2*8,7.85e-6*160960*10","'t10 С345',(TRF?'580×220':'580×300'),2*8,7.85e-6*160960*10*(TRF?0.73:1)")
 must("Math.round(c.length_m*1000)+200,c.count,c.kg_per_m*(c.length_m+0.2)","Math.round((TRF?params.eave:c.length_m)*1000)+200,c.count,c.kg_per_m*((TRF?params.eave:c.length_m)+0.2)")
 must("add('Рёбра жёсткости колонны t10'","!TRF&&add('Рёбра жёсткости колонны t10'")
-must("add('Вута t8 (треугольник 900×130)'","!TRF&&add('Вута t8 (треугольник 900×130)'")
+must("add('Вута t8 (треугольник 900×100)'","!TRF&&add('Вута t8 (треугольник 900×100)'")
 must("km.end_posts.forEach(c=>{const tn=","km.end_posts.forEach(c=>{const TDD=TRF&&typeof RSKTruss!=='undefined'?RSKTruss.design({span:params.span*1000,step:params.frame_step*1000,snow:params.snow,wind:params.wind,slope:params.slope,steel:params.steel,eave:params.eave*1000}):null,ybt=pos=>{const bn=TDD.nodes.filter(n=>/^B/.test(n.k)).sort((a,b)=>a.x-b.x);if(pos<=bn[0].x)return bn[0].y;for(let i=0;i<bn.length-1;i++)if(pos<=bn[i+1].x)return bn[i].y+(bn[i+1].y-bn[i].y)*(pos-bn[i].x)/(bn[i+1].x-bn[i].x);return bn[bn.length-1].y};const tn=")
 must("len=Math.round((params.eave*1000+rise+200-raf.h/2","len=TDD?Math.round((params.eave*1000+ybt(pos)+200-60-100-(Math.abs(pos-params.span*500)<1?80:20))/10)*10:Math.round((params.eave*1000+rise+200-raf.h/2")
 body=body.replace("const sc=","const SN='С'+((/(\\d+)/.exec(params.steel||'')||[0,'255'])[1]),sc=")
 ev=g[g.index("const svgs=await p.evaluate(c=>{")+len("const svgs=await p.evaluate(c=>{"):g.index(",ctx);\nfs.mkdirSync")]
 ev=ev.replace("const s6=F(6,'Узел карниза',RSKKnee.eave(c)),s7=F(7,'Узел конька',RSKKnee.ridge(c));","const s6=c.truss?F(6,'Ферма Ф1. Схема',c.truss.s1):F(6,'Узел карниза',RSKKnee.eave(c)),s7=c.truss?F(7,'Ферма Ф1. Узлы',c.truss.s2):F(7,'Узел конька',RSKKnee.ridge(c));")
 assert "c.truss.s1" in ev
-mods=''.join(open(os.path.join(here,f),encoding='utf8').read()+'\n' for f in ['base.js','knee.js','sheets.js','panels.js','kmnodes.js','kzh.js','kzh2.js','ar.js','kmd.js','truss.js','trusssheets.js','mezz.js','mezzsheets.js','crane.js','cranesheets.js','annex.js','annexsheets.js','xnodes.js','xsheets.js'])
+mods=''.join(open(os.path.join(here,f),encoding='utf8').read()+'\n' for f in ['base.js','knee.js','sheets.js','panels.js','kmnodes.js','nodes2.js','kzh.js','kzh2.js','ar.js','kmd.js','truss.js','trusssheets.js','mezz.js','mezzsheets.js','crane.js','cranesheets.js','annex.js','annexsheets.js','xnodes.js','xsheets.js'])
 out="/* Автогенерация: tools/drawings/build_site.py. Не править руками. */\nvar PL="+json.dumps(prof,ensure_ascii=False,separators=(",",":"))+";\n"+mods+open(os.path.join(here,"site_extra.js"),encoding="utf8").read()+"""
 (function(root){'use strict';
 var PROF=%s;
